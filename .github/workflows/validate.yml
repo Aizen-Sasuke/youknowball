@@ -17,3 +17,5 @@ jobs:
           node-version: "20"
       - name: Validate js/data.js
         run: node tools/validate-data.mjs
+      - name: Validate Krillion answer bank
+        run: node tools/validate-krillion.mjs

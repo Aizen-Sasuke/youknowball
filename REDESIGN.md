@@ -130,3 +130,25 @@ Small additive JS (display only): `S.nk`, `S.sk` for fresh-clue and streak-tab d
 ### Item 3 — client-side join QR
 - `js/qrcode.js` is the vendored, unmodified **qrcode-generator v1.4.4 by Kazuhiko Arase (MIT)**; it is loaded locally (offline shell) with no CDN. `qrSvg()` renders the invite link (`location.origin + location.pathname + "?room=<code>"`, so it is correct under the `/youknowball/` subpath) to an inline SVG next to the code and copy-link. If the encoder is absent or throws, `qrSvg()` returns `null` and the QR block is hidden — the code/copy-link path still works.
 - Verified with an independent decoder (jsQR): the QR matrix and the rendered SVG path both decode to the exact subpath invite URL. Cache: `ykb-v25`.
+
+## v28 — Krillion + Retro Floodlights
+
+### New mode
+- `k` / **Krillion**: single-device rare-answer game. Setup offers a date-seeded **Daily dive** (same seven prompts for everyone on that date, one run per date) and unlimited **Practice** (fresh seven, skipping the last 80 seen prompts).
+- Each prompt: 3s scope preview (skippable) → 25s answer window → first accepted answer locks it; wrong tries are free and keep the clock running; Pass/timeout scores 0. Six fixed tiers (10/15/30/60/85/100), max 700. Result shows the accepted answer, a six-segment rarity meter and everyone-free share text (score + `?m=k` link, never answers).
+- Answer matching uses `knorm()` (accents stripped, digits kept, spaces collapsed) with exact/alias, unambiguous surname, and one-edit tolerance for long names. Recent prompts are stored in `ST.krseen`; dives/best in `ST.kg`/`ST.kb`; completed dailies in `ST.kdaily`. No new distribution/badge counters — Krillion scores live in their own store so the existing guess distribution stays comparable.
+- Challenge links `?seed=` do not apply to Krillion (`CH` is cleared for `m=k`); dated links `?m=k&d=YYYY-MM-DD` open that daily dive. No resume snapshot (like Daily/Wordle/Grid).
+
+### Data (kept separate from the current-player data)
+- `pipeline/krillion.py` fetches a fixed manifest of `openfootball/players` + `openfootball/clubs` CC0 txt files into gitignored `pipeline/data/`, hashes them into a dated manifest, and generates `js/krillion-data.js` (227 prompts / 7,185 answers, ~214 KB). Prompts are club country / founding year and player country / birth year only.
+- Tiers are **auto-assigned** from a documented prominence heuristic (known game club/player, alias count, listed ground, country, era) mapped to percentile bands — editorial game scores, not live player statistics.
+- This pipeline is strictly read-only for `js/data.js`: the Wikidata-backed `CURRENT`/`DATA_UPDATED` block and the 306 rows are unchanged (validator + harness assert the file is byte-identical). `tools/validate-krillion.mjs` runs in CI alongside `validate-data.mjs`.
+
+### Visual
+- Whole-site "Retro Floodlights" skin: vendored Press Start 2P (OFL 1.1) for headings/arcade buttons, local monospace for body clues and explanations; neon-bordered panels (yellow/cyan/magenta/green/purple), CRT scanline grid, offset shadows, square corners, both dark and light themes, reduced-motion fallbacks, 375px checks.
+- Google Fonts runtime links removed; the font is precached in `sw.js` with the rest of the shell. Canvas share cards use the same palette (no external font dependency at runtime).
+
+### Verification
+- `node tools/validate-data.mjs` + `node tools/validate-krillion.mjs` pass.
+- jsdom: Krillion logic harness (deterministic daily, matching, retry, scoring, pass, full time, daily replay guard, share text, no answer leak, data file untouched) and all-modes smoke at 1280 dark / 375 light+reduced-motion.
+- Real Chrome: setup/play/Krillion/light/mobile screenshots with zero page or network errors. Cache: `ykb-v28`.
