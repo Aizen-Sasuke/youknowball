@@ -117,6 +117,24 @@ The rules are deliberately conservative:
 `data/club-sync-report.csv` is a working file (gitignored); the committed artefact is the updated
 `clubs` field in `js/data.js`.
 
+## Krillion answer bank (`krillion.py`)
+
+Builds the separate, offline answer bank used by the new Krillion mode:
+
+    py -3 krillion.py            # fetch openfootball CC0 txt files, then rebuild js/krillion-data.js
+    py -3 krillion.py --offline  # rebuild from the cached files in data/openfootball
+
+Sources are `openfootball/players` and `openfootball/clubs` (CC0 1.0, public domain), pinned to a
+dated snapshot with a SHA-256 per source file in `data/openfootball/manifest.json` (gitignored).
+The bank only holds **historical** facts: club country/founding year and a player's country and birth
+year. It is deliberately not a source of current clubs or squads — those still come from the
+Wikidata-backed `CURRENT`/`DATA_UPDATED` block in `js/data.js`, which this script never writes to.
+Tiers are fixed editorial scores derived from a documented prominence heuristic (known game club,
+alias count, listed ground / known player, country and era), not live player statistics.
+
+`node tools/validate-krillion.mjs` checks the generated file. The downloaded txt files and the
+manifest stay gitignored; the committed artefact is `js/krillion-data.js`.
+
 ## Known limits
 
 - Wikidata data can be incomplete. Check `report.csv` for players with missing fields.
