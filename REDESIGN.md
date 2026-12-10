@@ -146,6 +146,7 @@ Small additive JS (display only): `S.nk`, `S.sk` for fresh-clue and streak-tab d
 
 ### Visual
 - Whole-site "Retro Floodlights" skin: vendored Press Start 2P (OFL 1.1) for headings/arcade buttons, local monospace for body clues and explanations; neon-bordered panels (yellow/cyan/magenta/green/purple), CRT scanline grid, offset shadows, square corners, both dark and light themes, reduced-motion fallbacks, 375px checks.
+- **Krillion finish animations (v30):** the correct-answer reveal plays a small inline-SVG pitch scene. Six tiers map to football finishes — Tap-in, Close finish (Slot), Free kick (a wall appears), Panenka (keeper dives), Screamer and Worldie (burst + longest flight) — with a drawn trajectory arc, a net ripple and a tier caption. Pure CSS keyframes on one reusable SVG: no image assets, canvas or network, and `prefers-reduced-motion` shows the ball already in the net with all animation off.
 - Google Fonts runtime links removed; the font is precached in `sw.js` with the rest of the shell. Canvas share cards use the same palette (no external font dependency at runtime).
 
 ### Verification

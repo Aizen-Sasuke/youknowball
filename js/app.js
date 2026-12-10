@@ -535,10 +535,30 @@ flipList($("obd"),s.sc.slice().sort((a,b)=>b[1]-a[1]).map(x=>'<div class="row" d
    Daily draws the same seven prompts for everyone from a dated seed; Practice draws a
    fresh set and skips recently seen prompts. Answers come from the dated CC0 bank in
    js/krillion-data.js. Current-club facts are never read from that bank. */
-const KPREVIEW=3,KANSWER=25,KMAX=700,KTL=["Plankton","Too clever","Schooler","Rare","Deep cut","One in a krillion"];
+const KPREVIEW=3,KANSWER=25,KMAX=700,KTL=["Tap-in","Close finish","Free kick","Panenka","Screamer","One in a krillion"];
 let kriv=null;
 const krStop=()=>{clearInterval(kriv);kriv=null};
 const krMeter=pts=>{const i=KD?KD.tiers.indexOf(pts):-1;return '<span class="kmeter">'+KD.tiers.map((t,k)=>'<i'+(k<=i?' class="on"':"")+'></i>').join("")+'</span>'};
+/* One small inline SVG scene, restyled per tier by CSS: the ball's flight gets longer and
+   higher as the answer gets rarer. No image assets, no canvas, no network. */
+function krFx(pts){
+ const i=KD?KD.tiers.indexOf(pts):-1;if(i<0)return "";
+ const lab=["TAP-IN","SLOT","FREE KICK","PANENKA","SCREAMER","WORLDIE"];
+ const F=[[180,86,258,76,74],[120,88,262,64,48],[70,104,266,36,18],[30,94,270,56,8],[10,110,268,28,2],[0,114,272,22,-8]];
+ const [sx,sy,tx,ty,my]=F[i];
+ const trail='M'+sx+' '+sy+' Q'+Math.round((sx+tx)/2)+' '+my+' '+tx+' '+ty;
+ return '<div class="kfx" data-tier="'+pts+'" role="img" aria-label="'+lab[i]+' — +'+pts+' points">'
+  +'<svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
+  +'<rect class="kfield" x="0" y="0" width="320" height="120" rx="2"/>'
+  +'<path class="kline" d="M0 60H320"/><circle class="kspot" cx="40" cy="60" r="3"/>'
+  +'<path class="ktrail" d="'+trail+'"/>'
+  +'<g class="kgoal"><rect x="248" y="24" width="70" height="76" rx="2"/><path class="knet" d="M248 34h70M248 46h70M248 58h70M248 70h70M248 82h70M260 24v76M272 24v76M284 24v76M296 24v76M308 24v76"/></g>'
+  +'<g class="kwall"><rect x="150" y="70" width="9" height="22"/><rect x="162" y="68" width="9" height="24"/><rect x="174" y="70" width="9" height="22"/></g>'
+  +'<g class="kkeeper"><rect x="252" y="52" width="9" height="34" rx="3"/><circle cx="256.5" cy="48" r="4"/></g>'
+  +'<g class="kball"><circle cx="0" cy="0" r="6"/><path d="M0-6a6 6 0 0 1 0 12 6 6 0 0 0 0-12"/></g>'
+  +'<g class="kburst"><path d="M282 60l14-20M282 60l22-4M282 60l10 16M282 60l-4-22"/></g>'
+  +'</svg><div class="kfxcap"><b>'+lab[i]+'</b><span>+'+pts+'</span></div></div>';
+}
 function krPrompts(daily,dk){
  const seen=Array.isArray(ST.krseen)?ST.krseen.slice(-60):[];
  let pool=KD.prompts.filter(p=>seen.indexOf(p.id)<0);
@@ -648,6 +668,7 @@ function krRender(){
   +'<div class="kprompt">'+esc(p.q)+'</div>';
  if(result){
   h+='<div class="kres'+(last.ok?" ok":" miss")+'"><small>'+esc(K.msg)+'</small><h2>'+(last.ok?esc(last.name):"—")+'</h2>'+(last.ok?krMeter(last.pts):"")+'</div>'
+   +(last.ok?krFx(last.pts):"")
    +'<p class="who">Your answer: '+esc(last.typed||"no answer")+'</p>'
    +'<button class="btn" id="knx" type="button" style="width:100%">'+(K.i===6?"See full time":"Next prompt")+'</button>'
    +'<button class="gh qt" type="button" style="width:100%;margin-top:8px">Quit</button>'

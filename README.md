@@ -10,7 +10,7 @@ A football quiz you can play with friends. Each round shows five clues about a p
 - **Grid**: fill a 3×3 board where a club row meets a nation column.
 - **Career path**: clubs unlock one at a time, initials last.
 - **Daily**: the same five players for everyone each day, with a shareable result grid.
-- **Krillion**: seven open-answer prompts on one device — a shared "Daily dive" for today, or unlimited Practice. Type any fitting answer; rarer correct answers score more (10/15/30/60/85/100, max 700). Wrong tries are free while the clock runs; the first match locks that prompt.
+- **Krillion**: seven open-answer prompts on one device — a shared "Daily dive" for today, or unlimited Practice. Type any fitting answer; rarer correct answers score more (10/15/30/60/85/100, max 700) and the reveal plays that tier's football finish animation on a tiny inline pitch (tap-in → free kick → panenka → worldie). Wrong tries are free while the clock runs; the first match locks that prompt.
 - **Online**: host a room, share the 4-to-6 character code (or an invite link / join QR), and play friends on their own phones. Pick **Live race** (first correct guess wins the round) or **Simultaneous** (everyone locks a sealed guess per clue, revealed together); the host is authoritative and the room settings (rounds, per-round timer, teams, guessing mode) are shown in the lobby before the start. Scores survive a reconnect, a late joiner can still enter, and if the host leaves guests get a graceful end that keeps the last scores.
 
 ## Challenges
