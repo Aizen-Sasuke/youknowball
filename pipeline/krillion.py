@@ -6,6 +6,10 @@ js/krillion-data.js is a separate, dated historical snapshot used only by the ne
 Krillion mode. Current-club facts still come from the Wikidata-backed block in
 js/data.js -- do not change that block here.
 
+Question pattern (Krillion/Footbillion style): every prompt is a WIDE "name a ..."
+set with a large pool of valid answers. Famous answers are the cheap ones; deep
+cuts score high. Narrow one-year filters are deliberately NOT used.
+
 Run:  python pipeline/krillion.py
       python pipeline/krillion.py --offline   # reuse pipeline/data/openfootball
 """
@@ -25,8 +29,7 @@ OUT = ROOT / "js" / "krillion-data.js"
 MANIFEST = CACHE / "manifest.json"
 UA = {"User-Agent": "YouKnowBall-data-build/1.0 (offline educational quiz)"}
 
-# A deliberately small, football-rich snapshot: major leagues only, so the bank
-# stays reviewable and the shipped file stays small. (country slug, code, label, adjective)
+# (continent, folder, file code, label, adjective)
 COUNTRIES = [
     ("europe", "england", "eng", "England", "English"),
     ("europe", "scotland", "sco", "Scotland", "Scottish"),
@@ -45,7 +48,10 @@ TIERS = [10, 15, 30, 60, 85, 100]
 BANDS = [0, 25, 45, 65, 80, 92, 101]
 MAX_ANSWERS = 40
 MIN_ANSWERS = 12
+MIN_POOL = 24                 # a Krillion prompt needs a genuinely wide answer pool
 POS = {"G": "goalkeeper", "D": "defender", "M": "midfielder", "F": "forward"}
+ERAS = [(None, 1900, "founded before 1900"), (1900, 1950, "founded between 1900 and 1949"),
+        (1950, 2000, "founded between 1950 and 1999"), (2000, None, "founded after 1999")]
 
 
 def norm(s):
@@ -56,15 +62,19 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", norm(s)).strip("-") or "x"
+
+
 def fetch(offline=False):
     CACHE.mkdir(parents=True, exist_ok=True)
     manifest = {"snapshot": dt.date.today().isoformat(), "files": {}}
     if offline and MANIFEST.exists():
         return json.loads(MANIFEST.read_text(encoding="utf-8"))
     for repo in ("clubs", "players"):
-        for continent, slug, code, label, adj in COUNTRIES:
-            path = f"{continent}/{slug}/{code}.{repo}.txt"
-            dest = CACHE / f"{repo}__{continent}__{slug}__{code}.txt"
+        for continent, folder, code, label, adj in COUNTRIES:
+            path = f"{continent}/{folder}/{code}.{repo}.txt"
+            dest = CACHE / f"{repo}__{continent}__{folder}__{code}.txt"
             if not dest.exists():
                 url = f"https://raw.githubusercontent.com/openfootball/{repo}/master/{path}"
                 try:
@@ -84,26 +94,42 @@ def fetch(offline=False):
     return manifest
 
 
-def deck_names():
-    """Names + club tokens already in the current game, used only as a prominence hint."""
+def famous_sets():
+    """Popularity hints already curated in the game (read-only)."""
+    app = (ROOT / "js" / "app.js").read_text(encoding="utf-8")
+    out = set()
+    for key in ("HARD", "EASY"):
+        m = re.search(r'const ' + key + r'=new Set\("([^"]+)"', app)
+        if m:
+            out.update(norm(x) for x in m.group(1).split(","))
+    return out
+
+
+def deck():
+    """The current 306-player deck: names, aliases and club history (read-only)."""
     raw = (ROOT / "js" / "data.js").read_text(encoding="utf-8")
-    names, clubs = set(), set()
+    out = []
     for line in raw.splitlines():
         if not line or "|" not in line or line.lstrip().startswith("//"):
             continue
-        parts = line.split("|")
-        if len(parts) >= 5:
-            names.add(norm(parts[0]))
-            for c in parts[4].split(","):
-                if c.strip():
-                    clubs.add(norm(c))
-    return names, clubs
+        p = line.split("|")
+        if len(p) < 5:
+            continue
+        clubs = [c.strip() for c in p[4].split(",") if c.strip()]
+        aliases = {norm(p[0])}
+        if len(p) > 6 and p[6].strip():
+            aliases.update(norm(a) for a in p[6].split(",") if a.strip())
+        words = p[0].split(" ")
+        if len(words) > 1:
+            aliases.add(norm(words[-1]))
+        out.append({"n": p[0], "al": aliases, "cl": clubs, "yr": p[3], "r": p[7].strip() if len(p) > 7 else ""})
+    return out
 
 
-def parse_clubs(fnames, known_clubs):
+def parse_clubs():
     out = []
-    for (continent, slug, code, label, adj) in COUNTRIES:
-        f = CACHE / f"clubs__{continent}__{slug}__{code}.txt"
+    for continent, folder, code, label, adj in COUNTRIES:
+        f = CACHE / f"clubs__{continent}__{folder}__{code}.txt"
         if not f.exists():
             continue
         current = None
@@ -118,35 +144,21 @@ def parse_clubs(fnames, known_clubs):
                         if a:
                             current["al"].add(norm(a))
                 continue
-            head = line.split("##")[0].strip()
-            parts = [p.strip() for p in head.split(",") if p.strip()]
+            parts = [p.strip() for p in line.split("##")[0].split(",") if p.strip()]
             if not parts:
                 continue
-            name = parts[0]
-            year = None
-            stadium = None
-            for p in parts[1:]:
-                if year is None and re.fullmatch(r"(18|19|20)\d{2}", p):
-                    year = int(p)
-                if stadium is None and p.startswith("@"):
-                    stadium = p[1:].strip()
-            aliases = {norm(name)}
-            current = {"n": name, "a": aliases, "al": aliases, "y": year,
-                       "st": stadium, "c": label, "p": 0.0}
+            year = next((int(p) for p in parts[1:] if re.fullmatch(r"(18|19|20)\d{2}", p)), None)
+            stadium = next((p[1:].strip() for p in parts[1:] if p.startswith("@")), None)
+            current = {"n": parts[0], "al": {norm(parts[0])}, "y": year,
+                       "st": stadium, "c": label, "code": code, "p": 0.0}
             out.append(current)
-    for c in out:
-        c["p"] = (4.0 if (c["n"].lower() in known_clubs or bool(c["al"] & known_clubs)) else 0.0)
-        c["p"] += min(len(c["al"]), 5) / 5.0
-        c["p"] += 1.0 if c["st"] else 0.0
-        c["p"] += 0.5 if (c["y"] and 1900 <= c["y"] <= 1990) else 0.0
-        c["al"] = sorted(x for x in c["al"] if x)
     return out
 
 
-def parse_players(fnames, known_names):
+def parse_players():
     out = []
-    for (continent, slug, code, label, adj) in COUNTRIES:
-        f = CACHE / f"players__{continent}__{slug}__{code}.txt"
+    for continent, folder, code, label, adj in COUNTRIES:
+        f = CACHE / f"players__{continent}__{folder}__{code}.txt"
         if not f.exists():
             continue
         for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -156,89 +168,146 @@ def parse_players(fnames, known_names):
             name, pos, yr = m.group(1).strip(), m.group(2)[0], int(m.group(3))
             if not name or len(name) > 40:
                 continue
-            p = (4.0 if norm(name) in known_names else 0.0)
-            p += 1.0 if label in ("England", "Spain", "Italy", "Germany", "France", "Brazil", "Argentina") else 0.0
-            p += 0.5 if 1980 <= yr <= 2000 else 0.0
-            out.append({"n": name, "y": yr, "pos": POS.get(pos, "player"), "c": label, "adj": adj, "p": p})
+            out.append({"n": name, "pos": POS.get(pos, "player"), "y": yr,
+                        "c": label, "adj": adj, "code": code})
     return out
 
 
-def tier_for(i, total):
-    pct = (i + 1) / total * 100
-    for k in range(6):
-        if pct <= BANDS[k + 1]:
-            return TIERS[k]
-    return 100
+def pop_player(x, deck_names, famous):
+    n = norm(x["n"])
+    p = 5.0 if n in famous else 0.0
+    if n in deck_names:
+        p += 3.0
+    if x["c"] in ("England", "Spain", "Italy", "Germany", "France", "Brazil", "Argentina"):
+        p += 1.0
+    if 1980 <= x["y"] <= 2005:
+        p += 0.5
+    return p
 
 
-def pack(items, qid, q):
+def article(adj):
+    return "an" if adj.lower().startswith(("e", "i", "a")) else "a"
+
+
+def pack(items, qid, q, min_pool=MIN_POOL):
     items = sorted(items, key=lambda x: (-x["p"], norm(x["n"])))
-    if len(items) > MAX_ANSWERS:
-        # keep the spread across the ranking so every tier survives the cap
-        step = len(items) / MAX_ANSWERS
-        items = [items[min(len(items) - 1, int(i * step))] for i in range(MAX_ANSWERS)]
-    distinct = {}
-    for it in items:
-        distinct.setdefault(norm(it["n"]), it)
-    items = list(distinct.values())
-    # One accepted name may only score once per prompt: drop aliases that belong to
-    # another answer, and drop answers whose name is already taken as an alias.
-    chosen, used = [], set()
-    for it in items:
-        name_key = norm(it["n"])
-        alts = [norm(a) for a in (it.get("al") or [name_key]) if norm(a) and norm(a) != name_key]
-        alts = [a for a in alts if a not in used]
-        if name_key in used:
-            continue
-        chosen.append((it, alts))
-        used.add(name_key)
-        used.update(alts)
-    items = [c[0] for c in chosen]
-    if len(items) < MIN_ANSWERS:
+    n = len(items)
+    if n < min_pool:
         return None
-    answers = []
-    for i, (it, alts) in enumerate(chosen):
-        answers.append([it["n"], tier_for(i, len(items)), "|".join(alts)])
-    return {"id": qid, "q": q, "a": answers}
+    # Stratify by popularity percentile: each tier band contributes answers from its
+    # own part of the ranking. A plain even sample flattens the curve to one famous
+    # name plus 39 obscure ones; here 10 pts really are the famous names and 100 pts
+    # the deep cuts.
+    pairs = []
+    if n <= MAX_ANSWERS:
+        pairs = [(it, TIERS[min(5, int(i / n * 6))]) for i, it in enumerate(items)]
+    else:
+        for k in range(6):
+            lo = int(BANDS[k] / 100 * n)
+            hi = max(lo + 1, int(BANDS[k + 1] / 100 * n))
+            band = items[lo:min(hi, n)]
+            if not band:
+                continue
+            want = min(max(2, round(MAX_ANSWERS * (BANDS[k + 1] - BANDS[k]) / 101)),
+                       len(band), MAX_ANSWERS - len(pairs))
+            if want <= 0:
+                continue
+            step = len(band) / want
+            pairs += [(band[min(len(band) - 1, int(i * step))], TIERS[k]) for i in range(want)]
+        if len(pairs) < MAX_ANSWERS:
+            taken = {id(it) for it, _ in pairs}
+            for it in items:
+                if len(pairs) >= MAX_ANSWERS:
+                    break
+                if id(it) not in taken:
+                    pct = (items.index(it) + 1) / n * 100
+                    pairs.append((it, TIERS[min(5, next((k for k in range(6) if pct <= BANDS[k + 1]), 5))]))
+    chosen, used = [], set()
+    for it, pts in pairs:
+        key = norm(it["n"])
+        alts = [norm(a) for a in (it.get("al") or [key]) if norm(a) and norm(a) != key]
+        alts = [a for a in alts if a not in used]
+        if key in used:
+            continue
+        chosen.append((it, pts, alts))
+        used.add(key)
+        used.update(alts)
+    if len(chosen) < MIN_ANSWERS:
+        return None
+    return {"id": qid, "q": q,
+            "a": [[it["n"], pts, "|".join(alts)] for it, pts, alts in chosen]}
 
 
 def build(manifest):
-    known_names, known_clubs = deck_names()
-    clubs = parse_clubs(manifest["files"], known_clubs)
-    players = parse_players(manifest["files"], known_names)
+    deck_rows = deck()
+    famous = famous_sets()
+    deck_names = set().union(*(r["al"] for r in deck_rows)) if deck_rows else set()
+    clubs, players = parse_clubs(), parse_players()
+
+    HINTS = {
+        "p": "Name a player who has played for {x}",
+        "n": "Name {art} {adj} footballer",
+        "pos": "Name {art} {adj} {x}",
+        "dec": "Name {art} {adj} footballer born in the {x}s",
+        "club": "Name a football club from {x}",
+        "era": "Name a club {x}",
+    }
     prompts = []
 
-    for continent, slug, code, label, adj in COUNTRIES:
-        group = [c for c in clubs if c["c"] == label]
-        p = pack([dict(c) for c in group], "cc-" + code, f"Name a football club from {label} (any era)")
+    # 1. Canonical Krillion prompt: a broad club-history player set.
+    byclub = {}
+    for row in deck_rows:
+        for c in row["cl"]:
+            byclub.setdefault(norm(c), []).append({
+                "n": row["n"], "al": row["al"],
+                "p": (5.0 if norm(row["n"]) in famous else 0.0) + (3.0 if row["r"] == "1" else 2.0),
+            })
+    for key, group in sorted(byclub.items()):
+        if len(group) < 14:
+            continue
+        label = next((c for c in {c for r in deck_rows for c in r["cl"]} if norm(c) == key), key)
+        p = pack(group, "pc-" + slug(key), HINTS["p"].format(x=label), min_pool=14)
         if p:
             prompts.append(p)
 
-    byyear = {}
-    for c in clubs:
-        if c["y"]:
-            byyear.setdefault(c["y"], []).append(c)
-    for year in sorted(byyear):
-        p = pack([dict(c) for c in byyear[year]], "cy-" + str(year), f"Name a club founded in {year}")
+    # 2. Wide nationality / position / decade player sets from openfootball.
+    for continent, folder, code, label, adj in COUNTRIES:
+        group = [dict(x, p=pop_player(x, deck_names, famous)) for x in players if x["code"] == code]
+        p = pack(group, "pn-" + code, HINTS["n"].format(adj=adj, art=article(adj)))
         if p:
             prompts.append(p)
+        for pos in ("goalkeeper", "defender", "midfielder", "forward"):
+            sub = [x for x in group if x["pos"] == pos]
+            p = pack(sub, "pp-" + code + "-" + pos[:3], HINTS["pos"].format(adj=adj, art=article(adj), x=pos))
+            if p:
+                prompts.append(p)
+        for decade in (1970, 1980, 1990, 2000):
+            sub = [x for x in group if decade <= x["y"] < decade + 10]
+            p = pack(sub, "pd-" + code + str(decade), HINTS["dec"].format(adj=adj, art=article(adj), x=decade))
+            if p:
+                prompts.append(p)
 
-    bycy = {}
-    for pl in players:
-        bycy.setdefault((pl["c"], pl["y"]), []).append(pl)
-    for (label, year), group in sorted(bycy.items()):
-        adj = next((a for _, _, _, l, a in COUNTRIES if l == label), label)
-        p = pack([dict(x) for x in group], "py-" + label.lower().replace(" ", "") + str(year),
-                 f"Name a {adj} footballer born in {year}")
+    # 3. Wide club sets: country and broad founding eras.
+    for continent, folder, code, label, adj in COUNTRIES:
+        group = [dict(c, p=(3.0 if c["st"] else 0.0) + min(len(c["al"]), 5) / 5.0)
+                 for c in clubs if c["code"] == code]
+        p = pack(group, "cc-" + code, HINTS["club"].format(x=label))
+        if p:
+            prompts.append(p)
+    for lo, hi, text in ERAS:
+        group = [dict(c, p=(3.0 if c["st"] else 0.0) + min(len(c["al"]), 5) / 5.0)
+                 for c in clubs if c["y"] and (lo is None or c["y"] >= lo) and (hi is None or c["y"] < hi)]
+        p = pack(group, "ce-" + slug(text), HINTS["era"].format(x=text))
         if p:
             prompts.append(p)
 
     return {
-        "v": 1,
-        "source": "openfootball/players + openfootball/clubs (CC0 public domain)",
+        "v": 2,
+        "source": "openfootball/players + openfootball/clubs (CC0 public domain); club-history hints from js/data.js",
         "snapshot": manifest["snapshot"],
         "tiers": TIERS,
-        "note": "Historical answer bank from a dated snapshot. Tiers are editorial scores, not live player statistics. Current-club facts live in js/data.js and are untouched by this file.",
+        "pattern": "Wide 'Name a ...' prompts: many valid answers, famous ones cheap, deep cuts worth 100.",
+        "note": "Historical answer bank from a dated snapshot. Tiers are fixed editorial scores, not live player statistics. Current-club facts live in js/data.js and are untouched by this file.",
         "prompts": prompts,
     }
 
@@ -252,15 +321,19 @@ def main():
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     header = (
         "/* Krillion answer bank — GENERATED FILE, do not hand-edit.\n"
-        "   Source: openfootball/players + openfootball/clubs (CC0 1.0, public domain).\n"
+        "   Source: openfootball/players + openfootball/clubs (CC0 1.0, public domain),\n"
+        "   with read-only club-history hints from js/data.js.\n"
         "   Snapshot: " + data["snapshot"] + ". Rebuild: python pipeline/krillion.py\n"
-        "   Tiers are fixed editorial scores, not live player percentages. This file never\n"
-        "   touches the Wikidata-backed CURRENT/DATA_UPDATED block in js/data.js.\n"
-        "   Answers are historical: a defunct club or an old ground is valid for its era. */\n"
+        "   Wide 'Name a ...' prompts only. Tiers are fixed editorial scores, not live\n"
+        "   player statistics. This file never touches CURRENT/DATA_UPDATED in js/data.js. */\n"
         "window.KDATA="
     )
     OUT.write_text(header + payload + ";\n", encoding="utf-8")
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(data['prompts'])} prompts, {len(payload)} bytes of JSON")
+    counts = {}
+    for p in data["prompts"]:
+        k = p["id"].split("-")[0]
+        counts[k] = counts.get(k, 0) + 1
+    print("wrote", OUT.relative_to(ROOT), ":", len(data["prompts"]), "prompts,", len(payload), "bytes of JSON", counts)
 
 
 if __name__ == "__main__":

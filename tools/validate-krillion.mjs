@@ -21,11 +21,19 @@ const norm = s => {
   return t.replace(/[^a-z0-9]/g, " ").replace(/\s+/g, " ").trim();
 };
 
-ok(D && D.v === 1, "KDATA version is 1");
+ok(D && D.v === 2, "KDATA version is 2");
 ok(/openfootball/.test(D.source) && /CC0/.test(D.source), "source is credited with its CC0 licence", D.source);
 ok(/^\d{4}-\d{2}-\d{2}$/.test(D.snapshot), "snapshot date is ISO", D.snapshot);
 ok(JSON.stringify(D.tiers) === JSON.stringify([10, 15, 30, 60, 85, 100]), "six editorial tiers");
-ok(D.prompts.length >= 100, "prompt bank is substantial", D.prompts.length + " prompts");
+ok(D.prompts.length >= 80, "prompt bank is substantial", D.prompts.length + " prompts");
+ok(D.pattern && /Wide/.test(D.pattern), "question pattern is documented in the bank");
+// Guard the actual fix: no narrow one-year prompts, and player-by-club prompts exist.
+const narrow = D.prompts.filter(p => /\bborn in (?:18|19|20)\d{2}\b/.test(p.q) || /\bfounded in (?:18|19|20)\d{2}\b/.test(p.q));
+const clubPrompts = D.prompts.filter(p => p.id.startsWith("pc-") && /^Name a player who has played for /.test(p.q));
+const wide = D.prompts.filter(p => p.a.length >= 20).length;
+ok(narrow.length === 0, "no narrow single-year trivia prompts", narrow.length + " found");
+ok(clubPrompts.length >= 10, "player-by-club Krillion prompts exist", clubPrompts.length + " prompts");
+ok(wide >= D.prompts.length * 0.7, "most prompts have a wide answer pool", wide + "/" + D.prompts.length);
 ok(raw.length < 400000, "generated file stays within the size budget", raw.length + " bytes");
 
 const ids = new Set();
