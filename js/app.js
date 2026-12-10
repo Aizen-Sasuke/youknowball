@@ -1,4 +1,8 @@
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g,"").trim();
+/* Krillion answers use a stricter normaliser (digits kept, spaces collapsed) that matches
+   the one used by pipeline/krillion.py when it generated js/krillion-data.js. */
+const knorm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g," ").replace(/\s+/g," ").trim();
+const KD=(typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))?KDATA:null;
 const SP={};SPR.split("\n").forEach(l=>{const[n,a,b]=l.split("~");SP[n]=[a,b]});
 const P=RAW.split("\n").map(l=>{const[n,nat,pos,yr,cl,f,x,r]=l.split("|");const[fl,ft]=f.includes("~")?f.split("~"):["Fact",f];const w=n.split(" ");const a=[norm(n)];if(w.length>1)a.push(norm(w[w.length-1]));(x||"").split(",").filter(Boolean).forEach(e=>a.push(norm(e)));return{n,nat,pos,yr,cl,fl,ft,r:+r,a,sp:SP[n],lg:LG[n]||"OT",ini:w.map(s=>s[0].toUpperCase()+".").join(" ")}});
 {const c={};P.forEach(p=>p.a.forEach(x=>{(c[x]=c[x]||new Set()).add(p.n)}));P.forEach(p=>{p.a=p.a.filter(x=>c[x].size===1)})}
@@ -54,7 +58,7 @@ const say=m=>{const e=$("live");if(e){e.textContent="";setTimeout(()=>{e.textCon
 const spl=(s,b)=>{let i=0;return s.split(" ").map(w=>'<span class="wd">'+w.split("").map(c=>'<span class="lt" style="animation-delay:'+((b||0)+Math.min(i++*18,340))+'ms">'+c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</span>").join("")+"</span>").join(" ")};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let cfg={mode:"c",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
-let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{}};
+let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[]};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem("ykb")||"{}"));Object.assign(ST,JSON.parse(localStorage.getItem("ykbs")||"{}"))}catch(e){}
 if(cfg.hap===undefined)cfg.hap=true; /* vibration on by default; toggled independently of sound */
 const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),invOk=/^[a-z0-9]{6}$/.test(INV);if(invOk)cfg.mode="o";
@@ -63,7 +67,7 @@ const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),i
    Daily is unified on the same mechanism already: its seed IS the date (reproducible offline). */
 const QP=new URLSearchParams(location.search);
 const SEEDQ=(QP.get("seed")||"").toLowerCase(),SEEDOK=/^[a-z0-9]{6}$/.test(SEEDQ);
-const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g"].includes(MODEQ);
+const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k"].includes(MODEQ);
 let CH=null;
 const DAILYQ=QP.get("d")||"",DAILYOK=/^\d{4}-\d{2}-\d{2}$/.test(DAILYQ);
 /* grid stats labels live up here: the boot IIFE below re-renders setup synchronously,
@@ -82,6 +86,7 @@ if(SEEDOK&&MODEOK){CH={code:SEEDQ};cfg.mode=MODEQ;
   const gd=QP.get("gd");if(MODEQ==="g"&&["e","m","h"].includes(gd))cfg.gd=gd;
   const pl=QP.get("p");if(pl&&POOLSET.has(pl))cfg.pool=pl;
   if(!cfg.names.length)cfg.names=["You"];save()}
+if(MODEQ==="k")CH=null; /* Krillion is date-seeded or fresh; a classic challenge seed does not apply */
 let S={ph:"setup"},iv=null,left=0,ax=null,enter=true;
 // Decorative confetti is intentionally not rendered (CSS keeps it hidden).
 const HIDE_CONFETTI=true;
@@ -170,11 +175,12 @@ function poolCtl(cur){return '<div><label class="lab" for="pl">Players</label><s
  +'<optgroup label="Era">'+ERAS.map(poolOpt(cur)).join("")+'</optgroup></select></div>'}
 function poolExtra(cur){if(cur==="x")return"";const n=P.filter(p=>inPool(p,cur)).length,thin=n<3;
  return '<div class="poolbar'+(thin?" thin":"")+'" role="status"><span class="poollab">Filter: <b>'+esc(POOLNAME(cur))+'</b> · '+n+' player'+(n===1?"":"s")+(thin?" — short round set":"")+'</span><button class="gh" id="pclr" type="button">Clear filter</button></div>'}
-const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Daily","Same five for everyone","06"],["o","Online","Race friends live","07"]];
+const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Daily","Same five for everyone","06"],["k","Krillion","Rare answers, 700 points","07"],["o","Online","Race friends live","08"]];
 function setup0(){
 stopT();const m=cfg.mode;
-let h=chBanner()+'<div class="card setup">'+rgBanner()+'<div class="step"><i>01</i>Pick your mode</div><div class="seg" role="group" aria-label="Game mode">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(m===a[0]?"on":"")+'" aria-pressed="'+(m===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join("")+'</div><div class="step"><i>02</i>Set up '+MODES.find(a=>a[0]===m)[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
+let h=chBanner()+'<div class="card setup">'+rgBanner()+'<div class="step"><i>01</i>Pick your mode</div><div class="seg" role="group" aria-label="Game mode">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(m===a[0]?"on":"")+'" aria-pressed="'+(m===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join("")+'</div><div class="step"><i>02</i>Set up '+MODES.find(a=>a[0]===m)[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
 if(m==="o"){olSetup(h);return}
+if(m==="k"){krSetup(h);return}
 if(m==="s"){soloSetup(h);return}
 if(m==="w"){wordleSetup(h);return}
 if(m==="g"){gridSetup(h);return}
@@ -298,6 +304,7 @@ if(S.ph==="setup"){setup();return}
 if(S.ph==="ol"){olRender();return}
 if(S.ph==="wd"){stopT();wordleRender();return}
 if(S.ph==="grid"){stopT();gridRender();return}
+if(S.ph==="kr"){krRender();return}
 stopT();
 if(S.ph==="st"){
 $("app").innerHTML='<div class="card narrow"><h3>Your stats on this device</h3><div class="stat"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak in a game</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+Object.keys(ST.daily).length+'</b><span>Dailies played</span></div></div>'+distHtml()+achList()+aboutData()+'<button class="btn" id="psh" type="button" style="width:100%;margin:4px 0 12px">Share profile card</button><button class="gh" id="bk" type="button">Back</button></div>';
@@ -524,6 +531,145 @@ if(sim&&s.res&&!OL.simc){OL.simc=1;const mine=s.res.all.filter(x=>x.id===me())[0
  if(mine&&mine.ok){const ck=s.at+":"+s.r;if(olCounted!==ck){olCounted=ck;bumpDist("o",s.res.sh)}beep(660,.15);buzz(VIB.solve);confetti();pulse("glow")}else if(mine&&mine.t){beep(180,.2,"square");buzz(VIB.bad);pulse("shake")}}
 flipList($("obd"),s.sc.slice().sort((a,b)=>b[1]-a[1]).map(x=>'<div class="row" data-k="'+esc(String(x[2]))+'"><span>'+(x[3]!=null?'<i class="tm">'+(x[3]?"B":"A")+'</i>':'')+esc(x[0])+(x[2]===me()?" (you)":"")+'</span><b data-to="'+x[1]+'">'+x[1]+'</b></div>').join(""))}
 
+/* ---- Krillion (single device): seven open-answer prompts, fixed rarity tiers ----
+   Daily draws the same seven prompts for everyone from a dated seed; Practice draws a
+   fresh set and skips recently seen prompts. Answers come from the dated CC0 bank in
+   js/krillion-data.js. Current-club facts are never read from that bank. */
+const KPREVIEW=3,KANSWER=25,KMAX=700,KTL=["Plankton","Too clever","Schooler","Rare","Deep cut","One in a krillion"];
+let kriv=null;
+const krStop=()=>{clearInterval(kriv);kriv=null};
+const krMeter=pts=>{const i=KD?KD.tiers.indexOf(pts):-1;return '<span class="kmeter">'+KD.tiers.map((t,k)=>'<i'+(k<=i?' class="on"':"")+'></i>').join("")+'</span>'};
+function krPrompts(daily,dk){
+ const seen=Array.isArray(ST.krseen)?ST.krseen.slice(-60):[];
+ let pool=KD.prompts.filter(p=>seen.indexOf(p.id)<0);
+ if(pool.length<14)pool=KD.prompts.slice();
+ seed=daily?hs("kr"+dk+":"+(KD.snapshot||"")):null;
+ const deck=shuf(pool).slice(0,7);
+ seed=null;return deck;
+}
+function krStart(daily,dk){
+ if(!KD){setErr("er","Krillion data is missing. Reload the page.");return}
+ const key=daily?(dk||dkey(new Date())):"";
+ if(daily&&ST.kdaily&&ST.kdaily[key]){S={ph:"kr",kr:{daily:true,dk:key,phase:"done",saved:ST.kdaily[key]}};enter=true;draw();return}
+ const deck=krPrompts(daily,key);
+ if(deck.length<7){setErr("er","Not enough Krillion prompts in the answer bank.");return}
+ S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,tries:0,typed:"",ans:[],total:0,msg:""}};
+ enter=true;draw();krTimer();
+}
+function krTimer(){
+ krStop();
+ kriv=setInterval(()=>{
+  const K=S&&S.kr;
+  if(!K||!S||S.ph!=="kr"||K.phase==="done"||K.phase==="result"){krStop();return}
+  K.tl=Math.max(0,K.tl-.1);
+  const b=$("ktb"),l=$("kt");
+  if(b)b.style.width=Math.max(0,K.tl/(K.phase==="preview"?KPREVIEW:KANSWER)*100)+"%";
+  if(l)l.textContent=Math.ceil(K.tl)+"s";
+  if(K.tl<=0){krStop();
+   if(K.phase==="preview"){K.phase="answer";K.tl=KANSWER;K.tries=0;K.typed="";krRender();krTimer()}
+   else krResolve(-1,"Time's up")}
+ },100);
+}
+function krIndex(p){
+ const m=new Map();
+ p.a.forEach((a,i)=>{const keys=[knorm(a[0]),...String(a[2]||"").split("|").map(knorm).filter(Boolean)];
+  keys.forEach(k=>{if(k&&!m.has(k))m.set(k,i)})});
+ return m;
+}
+function krMatch(p,typed){
+ const q=knorm(typed);if(!q)return -1;
+ const idx=krIndex(p);
+ if(idx.has(q))return idx.get(q);
+ const w=q.split(" ");
+ if(w.length>1&&idx.has(w[w.length-1]))return idx.get(w[w.length-1]); /* unambiguous surname */
+ const near=[];
+ for(const k of idx.keys()){
+  if(k.length<6||Math.abs(k.length-q.length)>1)continue;
+  if(lev(q,k)<=1&&near.indexOf(idx.get(k))<0)near.push(idx.get(k));
+ }
+ return near.length===1?near[0]:-1;
+}
+function krShoot(){
+ const K=S&&S.kr;if(!K||K.phase!=="answer")return;
+ const el=$("kg"),v=(el&&el.value||"").trim();
+ if(!v){setErr("ke","Type an answer first");el&&el.focus();return}
+ const hitIdx=krMatch(K.deck[K.i],v);
+ if(hitIdx<0){K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");beep(180,.2,"square");buzz(VIB.bad);if(el){el.value=v;el.select()}return}
+ krResolve(hitIdx,v);
+}
+function krPass(){const K=S&&S.kr;if(K&&K.phase==="answer")krResolve(-1,"")}
+function krResolve(i,typed){
+ const K=S.kr,p=K.deck[K.i];krStop();
+ const a=i>=0?p.a[i]:null,pts=a?a[1]:0;
+ K.ans.push({q:p.q,ok:!!a,pts,name:a?a[0]:"",typed:typed||""});
+ K.total+=pts;K.seenId=p.id;K.phase="result";
+ K.msg=a?"+"+pts+" points · "+(KTL[KD.tiers.indexOf(pts)]||""):"0 points";
+ if(a){beep(660,.15);buzz(VIB.solve);ST.kb=Math.max(ST.kb||0,K.total);sv()}
+ krRender();
+}
+function krNext(){
+ const K=S&&S.kr;if(!K)return;
+ (ST.krseen=Array.isArray(ST.krseen)?ST.krseen:[]).push(K.seenId||K.deck[K.i].id);
+ if(ST.krseen.length>80)ST.krseen=ST.krseen.slice(-80);sv();
+ K.i++;K.typed="";K.tries=0;K.msg="";
+ if(K.i>=K.deck.length){krFinish();return}
+ K.phase="preview";K.tl=KPREVIEW;krRender();krTimer();
+}
+function krFinish(){
+ const K=S.kr,saved={s:K.total,g:K.ans.map(a=>a.pts)};
+ if(K.daily){ST.kdaily=ST.kdaily||{};ST.kdaily[K.dk]=saved}
+ ST.kg=(ST.kg||0)+1;ST.kb=Math.max(ST.kb||0,K.total);sv();
+ K.phase="done";K.saved=saved;krRender();
+}
+function krSetup(h){
+ h+='<div class="stat" style="margin-top:0"><div><b>'+(ST.kb||0)+'</b><span>Best dive</span></div><div><b>'+(ST.kg||0)+'</b><span>Dives played</span></div></div>'
+  +'<p class="who">Seven prompts. Read the scope, type one answer, and go rarer for bigger points — up to 100 per prompt, 700 total. Wrong tries are free while the clock runs; the first match locks that prompt.</p>'
+  +'<button class="btn" id="kd" type="button" style="width:100%">Play today\'s dive</button>'
+  +'<button class="gh" id="kp" type="button" style="width:100%;margin-top:8px">Practice dive</button>'
+  +'<div class="opts" style="margin-top:14px"><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div>'
+  +(!KD?'<p class="err" aria-live="polite">Krillion data is missing. Reload the page.</p>':"")+'</div>';
+ $("app").innerHTML=h;
+ document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
+ document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
+ $("kd").onclick=()=>krStart(true);$("kp").onclick=()=>krStart(false);
+}
+function krRender(){
+ const K=S&&S.kr;if(!K)return;
+ if(K.phase==="done"){
+  const g=K.saved?K.saved.g:[],total=K.saved?K.saved.s:K.total;
+  const link=location.origin+location.pathname+(K.daily?"?m=k&d="+K.dk:"?m=k");
+  const txt="YouKnowBall Krillion · "+(K.daily?"Daily "+K.dk:"Practice")+"\n"+total+"/700\n"+g.map(x=>x>=60?"▓":x>0?"▒":"░").join("")+"\n"+link;
+  $("app").innerHTML='<div class="card narrow end kr"><h3>Full time</h3><div class="kgrid">'+g.map((x,k)=>'<span class="ktile'+(x>=60?" rare":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join("")+'</div><div class="row"><span>Total</span><b>'+total+' / '+KMAX+'</b></div><p class="who">Best dive: <b>'+(ST.kb||0)+'</b>. A rarer right answer scores more; tiers are fixed, not live percentages.</p><div class="r"><button class="btn" id="ksh" type="button">Share score</button><button class="gh" id="kagain" type="button">Practice again</button><button class="gh qt" type="button">Quit</button></div></div>';
+  $("ksh").onclick=()=>share(txt,$("ksh"));$("kagain").onclick=()=>krStart(false);say("Full time. "+total+" of 700 points.");return
+ }
+ const p=K.deck[K.i],result=K.phase==="result",last=result&&K.ans.length?K.ans[K.ans.length-1]:null,kden=K.phase==="preview"?KPREVIEW:KANSWER,kw=K.phase==="result"?0:Math.max(0,K.tl/kden*100);
+ let h='<div class="card play kr"><div class="hd bug"><span class="rd">Prompt <b>'+(K.i+1)+'</b> / 7</span><span class="wp">'+(K.daily?"Daily "+esc(K.dk):"Practice")+'</span><span id="kt" class="tn">'+Math.ceil(K.tl)+'s</span></div>'
+  +'<div class="bar krbar"><i id="ktb" style="width:'+kw+'%"></i></div>'
+  +'<div class="kprompt">'+esc(p.q)+'</div>';
+ if(result){
+  h+='<div class="kres'+(last.ok?" ok":" miss")+'"><small>'+esc(K.msg)+'</small><h2>'+(last.ok?esc(last.name):"—")+'</h2>'+(last.ok?krMeter(last.pts):"")+'</div>'
+   +'<p class="who">Your answer: '+esc(last.typed||"no answer")+'</p>'
+   +'<button class="btn" id="knx" type="button" style="width:100%">'+(K.i===6?"See full time":"Next prompt")+'</button>'
+   +'<button class="gh qt" type="button" style="width:100%;margin-top:8px">Quit</button>'
+ }
+ if(K.phase==="preview"){
+  h+='<p class="who">Read the scope. The answer clock opens next.</p><button class="btn" id="kstart" type="button" style="width:100%">Start answering</button><button class="gh qt" type="button" style="width:100%;margin-top:8px">Quit</button>'
+ }
+ if(K.phase==="answer"){
+  h+='<label class="lab" for="kg">One answer</label><input id="kg" aria-label="Your answer" placeholder="Type a name" autocomplete="off" autocapitalize="off" value="'+esc(K.typed)+'"><div class="err" aria-live="polite" id="ke"></div>'
+   +'<div class="r"><button class="btn" id="kgo" type="button">Shoot</button><button class="gh" id="kpass" type="button">Pass · 0 points</button></div>'
+   +'<button class="gh qt" type="button" style="width:100%;margin-top:8px">Quit</button>'
+ }
+ h+='</div>';
+ $("app").innerHTML=h;
+ if(result)$("knx").onclick=krNext;
+ if(K.phase==="preview")$("kstart").onclick=()=>{krStop();K.phase="answer";K.tl=KANSWER;K.tries=0;K.typed="";krRender();krTimer()};
+ if(K.phase==="answer"){
+  $("kgo").onclick=krShoot;$("kpass").onclick=krPass;
+  $("kg").onkeydown=e=>{if(e.key==="Enter")krShoot()};$("kg").focus({preventScroll:true});
+ }
+ if(K.phase!=="result")say(p.q);
+}
 function setup(){setup0();if(cfg.mode==="d"){dailyCal();addArchive()}}
 function dailyCal(){const card=$("app").querySelector(".card");if(!card)return;const now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=now.getDate();
 let cells="";for(let i=0;i<first;i++)cells+='<span class="cd"></span>';
@@ -716,7 +862,7 @@ setup();post();
    A challenge that is already in progress is NOT restarted: Home shows the Resume banner instead. */
 const rgs=rgGet();
 if(CH){if(!rgs||rgs.ch!==SEEDQ){if(cfg.mode==="w")start("w",null,true);else start(cfg.mode)}}
-else if(DAILYOK)start("d",DAILYQ);
+else if(DAILYOK){if(cfg.mode==="k")krStart(true,DAILYQ);else start("d",DAILYQ)}
 /* clear the challenge from anywhere without touching the params in history */
 document.addEventListener("click",e=>{
  if(!e.target.closest)return;

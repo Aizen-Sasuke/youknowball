@@ -11,6 +11,7 @@ const SHELL = [
   "js/data.js?v=" + XV,
   "js/fx.js?v=" + XV,
   "js/qrcode.js?v=" + XV,
+  "js/krillion-data.js?v=" + XV,
   "js/app.js?v=" + XV,
   "manifest.webmanifest",
   "icon.svg",
