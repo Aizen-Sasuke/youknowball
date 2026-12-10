@@ -1,30 +1,34 @@
-/* YouKnowBall v12 - "Matchday Lower-Third"
-   Dark is primary. Light = chalk-cream with pitch-green ink.
-   Orange is ONLY for streak, strike and the last 5 seconds of the timer. */
+/* YouKnowBall — "Retro Floodlights" (v28).
+   Dated CC0 data for answers, Wikidata for current clubs. Dark is primary.
+   All fonts are vendored locally (no CDN at runtime); see css/fonts/OFL-PressStart2P.txt. */
+@font-face{font-family:"Press Start 2P";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/pressstart2p-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Press Start 2P";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/pressstart2p-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 
 :root{
-  --fd:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
-  --fb:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fd:"Press Start 2P",ui-monospace,monospace;
+  --fb:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
   color-scheme:dark;
-  --bg:#07130d;--pa:#0a1c12;--pb:#0c2217;--mark:rgba(244,241,230,.1);
-  --card:rgba(5,16,10,.84);--ink:#f4f1e6;--mut:#a3b9a9;--line:rgba(244,241,230,.2);
-  --vl:#2a8f5a;--vt:#04170c;--ice:#f4f1e6;--it:#0b1d13;--soft:rgba(244,241,230,.07);
-  --bad:#ff5a5a;--hot:#ff6a1a;--hot-ink:#1c0a00;--grid:rgba(244,241,230,.06);--br:#f4f1e6;
-  --slab:#e6e0cb;--slab-ink:#0b1d13;--slab-sub:rgba(11,29,19,.72);--field:rgba(0,0,0,.35);
-  --ok:#33cc7a;--ok-ink:#04210f;--mid:#f2c94c;--mid-ink:#251b00;
-  --glow:radial-gradient(70% 45% at 50% -8%,rgba(244,241,230,.14),transparent 70%);
-  --vig:radial-gradient(120% 95% at 50% 35%,transparent 45%,rgba(0,0,0,.6));
+  --bg:#05070f;--pa:#0a0e1c;--pb:#0d1326;--mark:rgba(126,222,255,.10);
+  --card:rgba(8,14,28,.93);--ink:#e8f4ff;--mut:#93a9cb;--line:rgba(126,222,255,.38);
+  --vl:#36e0c8;--vt:#04101a;--ice:#e8f4ff;--it:#061020;--soft:rgba(126,222,255,.08);
+  --bad:#ff4d7e;--hot:#ffd23f;--hot-ink:#1a1200;--grid:rgba(126,222,255,.08);--br:#e8f4ff;
+  --slab:#0a1b2b;--slab-ink:#e8f4ff;--slab-sub:rgba(232,244,255,.72);--field:rgba(2,7,16,.55);
+  --ok:#4dffb8;--ok-ink:#02150c;--mid:#ffd23f;--mid-ink:#1a1200;
+  --neon1:#ffd23f;--neon2:#36e0c8;--neon3:#ff4dac;--neon4:#7dff8f;--neon5:#9d7bff;
+  --glow:radial-gradient(70% 45% at 50% -8%,rgba(126,222,255,.14),transparent 70%);
+  --vig:radial-gradient(120% 95% at 50% 35%,transparent 40%,rgba(0,0,0,.72));
   --pad:20px;--ease:cubic-bezier(.16,1,.3,1);
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
 }
 :root[data-theme="light"]{
   color-scheme:light;
-  --bg:#f3eedd;--pa:#f0ead7;--pb:#ebe4cf;--mark:rgba(15,61,36,.14);
-  --card:rgba(250,246,232,.92);--ink:#0f3d24;--mut:#4b6a55;--line:rgba(15,61,36,.28);
-  --vl:#0f3d24;--vt:#f4f1e6;--ice:#0f3d24;--it:#f4f1e6;--soft:rgba(15,61,36,.07);
-  --bad:#c4262e;--hot:#e4560a;--hot-ink:#fff;--grid:rgba(15,61,36,.06);--br:#0f3d24;
-  --slab:#0f3d24;--slab-ink:#f4f1e6;--slab-sub:rgba(244,241,230,.75);--field:rgba(15,61,36,.06);
-  --ok:#1f9d57;--ok-ink:#fff;--mid:#d8a916;--mid-ink:#2a2000;
+  --bg:#f4f0e2;--pa:#ece7d3;--pb:#e3ddc6;--mark:rgba(16,24,44,.12);
+  --card:rgba(255,252,240,.96);--ink:#10182c;--mut:#4a5570;--line:rgba(16,24,44,.42);
+  --vl:#0b846f;--vt:#f4f0e2;--ice:#10182c;--it:#fffdf3;--soft:rgba(16,24,44,.06);
+  --bad:#c81e52;--hot:#a86b00;--hot-ink:#fff;--grid:rgba(16,24,44,.07);--br:#10182c;
+  --slab:#10182c;--slab-ink:#fffdf3;--slab-sub:rgba(255,253,243,.75);--field:rgba(16,24,44,.05);
+  --ok:#0b7d4d;--ok-ink:#fff;--mid:#8a5c00;--mid-ink:#fff;
+  --neon1:#a86b00;--neon2:#0b846f;--neon3:#b31e6b;--neon4:#0b7d4d;--neon5:#5a35c4;
   --glow:none;--vig:none
 }
 html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -431,3 +435,93 @@ body:has(.card.play) .hero,body:has(.card.play) .how{display:none}
 /* home footer */
 .foot{margin:48px 0 0;text-align:center;font-size:14px;color:var(--mut)}
 .foot a{color:var(--ink);font-weight:700;letter-spacing:.06em;min-height:44px;display:inline-flex;align-items:center}
+
+/* ---------- Retro Floodlights: whole-site arcade skin ---------- */
+body{background:var(--bg)}
+body:before{background:
+  linear-gradient(rgba(126,222,255,.05) 1px,transparent 1px) 0 0/100% 4px,
+  repeating-linear-gradient(90deg,var(--pa) 0 48px,var(--pb) 48px 96px),
+  radial-gradient(circle at 50% 42%,rgba(125,255,143,.08),transparent 62%);opacity:.95}
+body:after{background:var(--glow),var(--vig)}
+h1,h2,h3,.step i,.rd,.badge,.wp,.tn,.seg b,.btn,.gh,.chip,.ktile,.kprompt,.rev h2,.pcard dt,
+.top .sys,.hero h1,.eyebrow,.tag,.foot a{font-family:var(--fd)}
+h3{font-size:clamp(11px,2.4vw,17px);line-height:1.7;letter-spacing:.05em;text-transform:uppercase;color:var(--neon1)}
+.top .sys,.eyebrow{font-size:9px;color:var(--neon2);letter-spacing:.12em;text-transform:uppercase}
+.hero h1{font-size:clamp(20px,5.4vw,44px);line-height:1.5;color:var(--ink);text-shadow:3px 3px 0 var(--neon5)}
+.hero .tag{font-size:10px;line-height:1.8;color:var(--mut)}
+.how summary,.how p,.card .who,.card p.who,.mdesc,.kprompt,input,select,textarea{font-family:var(--fb)}
+.card{border:2px solid var(--neon2);border-radius:0;box-shadow:5px 5px 0 var(--neon5),0 0 24px rgba(126,222,255,.09);padding:calc(var(--pad) + 4px)}
+.card.setup{border-color:var(--neon1)}
+.card.play,.card.olp{border-color:var(--neon3)}
+.card.end{border-color:var(--neon4)}
+.card.narrow{border-color:var(--neon5)}
+.card .who{font-size:14px;line-height:1.6;letter-spacing:0;text-transform:none}
+.card.play .who{font-family:var(--fb);font-size:14px;font-weight:500;line-height:1.6;letter-spacing:0;text-transform:none}
+.card.play .who.tmline{font-size:14px}
+.card .who b{color:var(--neon1)}
+input,select{font-size:15px;border:2px solid var(--neon2);border-radius:0;background:var(--field);color:var(--ink);padding:12px 14px;min-height:46px}
+input:focus,select:focus,summary:focus-visible,button:focus-visible{outline:2px solid var(--neon1);outline-offset:2px}
+.btn{font-family:var(--fd);font-size:clamp(9px,1.7vw,12px);text-transform:uppercase;letter-spacing:.03em;line-height:1.6;background:var(--neon1);color:var(--hot-ink);border:0;border-bottom:4px solid rgba(0,0,0,.4);border-radius:0;box-shadow:4px 4px 0 var(--neon3);padding:16px 18px;min-height:52px}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--neon3)}
+.gh{font-family:var(--fd);font-size:9px;text-transform:uppercase;line-height:1.6;border:2px solid var(--neon2);background:transparent;color:var(--neon2);border-radius:0;padding:12px;min-height:46px}
+.gh:hover{background:var(--soft)}
+.tg{border:2px solid var(--neon5);border-radius:0;background:transparent;color:var(--neon5);font-family:var(--fd);font-size:9px}
+.seg button{border:2px solid var(--line);border-radius:0;background:var(--field);color:var(--ink);padding:14px}
+.seg button.on{border-color:var(--neon1);background:rgba(255,210,63,.10);box-shadow:inset 0 0 0 1px var(--neon1)}
+.seg button.on,.seg button.on b,.seg button.on small{color:var(--ink)}
+:root[data-theme="light"] .hero h1{color:#fffdf3;text-shadow:3px 3px 0 var(--neon3)}
+.seg button i{font-family:var(--fd);font-size:8px;color:var(--neon1);font-style:normal}
+.seg button b{font-size:11px;text-transform:uppercase;letter-spacing:.02em}
+.seg button small{font-family:var(--fb);font-size:11px;color:var(--mut)}
+.cl{background:var(--slab);color:var(--slab-ink);border:2px solid var(--slab-ink);border-left:6px solid var(--neon2);border-radius:0}
+.cl.slab{border-color:var(--neon1);border-left-color:var(--neon1)}
+.cl em{font-family:var(--fd);font-size:9px}
+.cl span,.cl .ct{font-family:var(--fb);font-size:clamp(15px,2.2vw,24px);line-height:1.45;letter-spacing:0;text-transform:none}
+.bar{background:var(--field);border:2px solid var(--line);border-radius:0}
+.bar i{background:linear-gradient(90deg,var(--neon2),var(--neon4))}
+.bar.krbar i{background:linear-gradient(90deg,var(--neon5),var(--neon1))}
+.rev{border:2px solid var(--neon3);border-radius:0;background:var(--field)}
+.rev.miss{border-color:var(--bad)}
+.rev h2{font-size:clamp(13px,3vw,24px);line-height:1.7;color:var(--neon1)}
+.rev small,.kres small{font-family:var(--fd);font-size:9px;line-height:1.8;color:var(--neon2)}
+.pcard{border:2px solid var(--neon5);border-radius:0;background:var(--field)}
+.pcard dt{font-size:9px;color:var(--neon5)}
+.row{border-bottom:1px dashed var(--line)}
+.row b,.stat b,.chip b,.rk{font-family:var(--fd);font-size:12px;color:var(--neon4)}
+.stat>div,.chip,.dots i,.grid>span,.gridp>span{border:1px solid var(--line);border-radius:0;background:var(--field)}
+#toast{border:2px solid var(--neon1);border-radius:0}
+.chban{border:2px solid var(--neon1);border-radius:0;background:rgba(255,210,63,.10)}
+.poolbar{border:2px solid var(--neon5);border-radius:0}
+.err{font-family:var(--fb);color:var(--bad)}
+/* Krillion */
+.kprompt{font-size:clamp(12px,2.8vw,20px);line-height:1.9;margin:18px 0;color:var(--ink)}
+.kres{border:2px solid var(--neon3);border-radius:0;background:var(--field);padding:18px;margin:14px 0}
+.kres.ok{border-color:var(--neon4)}
+.kres h2{font-size:clamp(12px,2.6vw,18px);line-height:1.8;color:var(--neon1)}
+.kmeter{display:inline-flex;gap:3px;margin:8px 0 2px;vertical-align:middle}
+.kmeter i{width:14px;height:8px;background:var(--line);display:block}
+.kmeter i.on{background:var(--neon1);box-shadow:0 0 6px var(--neon1)}
+.kgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:18px 0}
+.ktile{display:grid;place-items:center;gap:4px;padding:9px 2px;border:2px solid var(--neon2);border-radius:0;background:var(--field);text-align:center}
+.ktile i{font-style:normal;font-size:8px;color:var(--mut)}
+.ktile b{font-size:12px;color:var(--ink)}
+.ktile.rare{border-color:var(--neon1);box-shadow:inset 0 0 12px rgba(255,210,63,.24)}
+/* intro uses the same palette as the app */
+#intro{background:#05070f}
+#intro:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(126,222,255,.06) 0 1px,transparent 1px 3px)}
+#it{font-family:var(--fd);color:var(--neon1)}
+#ik{font-family:var(--fd);font-size:10px;color:var(--neon2)}
+#intro .skip{font-family:var(--fd);font-size:9px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){
+  body:before,body:after,#intro:after{animation:none!important}
+  .btn,.gh,.seg button,.card,.cl,.rev,.ktile{transition:none!important;animation:none!important;box-shadow:none!important}
+}
+@media (max-width:520px){
+  .card{padding:14px;box-shadow:3px 3px 0 var(--neon5)}
+  .card.play .hd{gap:6px;font-size:9px}
+  .card.play .hd .wp{font-size:8px}
+  .kprompt{font-size:13px;line-height:1.7;margin:12px 0}
+  .kgrid{gap:3px}
+  .ktile{padding:7px 0}
+  .btn{box-shadow:3px 3px 0 var(--neon3)}
+}

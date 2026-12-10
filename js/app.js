@@ -727,10 +727,10 @@ const profileText=()=>"YouKnowBall ⚽ my profile\nPlayers solved "+(ST.solved||
 function profileImg(){const earned=ACH.filter(a=>achOn(a[0]));
  return cardImg("Player profile",(ST.solved||0)+" players solved · "+(ST.g||0)+" games played",x=>{
   const rows=[["Games played",ST.g||0],["Players solved",ST.solved||0],["Best streak in a game",ST.best||0],["Fastest solve",ST.fast?(ST.fast/1000).toFixed(1)+"s":"—"],["Daily streak",streak()],["Dailies played",Object.keys(ST.daily||{}).length]];
-  x.font="700 46px Barlow,Arial";
-  rows.forEach((r,i)=>{const y=432+i*84;x.fillStyle="#a3b9a9";x.fillText(r[0],70,y);x.fillStyle="#f4f1e6";x.textAlign="right";x.fillText(String(r[1]),1010,y);x.textAlign="left"});
-  x.fillStyle="#f2c94c";x.font="800 54px 'Barlow Condensed',Arial";x.fillText("BADGES "+earned.length+"/"+ACH.length,70,1046);
-  x.fillStyle="#f4f1e6";x.font="700 36px Barlow,Arial";
+  x.font="700 46px monospace";
+  rows.forEach((r,i)=>{const y=432+i*84;x.fillStyle="#93a9cb";x.fillText(r[0],70,y);x.fillStyle="#e8f4ff";x.textAlign="right";x.fillText(String(r[1]),1010,y);x.textAlign="left"});
+  x.fillStyle="#f2c94c";x.font="800 54px monospace";x.fillText("BADGES "+earned.length+"/"+ACH.length,70,1046);
+  x.fillStyle="#e8f4ff";x.font="700 36px monospace";
   let y=1112;wrapTxt(x,earned.map(a=>a[1]).join(" · ")||"None yet — play a game to earn one",940).forEach(ln=>{if(y>1260)return;x.fillText(ln,70,y);y+=48})})}
 /* share the profile: the canvas card when the device can draw one, otherwise the text summary
    (the image path is the same one the Daily/Grid/Wordle result cards use, so it degrades the same way) */
@@ -789,12 +789,12 @@ function addArchive(){const card=$("app").querySelector(".card");if(!card)return
 function wordleSetup(h){h+='<div class="step"><i>03</i>Kick off</div><div class="r"><button class="btn" id="go" type="button">Play today</button><button class="gh" id="rnd" type="button" style="flex:0 0 auto">Random puzzle</button></div><div class="arch" style="margin-top:6px"></div><div class="err" aria-live="polite" id="er"></div></div>';$("app").innerHTML=h;document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});$("go").onclick=()=>start("w");$("rnd").onclick=()=>start("w",null,true);const w=$("app").querySelector(".arch");for(let i=1;i<=7;i++){const d=new Date(Date.now()-i*864e5),k=dkey(d),b=document.createElement("button");b.type="button";b.className="gh";b.style.cssText="padding:8px 12px;font-size:14px;margin:4px 6px 4px 0";b.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+(ST.wd&&ST.wd[k]?" ✓":"");b.onclick=()=>start("w",k);w.appendChild(b)}}
 let WS=null,GS=null;
 function cardImg(title,sub,draw){const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext&&c.getContext("2d");if(!x)return null; /* canvas blocked: skip the share image */
-  x.fillStyle="#07130d";x.fillRect(0,0,1080,1350);x.fillStyle="#e6e0cb";x.fillRect(0,0,1080,200);
-  x.fillStyle="#0b1d13";x.font="800 110px 'Barlow Condensed',Arial";x.fillText("YOUKNOWBALL",70,140);
-  x.fillStyle="#f4f1e6";x.font="700 46px Barlow,Arial";x.fillText(title,70,262);
-  x.fillStyle="#a3b9a9";x.font="600 38px Barlow,Arial";x.fillText(sub,70,318);
-  draw(x);x.fillStyle="#a3b9a9";x.font="600 34px Barlow,Arial";x.fillText("YouKnowBall",70,1318);return c}
-function dailyImg(d,k){return cardImg("Daily "+k,"Score "+d.s+(d.g?"":""),x=>{x.fillStyle="#f4f1e6";x.font="700 44px Barlow,Arial";d.g.split("\n").slice(0,12).forEach((ln,i)=>x.fillText(ln,70,420+i*66))})}
+  x.fillStyle="#05070f";x.fillRect(0,0,1080,1350);x.fillStyle="#ffd23f";x.fillRect(0,0,1080,200);
+  x.fillStyle="#05070f";x.font="700 52px 'Press Start 2P',monospace";x.fillText("YOUKNOWBALL",70,140);
+  x.fillStyle="#e8f4ff";x.font="700 46px monospace";x.fillText(title,70,262);
+  x.fillStyle="#93a9cb";x.font="600 38px monospace";x.fillText(sub,70,318);
+  draw(x);x.fillStyle="#93a9cb";x.font="600 34px monospace";x.fillText("YouKnowBall",70,1318);return c}
+function dailyImg(d,k){return cardImg("Daily "+k,"Score "+d.s+(d.g?"":""),x=>{x.fillStyle="#e8f4ff";x.font="700 44px monospace";d.g.split("\n").slice(0,12).forEach((ln,i)=>x.fillText(ln,70,420+i*66))})}
 function addShot(c){const card=$("app").querySelector(".card");if(!c||!card)return;const box=document.createElement("div");box.className="shot";const url=c.toDataURL("image/png");
   box.innerHTML='<p class="who">Your result card</p><img alt="Result card" src="'+url+'"><div class="r"><button class="gh" id="shr" type="button">Share</button></div>';card.appendChild(box);
   $("shr").onclick=()=>c.toBlob(b=>{const f=new File([b],"youknowball.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"YouKnowBall"}).catch(()=>{});else toast("Long-press the image to save it")})}
@@ -808,11 +808,11 @@ function wordleGuess(){const v=norm($("wg").value);if(!v){setErr("er","Type a pl
 function wordleRender(){if(WS.done){wordleEnd();return}const rows=WS.g.map((r,i)=>'<div class="wr'+(i===WS.g.length-1?" nw":"")+'"><span class="wn">'+esc(r.p.n)+'</span>'+r.c.map(x=>'<span class="wc '+x.s+'">'+(x.h||esc(String(x.l)))+'</span>').join("")+'</div>').join("")+Array(6-WS.g.length).fill('<div class="wr empty"><span class="wn"></span>'+'<span class="wc"></span>'.repeat(5)+'</div>').join("");const left=6-WS.g.length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>'+(WS.key?"Daily "+WS.key:"Random puzzle")+'</span><span>'+left+' tries left</span></div><div class="wh"><span></span><span>League</span><span>Nation</span><span>Position</span><span>Club</span><span>Born</span></div>'+rows+'<input id="wg" spellcheck="false" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" style="margin-top:12px"><div class="err" aria-live="polite" id="er"></div><div class="r"><button class="btn" id="wgb" type="button">Guess</button><button class="gh" id="wgq" type="button">Give up</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("wgb").onclick=wordleGuess;$("wgq").onclick=()=>{WS.done=true;wordleEnd()};$("wg").onkeydown=e=>{if(e.key==="Enter")wordleGuess()};$("wg").focus({preventScroll:true})}
 function wordleImg(){const cols={ok:"#33cc7a",mid:"#f2c94c",no:"#2a3a31"},lab=["League","Nation","Position","Club","Born"];
   return cardImg(WS.key?"Daily "+WS.key:"Random puzzle",WS.won?"Got it in "+WS.g.length+(WS.g.length===1?" try":" tries"):"Out of tries",x=>{
-    const top=400,cw=180,gap=12,left=70;lab.forEach((l,i)=>{x.fillStyle="#a3b9a9";x.font="700 30px Barlow,Arial";x.fillText(l.toUpperCase(),left+i*(cw+gap)+8,top)});
+    const top=400,cw=180,gap=12,left=70;lab.forEach((l,i)=>{x.fillStyle="#93a9cb";x.font="700 30px monospace";x.fillText(l.toUpperCase(),left+i*(cw+gap)+8,top)});
     for(let r=0;r<6;r++){const g=WS.g[r],y=top+44+r*136;
-      if(g){x.fillStyle="#f4f1e6";x.font="800 40px 'Barlow Condensed',Arial";x.fillText(g.p.n.toUpperCase().slice(0,30),left,y)}
+      if(g){x.fillStyle="#e8f4ff";x.font="800 40px monospace";x.fillText(g.p.n.toUpperCase().slice(0,30),left,y)}
       for(let c=0;c<5;c++){const st=g?g.c[c].s:"",xx=left+c*(cw+gap),yy=y+20;x.fillStyle=g?cols[st]:"#14231a";x.fillRect(xx,yy,cw,76);
-        if(g){x.fillStyle=st==="mid"?"#2a2000":st==="ok"?"#04210f":"#f4f1e6";x.font="700 30px Barlow,Arial";x.textAlign="center";x.fillText(String(g.c[c].k||g.c[c].l).slice(0,12),xx+cw/2,yy+48);x.textAlign="left"}}}})}
+        if(g){x.fillStyle=st==="mid"?"#2a2000":st==="ok"?"#04210f":"#e8f4ff";x.font="700 30px monospace";x.textAlign="center";x.fillText(String(g.c[c].k||g.c[c].l).slice(0,12),xx+cw/2,yy+48);x.textAlign="left"}}}})}
 function wordleEnd(){const t=WS.t,n=WS.res?WS.res.w:WS.g.length,won=WS.res?WS.res.w>0:WS.won;const grid=WS.res?WS.res.g:WS.g.map(r=>r.c.map(x=>x.s==="ok"?"🟩":x.s==="mid"?"🟨":"⬛").join("")).join("\n");if(won&&n===1)ST.w1=1;if(WS.key&&!WS.res){ST.wd=ST.wd||{};ST.wd[WS.key]={w:won?n:0,g:grid};ST.ls=Math.max(ST.ls||0,streak());sv()}achCheck()
 $("app").innerHTML='<div class="card narrow"><div class="rev"><div class="rv-main"><small>'+(won?"Got it in "+n+(n===1?" try":" tries"):"Out of tries")+'</small><h2 data-fit>'+spl(t.n)+'</h2><p>'+esc(t.nat)+', '+esc(t.pos)+', '+esc(t.cl)+'</p></div></div>'+pcard(t)+'<pre class="gridp">'+esc(grid)+'</pre><div class="r"><button class="btn" id="cpw" type="button">Share result</button><button class="gh" id="bkw" type="button">Back</button></div></div>';addShot(wordleImg());post();$("cpw").onclick=()=>share("YouKnowBall ⚽ Wordle — "+(won?n:"X")+"/6 "+(WS.key?"daily "+WS.key:"random puzzle")+"\n"+grid+"\n"+(WS.key?location.origin+location.pathname+"?d="+WS.key:rematchLink("w")),$("cpw"));$("bkw").onclick=()=>{S={ph:"setup"};enter=true;draw()}}
 const GDIFF={e:{minClub:15,min:3,one:0},m:{minClub:8,min:2,one:0},h:{minClub:4,min:1,one:3}},LOOSE={minClub:4,min:1,one:0};
@@ -848,10 +848,10 @@ function gridHint(){if(GS.max<99&&GS.hl<=0)return;
 function gridGuess(){const v=norm($("gq").value);if(!v)return;GS.hm=0;const ms=matchPlayers(v);if(!ms.length){GS.msg="Not in the player list";draw();return}if(ms.length>1){GS.msg=ambMsg(ms);draw();return}const p=ms[0];if(GS.used.includes(p.n)){GS.msg=p.n+" is already used";draw();return}const idx=GS.f.findIndex((x,i)=>!x&&p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]);if(idx<0&&GS.f.some((x,i)=>x&&p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3])){GS.msg=p.n+" fits a box that is already filled. No strike.";draw();return}
 GS.used.push(p.n);if(idx<0){S.fx="shake";buzz(VIB.bad);if(GS.max<99)GS.miss++;GS.msg="No open box fits "+p.n+(GS.max<99?". Strike "+GS.miss+"/"+GS.max:". No strikes in practice.");if(GS.max<99&&GS.miss>=GS.max){GS.done=true}draw();return}GS.f[idx]=p;buzz(VIB.good);GS.msg="";if(GS.f.every(Boolean))GS.done=true;draw()}
 function gridImg(){return cardImg("Grid","Boxes "+GS.f.filter(Boolean).length+"/9 on "+GDN[GS.d||"m"],x=>{
-  const top=400,cs=230,gap=14,left=330;GS.cols.forEach((c,i)=>{x.fillStyle="#f4f1e6";x.font="800 40px 'Barlow Condensed',Arial";x.textAlign="center";x.fillText(c.toUpperCase().slice(0,14),left+i*(cs+gap)+cs/2,top+30);x.textAlign="left"});
-  for(let r=0;r<3;r++){const y=top+60+r*(cs+gap);x.fillStyle="#f4f1e6";x.font="800 40px 'Barlow Condensed',Arial";x.textAlign="right";x.fillText(GS.rows[r].replace(/^Borussia /,"").toUpperCase().slice(0,14),left-24,y+cs/2+14);x.textAlign="left";
+  const top=400,cs=230,gap=14,left=330;GS.cols.forEach((c,i)=>{x.fillStyle="#e8f4ff";x.font="800 40px monospace";x.textAlign="center";x.fillText(c.toUpperCase().slice(0,14),left+i*(cs+gap)+cs/2,top+30);x.textAlign="left"});
+  for(let r=0;r<3;r++){const y=top+60+r*(cs+gap);x.fillStyle="#e8f4ff";x.font="800 40px monospace";x.textAlign="right";x.fillText(GS.rows[r].replace(/^Borussia /,"").toUpperCase().slice(0,14),left-24,y+cs/2+14);x.textAlign="left";
     for(let c=0;c<3;c++){const i=r*3+c,p=GS.f[i];x.fillStyle=p?"#33cc7a":"#14231a";x.fillRect(left+c*(cs+gap),y,cs,cs);
-      if(p){x.fillStyle="#04210f";x.font="800 46px 'Barlow Condensed',Arial";x.textAlign="center";x.fillText(p.n.split(" ").pop().toUpperCase().slice(0,12),left+c*(cs+gap)+cs/2,y+cs/2+16);x.textAlign="left"}}}})}
+      if(p){x.fillStyle="#04210f";x.font="800 46px monospace";x.textAlign="center";x.fillText(p.n.split(" ").pop().toUpperCase().slice(0,12),left+c*(cs+gap)+cs/2,y+cs/2+16);x.textAlign="left"}}}})}
 function gridEnd(){const n=GS.f.filter(Boolean).length,d=GS.d||"m";
 if(!GS.rec){GS.rec=1;ST.gg=(ST.gg||0)+1;if(GS.max<99){ST.gb=Math.max(ST.gb||0,n);ST.gbd=ST.gbd||{};ST.gbd[d]=Math.max(ST.gbd[d]||0,n)}sv()}
 let ms="";GS.f.forEach((x,i)=>{if(x)return;const r=GS.rows[Math.floor(i/3)],c=GS.cols[i%3],a=P.filter(p=>p.cl.split(", ").includes(r)&&p.nat===c).slice(0,3).map(p=>p.n);ms+='<div class="row"><span>'+esc(r)+' + '+esc(c)+'</span><b class="ans">'+esc(a.join(", "))+'</b></div>'});

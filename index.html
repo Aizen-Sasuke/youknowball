@@ -5,15 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YouKnowBall</title>
 <meta name="description" content="Name the football player from five clues. Race friends online, play the daily, or pass the phone.">
-<meta name="theme-color" content="#f3eedd" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#07130d" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="YouKnowBall"><meta property="og:description" content="Five clues. The fewer you need, the more you score."><meta property="og:type" content="website">
+<meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#05070f" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="YouKnowBall"><meta property="og:description" content="Five clues, rare answers, and football quiz dives with friends."><meta property="og:type" content="website">
 <meta property="og:image" content="https://aizen-sasuke.github.io/youknowball/icon-512.png"><meta property="og:image:alt" content="YouKnowBall icon">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://aizen-sasuke.github.io/youknowball/icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="YouKnowBall">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/main.css?v=27">
+<link rel="preload" href="css/fonts/pressstart2p-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/main.css?v=28">
 </head>
 <body>
 <div id="intro" aria-hidden="true"><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div>
@@ -21,19 +20,19 @@
 <h2 id="it"></h2><p id="ik"></p><span class="skip">Tap to skip</span></div>
 <div class="w">
 <div class="top"><span class="sys">Matchday</span><button class="tg" id="tg" type="button" aria-pressed="false">Switch theme</button></div>
-<header class="hero"><p class="eyebrow">Football quiz &middot; five clues</p><h1 data-fit>YouKnowBall</h1><p class="tag">Five clues. The fewer you need, the more you score.</p></header>
-<details class="how"><summary>How to play</summary><p>Each round gives you five clues about a footballer, in a random order. Guess early to score more: 5 points on the first clue, down to 1 on the last. Harder players add bonus points, and a wrong guess can cost 1. Play together on one phone, take on today's Daily, or race friends online with a room code.</p></details>
+<header class="hero"><p class="eyebrow">Football quiz &middot; retro arcade</p><h1 data-fit>YouKnowBall</h1><p class="tag">Five clues. Rare answers. Friends online.</p></header>
+<details class="how"><summary>How to play</summary><p>Guess the footballer from five clues — fewer clues means more points. Or dive into Krillion: seven prompts where rarer correct answers score up to 100 each. Play solo, pass the phone, play today's challenge, or race friends online with a room code.</p></details>
 <main id="app"></main>
 <p class="foot"><a href="mailto:?subject=YouKnowBall%20player%20suggestion&body=Player%20name%3A%20%0AClub%20history%3A%20%0ANationality%3A%20%0APosition%3A%20%0AA%20fact%20or%20nickname%20for%20the%20first%20clue%3A%20">Suggest a player</a></p>
 <div id="live" class="sr" aria-live="polite"></div>
 </div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/data.js?v=27"></script>
-<script src="js/fx.js?v=27"></script>
-<script src="js/qrcode.js?v=27"></script>
-<script src="js/krillion-data.js?v=27"></script>
-<script src="js/app.js?v=27"></script>
+<script src="js/data.js?v=28"></script>
+<script src="js/fx.js?v=28"></script>
+<script src="js/qrcode.js?v=28"></script>
+<script src="js/krillion-data.js?v=28"></script>
+<script src="js/app.js?v=28"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
