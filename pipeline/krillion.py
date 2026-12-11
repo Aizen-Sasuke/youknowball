@@ -238,6 +238,31 @@ def pack(items, qid, q, min_pool=MIN_POOL):
             "a": [[it["n"], pts, "|".join(alts)] for it, pts, alts in chosen]}
 
 
+BIG = {"Manchester United","Man United","Real Madrid","Barcelona","Bayern","Bayern Munich",
+       "Liverpool","Arsenal","Chelsea","Juventus","Inter","AC Milan","Milan","PSG",
+       "Paris Saint-Germain","Tottenham","Atletico","Atlético Madrid","Man City","Manchester City"}
+
+
+def player_clubs(row):
+    """The signature TopBinz prompt: name one of a player's clubs. The answer set is
+    deliberately small (4–10 clubs) -- rarity there is about which club you pick."""
+    clubs = [c.strip() for c in row["cl"] if c.strip()]
+    if len(clubs) < 4:
+        return None
+    seen, uniq = set(), []
+    for c in clubs:
+        k = norm(c)
+        if k not in seen:
+            seen.add(k)
+            uniq.append(c)
+    if len(uniq) < 4:
+        return None
+    uniq.sort(key=lambda c: (0 if norm(c) in BIG else 1, norm(c)))
+    ladder = [10, 30, 60, 85, 100]
+    answers = [[c, ladder[min(4, round(i / (len(uniq) - 1) * 4))], norm(c)] for i, c in enumerate(uniq)]
+    return answers
+
+
 def build(manifest):
     deck_rows = deck()
     famous = famous_sets()
@@ -251,6 +276,7 @@ def build(manifest):
         "dec": "Name {art} {adj} footballer born in the {x}s",
         "club": "Name a football club from {x}",
         "era": "Name a club {x}",
+        "fc": "Name a club {x} has played for",
     }
     prompts = []
 
@@ -269,6 +295,13 @@ def build(manifest):
         p = pack(group, "pc-" + slug(key), HINTS["p"].format(x=label), min_pool=14)
         if p:
             prompts.append(p)
+
+    # 1b. Signature prompt: "Name a club <player> has played for" -- a short, ranked
+    # answer set where the famous club is the tap-in and the obscure loan is the gem.
+    for row in sorted(deck_rows, key=lambda r: r["n"]):
+        answers = player_clubs(row)
+        if answers:
+            prompts.append({"id": "fc-" + slug(row["n"]), "q": HINTS["fc"].format(x=row["n"]), "a": answers})
 
     # 2. Wide nationality / position / decade player sets from openfootball.
     for continent, folder, code, label, adj in COUNTRIES:

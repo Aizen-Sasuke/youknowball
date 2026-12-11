@@ -153,3 +153,11 @@ Small additive JS (display only): `S.nk`, `S.sk` for fresh-clue and streak-tab d
 - `node tools/validate-data.mjs` + `node tools/validate-krillion.mjs` pass.
 - jsdom: Krillion logic harness (deterministic daily, matching, retry, scoring, pass, full time, daily replay guard, share text, no answer leak, data file untouched) and all-modes smoke at 1280 dark / 375 light+reduced-motion.
 - Real Chrome: setup/play/Krillion/light/mobile screenshots with zero page or network errors. Cache: `ykb-v28`.
+
+## v31 — Krillion stadium presentation
+
+Prompt bank grows to **248 prompts / 4,928 answers** with a new `fc` family: "Name a club <player> has played for" (136 short, ranked sets built from the deck's club history, scoped to the data-refresh date with loans counting). The six tier finishes are now **Tap-in / Off the Post / Screamer / Panenka / Top Bins / Miss**, matching the reference vision's vocabulary while keeping our point values and fixed editorial tiers.
+
+Every Krillion screen now sits on a persistent pixel **stadium stage** (CSS crowd stands + floodlights, inline SVG pitch, goal, net, striker, keeper, ball) with a HUD (GOALS / PROMPT x-of-7 squares / SCORE), a central neon answer board (scope line, SHOOT, SKIP, timer rail, tip), a result board with big finish text + rarity bar + "rarer than N of M accepted answers" (factual, never invented player percentages), and a full-time sheet with the seven tiles, hardest pick, share and per-prompt score log. Enter triggers Shoot and Next Prompt. The answer reveal animates the ball flight and keeper dive from the stage's spot to the net; `prefers-reduced-motion` shows the ball in the net with all animation off. No image assets, no network, no change to `js/data.js`.
+
+Verification: both validators, Krillion logic harness, all-modes smoke, local simultaneous regression, real two-tab online smoke, desktop/mobile stage screenshots, reduced-motion check, and live Pages dive. Cache: `ykb-v31`.

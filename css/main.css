@@ -506,49 +506,85 @@ input:focus,select:focus,summary:focus-visible,button:focus-visible{outline:2px 
 .ktile i{font-style:normal;font-size:8px;color:var(--mut)}
 .ktile b{font-size:12px;color:var(--ink)}
 .ktile.rare{border-color:var(--neon1);box-shadow:inset 0 0 12px rgba(255,210,63,.24)}
-/* Krillion finish animations — one reused pitch, six flight paths */
-.kfx{position:relative;margin:12px 0 8px;border:2px solid var(--line);border-radius:0;background:var(--field);overflow:hidden}
-.kfx svg{display:block;width:100%;height:auto;aspect-ratio:8/3}
-.kfield{fill:rgba(54,224,200,.07)}
-.kline{stroke:var(--line);stroke-width:1}
-.ktrail{fill:none;stroke:var(--neon2);stroke-width:1.5;stroke-dasharray:400;stroke-dashoffset:400;animation:krtrail var(--kdur,.9s) ease-out both;opacity:.7}
-@keyframes krtrail{0%{stroke-dashoffset:400;opacity:0}12%{opacity:.7}100%{stroke-dashoffset:0;opacity:.35}}
-.kspot{fill:var(--line)}
-.kgoal rect{fill:none;stroke:var(--ice);stroke-width:2}
-.knet{stroke:var(--line);stroke-width:1;fill:none;transform-origin:283px 62px;animation:krnet .55s ease-out both}
-.kwall{display:none}
-.kwall rect{fill:var(--mid);opacity:.85}
-.kkeeper rect,.kkeeper circle{fill:var(--neon5)}
-.kball{transform-box:view-box;animation:krfly var(--kdur,.9s) cubic-bezier(.2,.72,.3,1) both;opacity:0}
-.kball circle{fill:var(--ice);stroke:var(--ink);stroke-width:1.5}
-.kball path{fill:var(--ink);opacity:.5}
-.kburst{stroke:var(--neon1);stroke-width:2;opacity:0;transform-origin:282px 60px;animation:krburst .55s ease-out .5s both}
-.kfxcap{position:absolute;left:8px;top:6px;display:flex;gap:8px;align-items:center;font-family:var(--fd);font-size:9px;color:var(--neon1);background:var(--field);padding:4px 6px;border:1px solid var(--line)}
-.kfxcap b{font-weight:400}
-.kfxcap span{color:var(--ink)}
-.kfx[data-tier="10"]{--sx:180px;--sy:86px;--tx:258px;--ty:76px;--midy:74px;--spin:180deg;--kdur:.6s}
-.kfx[data-tier="15"]{--sx:120px;--sy:88px;--tx:262px;--ty:64px;--midy:48px;--spin:360deg;--kdur:.75s}
-.kfx[data-tier="30"]{--sx:70px;--sy:104px;--tx:266px;--ty:36px;--midy:18px;--spin:540deg;--kdur:1s}
-.kfx[data-tier="60"]{--sx:30px;--sy:94px;--tx:270px;--ty:56px;--midy:8px;--spin:360deg;--kdur:1.1s}
-.kfx[data-tier="85"]{--sx:10px;--sy:110px;--tx:268px;--ty:28px;--midy:2px;--spin:720deg;--kdur:1.25s}
-.kfx[data-tier="100"]{--sx:0px;--sy:114px;--tx:272px;--ty:22px;--midy:-8px;--spin:1080deg;--kdur:1.4s}
-.kfx[data-tier="30"] .kwall,.kfx[data-tier="60"] .kwall{display:block}
-.kfx[data-tier="60"] .kkeeper,.kfx[data-tier="85"] .kkeeper,.kfx[data-tier="100"] .kkeeper{animation:krkeep .7s ease-out .25s both}
-.kfx[data-tier="85"] .kburst,.kfx[data-tier="100"] .kburst{animation-delay:.35s}
-@keyframes krfly{
- 0%{transform:translate(var(--sx),var(--sy)) rotate(0deg);opacity:0}
- 8%{opacity:1}
- 55%{transform:translate(calc(var(--sx) + (var(--tx) - var(--sx))*.55),var(--midy)) rotate(calc(var(--spin)*.55))}
- 100%{transform:translate(var(--tx),var(--ty)) rotate(var(--spin));opacity:1}
-}
+/* Krillion stadium stage — the screen is the pitch */
+.kstage{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#04070d}
+.kcrowd{position:absolute;inset:0 0 58% 0;background:
+ repeating-linear-gradient(90deg,rgba(255,210,63,.12) 0 3px,transparent 3px 9px),
+ repeating-linear-gradient(0deg,rgba(54,224,200,.12) 0 4px,transparent 4px 11px),
+ linear-gradient(#0b1420,#16243c)}
+.kcrowd:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 7px,rgba(255,77,172,.10) 7px 9px)}
+.kflood{position:absolute;inset:0 0 60% 0;background:radial-gradient(55% 120% at 18% -10%,rgba(255,255,255,.14),transparent 60%),radial-gradient(55% 120% at 82% -10%,rgba(255,255,255,.14),transparent 60%);box-shadow:inset 0 -16px 34px rgba(54,224,200,.14)}
+.kscene{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;aspect-ratio:2/1}
+.kturf{fill:#0a2a1c}
+.kplines{fill:none;stroke:rgba(232,244,255,.26);stroke-width:1.5}
+.kgoal rect{fill:rgba(4,12,20,.45);stroke:var(--ice);stroke-width:3}
+.knet{stroke:rgba(232,244,255,.30);stroke-width:1;fill:none;transform-origin:200px 72px}
+.ks-body{fill:#13243f}.ks-head{fill:#d9a06b}.ks-arm{fill:#36e0c8}.ks-leg{fill:#ff4d7e}
+.kk-body{fill:#4dffb8}.kk-head{fill:#d9a06b}.kk-arm,.kk-leg{fill:#4dffb8}
+.kball{fill:var(--ice);stroke:var(--ink);stroke-width:1}
+.kballmark{fill:var(--ink);opacity:.7}
+.kburst{stroke:var(--neon1);stroke-width:2;opacity:0;transform-origin:270px 60px;animation:krburst .5s ease-out .45s both}
+.kwrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:14px 14px 46px;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;gap:10px}
+.khud{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--fd);font-size:9px;color:var(--neon2)}
+.khud>span{display:flex;flex-direction:column;align-items:center;min-width:64px}
+.khud small{font-size:8px;color:var(--mut)}
+.khud b{font-size:20px;color:var(--neon1)}
+.kprog i{display:flex;gap:3px}
+.kprog em{width:11px;height:7px;border:1px solid var(--neon2);display:block}
+.kprog em.on{background:var(--neon2)}
+.kboard{margin:auto 0;background:rgba(5,10,20,.92);border:2px solid var(--neon2);box-shadow:5px 5px 0 var(--neon5);padding:18px;text-align:center}
+.kboard.res{margin:0 0 auto}
+.kprompt{font-family:var(--fd);font-size:clamp(12px,2.6vw,19px);line-height:1.8;color:var(--ink);text-transform:uppercase}
+.kscope{font-size:12px;color:var(--mut);margin:8px 0 14px}
+.krbar{height:10px;border:1px solid var(--neon2);background:rgba(0,0,0,.5);margin:10px 0}
+.krbar i{display:block;height:100%;background:linear-gradient(90deg,var(--neon2),var(--neon1));transition:width .1s linear}
+.kinput{display:flex;gap:8px}
+.kinput input{flex:1;min-width:0}
+.ktip,.kenter{font-size:12px;color:var(--mut);margin:10px 0}
+.kbig{font-family:var(--fd);line-height:1.35;margin:10px 0}
+.kbig b{display:block;font-size:clamp(15px,4vw,34px);color:var(--neon1);font-weight:400;letter-spacing:.02em}
+.kbig span{display:block;font-size:clamp(18px,4vw,34px);color:var(--ink)}
+.kbig em{display:block;font-style:normal;font-size:9px;color:var(--neon3);margin-top:5px}
+.kbig.miss b{color:var(--bad)}
+.kans{font-family:var(--fd);font-size:clamp(12px,2.4vw,18px);color:var(--neon2);background:var(--field);border:1px solid var(--line);padding:10px;margin:8px 0}
+.krarity{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0;font-size:12px;color:var(--mut)}
+.kquit{align-self:center}
+.idk{border-color:var(--neon3);color:var(--neon3)}
+.kboard.res .kbig b{animation:krpop .5s cubic-bezier(.2,1.6,.4,1) both}
+.ksheet{width:100%;margin:0;background:rgba(5,10,20,.94)}
+.ktotal{font-family:var(--fd);font-size:clamp(30px,8vw,64px);color:var(--neon1);text-align:center;line-height:1.4}
+.ktotal small{font-size:14px;color:var(--mut)}
+.klog{margin:14px 0;text-align:left;max-height:230px;overflow:auto}
+.krow{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px}
+.krow b{font-family:var(--fd);color:var(--neon4)}
+.ktile.mid{border-color:var(--neon4)}
+/* ball flight + keeper dive, driven by body[data-ktier] set on each reveal */
+.kscene .kball,.kscene .kballmark,.kscene .kburst{transform-box:view-box;transform-origin:200px 158px}
+body[data-ktier] .kscene .kball,body[data-ktier] .kscene .kballmark{animation:krshot var(--kdur,.9s) cubic-bezier(.2,.7,.3,1) both}
+body[data-ktier] .kscene .knet{animation:krnet .55s ease-out both}
+body[data-ktier="10"]{--tx:55px;--ty:-72px;--midy:-78px;--kdur:.55s}
+body[data-ktier="15"]{--tx:62px;--ty:-88px;--midy:-112px;--kdur:.7s}
+body[data-ktier="30"]{--tx:66px;--ty:-110px;--midy:-140px;--kdur:.9s}
+body[data-ktier="60"]{--tx:68px;--ty:-96px;--midy:-150px;--kdur:1s}
+body[data-ktier="85"]{--tx:70px;--ty:-116px;--midy:-160px;--kdur:1.15s}
+body[data-ktier="100"]{--tx:72px;--ty:-124px;--midy:-170px;--kdur:1.3s}
+body[data-ktier="60"] .kkeeper>*,body[data-ktier="85"] .kkeeper>*,body[data-ktier="100"] .kkeeper>*{animation:krkeep .7s ease-out .2s both}
+body[data-ktier="85"] .kburst,body[data-ktier="100"] .kburst{animation-delay:.35s}
+@keyframes krshot{0%{transform:translate(0,0) rotate(0);opacity:.5}8%{opacity:1}55%{transform:translate(calc(var(--tx)*.55),var(--midy)) rotate(180deg)}100%{transform:translate(var(--tx),var(--ty)) rotate(540deg);opacity:1}}
 @keyframes krnet{0%,55%{transform:scaleX(1)}75%{transform:scaleX(1.06)}100%{transform:scaleX(1)}}
 @keyframes krburst{0%{opacity:0;transform:scale(.4)}45%{opacity:1;transform:scale(1.35)}100%{opacity:.7;transform:scale(1)}}
-@keyframes krkeep{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-12px,-10px) rotate(-35deg)}}
+@keyframes krkeep{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-16px,-8px) rotate(-38deg)}}
+@keyframes krpop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){
- .kball,.knet,.kburst,.kkeeper,.ktrail{animation:none!important}
- .kball{transform:translate(var(--tx),var(--ty))!important;opacity:1}
- .ktrail{stroke-dashoffset:0!important;opacity:.35}
- .kburst{opacity:.7}
+ .kscene .kball,.kscene .kballmark,.kscene .knet,.kscene .kburst,.kscene .kkeeper>*,.kboard.res .kbig b{animation:none!important}
+ body[data-ktier] .kscene .kball,body[data-ktier] .kscene .kballmark{transform:translate(var(--tx),var(--ty))!important;opacity:1}
+ body[data-ktier="85"] .kburst,body[data-ktier="100"] .kburst{opacity:.7}
+}
+@media (max-width:520px){
+ .kscene{width:170%;left:-35%;bottom:0}
+ .kwrap{padding:10px 10px 40px}
+ .kboard{padding:14px}
+ .kinput{flex-wrap:wrap}.kinput input{flex:1 1 100%}.kinput .btn{width:100%}
 }
 /* intro uses the same palette as the app */
 #intro{background:#05070f}

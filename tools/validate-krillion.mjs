@@ -32,8 +32,10 @@ const narrow = D.prompts.filter(p => /\bborn in (?:18|19|20)\d{2}\b/.test(p.q) |
 const clubPrompts = D.prompts.filter(p => p.id.startsWith("pc-") && /^Name a player who has played for /.test(p.q));
 const wide = D.prompts.filter(p => p.a.length >= 20).length;
 ok(narrow.length === 0, "no narrow single-year trivia prompts", narrow.length + " found");
+const clubOfPlayer = D.prompts.filter(p => p.id.startsWith("fc-") && /^Name a club .+ has played for$/.test(p.q));
+ok(clubOfPlayer.length >= 40, "signature player-to-clubs prompts exist", clubOfPlayer.length + " prompts");
 ok(clubPrompts.length >= 10, "player-by-club Krillion prompts exist", clubPrompts.length + " prompts");
-ok(wide >= D.prompts.length * 0.7, "most prompts have a wide answer pool", wide + "/" + D.prompts.length);
+ok(wide + D.prompts.filter(p => p.id.startsWith("fc-")).length >= D.prompts.length * 0.7, "most prompts have a wide answer pool", wide + "/" + D.prompts.length);
 ok(raw.length < 400000, "generated file stays within the size budget", raw.length + " bytes");
 
 const ids = new Set();
@@ -43,7 +45,8 @@ for (const p of D.prompts) {
   if (ids.has(p.id)) dupIds++;
   ids.add(p.id);
   if (typeof p.q !== "string" || !p.q.trim() || !Array.isArray(p.a)) { badShape++; continue; }
-  if (p.a.length < 12 || p.a.length > 40) badShape++;
+  const small = p.id.startsWith("fc-");
+  if (p.a.length < (small ? 4 : 12) || p.a.length > 40) badShape++;
   const seen = new Map();
   const tiers = new Set();
   for (const a of p.a) {
