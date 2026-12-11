@@ -557,7 +557,9 @@ function krScene(){
 }
 function krHud(K){const done=K.ans.length;return '<div class="khud"><span><small>GOALS</small><b>'+K.ans.filter(a=>a.ok).length+'</b></span><span class="kprog"><small>PROMPT '+(K.i+1)+' OF 7</small><i>'+Array.from({length:7},(_,k)=>'<em class="'+(k<done?"on":"")+'"></em>').join("")+'</i></span><span><small>SCORE</small><b>'+K.total+'</b></span></div>'}
 function krScope(p){if(p.id.indexOf("fc-")===0)return "Senior career in our player data · loans count · up to "+(DATA_DATE||KD.snapshot);return "Historical snapshot "+KD.snapshot+" · fixed editorial rarity tiers"}
-function krRarity(pts,p){const i=KD.tiers.indexOf(pts),rarer=p.a.filter(a=>KD.tiers.indexOf(a[1])<i).length,total=p.a.length;return '<div class="krarity">'+krMeter(pts)+'<span>'+(rarer?("Rarer than "+rarer+" of "+total+" accepted answers"):"The most common answer in this bank")+' · '+KFIN[i]+'</span></div>'}
+const KODDS=[3,8,20,60,250,1000];
+function krOdds(pts){return KODDS[KD.tiers.indexOf(pts)]||20}
+function krRarity(pts,p){const i=KD.tiers.indexOf(pts),rarer=p.a.filter(a=>KD.tiers.indexOf(a[1])<i).length,total=p.a.length;return '<div class="krarity">'+krMeter(pts)+'<span>'+(rarer?("Rarer than "+rarer+" of "+total+" accepted answers"):"The most common answer in this bank")+' · '+KFIN[i]+'</span><span class="ksim" title="Simulated for display: no real player-survey data exists">About 1 in '+krOdds(pts)+' players say this</span></div>'}
 function krPrompts(daily,dk){
  const seen=Array.isArray(ST.krseen)?ST.krseen.slice(-60):[];
  let pool=KD.prompts.filter(p=>seen.indexOf(p.id)<0);
@@ -580,7 +582,7 @@ function krTimer(){
  krStop();
  kriv=setInterval(()=>{
   const K=S&&S.kr;
-  if(!K||!S||S.ph!=="kr"||K.phase==="done"||K.phase==="result"){krStop();return}
+  if(!K||!S||S.ph!=="kr"||K.phase==="done"||K.phase==="result"||K.phase==="all"){krStop();return}
   K.tl=Math.max(0,K.tl-.1);
   const b=$("ktb"),l=$("kt");
   if(b)b.style.width=Math.max(0,K.tl/(K.phase==="preview"?KPREVIEW:KANSWER)*100)+"%";
@@ -600,12 +602,18 @@ function krMatch(p,typed){
  const q=knorm(typed);if(!q)return -1;
  const idx=krIndex(p);
  if(idx.has(q))return idx.get(q);
- const w=q.split(" ");
- if(w.length>1&&idx.has(w[w.length-1]))return idx.get(w[w.length-1]); /* unambiguous surname */
- const near=[];
+ const words=q.split(" "),rev=words.slice().reverse().join(" ");
+ if(idx.has(rev))return idx.get(rev); /* "Bellingham Jude" */
+ const last=words[words.length-1],first=words[0];
+ if(words.length>1&&idx.has(last))return idx.get(last); /* unambiguous surname */
+ if(words.length>1&&first.length>=4&&idx.has(first))return idx.get(first);
+ const near=[],add=i=>{if(near.indexOf(i)<0)near.push(i)};
+ const sw=x=>{const o=[];for(let i=0;i<x.length-1;i++)o.push(x.slice(0,i)+x[i+1]+x[i]+x.slice(i+2));return o};
+ const cand=new Set([q]);if(words.length>1)cand.add(rev);sw(q).forEach(x=>cand.add(x));
  for(const k of idx.keys()){
-  if(k.length<6||Math.abs(k.length-q.length)>1)continue;
-  if(lev(q,k)<=1&&near.indexOf(idx.get(k))<0)near.push(idx.get(k));
+  const lim=k.length>=9?2:k.length>=5?1:0;
+  if(!lim||Math.abs(k.length-q.length)>lim)continue;
+  for(const c of cand){if(lev(c,k)<=lim){add(idx.get(k));break}}
  }
  return near.length===1?near[0]:-1;
 }
@@ -670,18 +678,21 @@ function krFull(K){
  if(g.indexOf(85)>=0)badges.push("DEEP CUT");
  const verdict=total>=500?"WORLD-CLASS DIVE":total>=300?"SOLID STRIKE":total>=100?"FINDING YOUR RANGE":"STILL WARMING UP";
  const legend=[["100","TOP BINS"],["85","PANENKA"],["60","SCREAMER"],["30","OFF THE POST"],["10-15","TAP-IN"],["0","MISS"]];
- const others=log.map((a,k)=>{const p=KD.prompts.find(x=>x.id===a.id);return '<div class="krow"><span>'+(k+1)+'. '+esc(a.q)+'</span><b>'+a.pts+'</b>'+(p?'<small>'+p.a.slice(0,4).map(x=>esc(x[0])).join(" · ")+'</small>':"")+'</div>'}).join("");
+ const pct=Math.max(1,Math.round(100-total/700*100));
+ const others=log.map((a,k)=>{const p=KD.prompts.find(x=>x.id===a.id),tier=KD.tiers.indexOf(a.pts),tot=p?p.a.length:0,n=p?Math.max(1,Math.round(tot*(1-tier/6))):1;return '<div class="krow"><span>'+(k+1)+'. '+esc(a.q)+'</span><b>'+a.pts+'</b><small title="Simulated">'+n+' of '+tot+' other answers · '+(p?p.a.slice(0,4).map(x=>esc(x[0])).join(" · "):"")+'</small></div>'}).join("");
  return '<div class="card narrow end ksheet"><p class="kscheme">STRIKE #'+(ST.kg||1)+' SCHEME · SQUAD PLAYER</p>'
   +'<div class="ktotal">'+total+'<small>/ 700</small></div>'
   +'<div class="kgrid">'+g.map((x,k)=>'<span class="ktile'+(x>=85?" rare":x>=30?" mid":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join("")+'</div>'
   +'<p class="who">'+scored+' of 7 scored'+(bi>=0?' · hardest pick <b>'+best+'</b> on prompt '+(bi+1):"")+' · best dive <b>'+(ST.kb||0)+'</b></p>'
+   +'<p class="ksim" title="Simulated: no real player-survey data exists">As top '+pct+'% of picks (simulated)</p>'
   +(badges.length?'<div class="kbadges"><b>ACHIEVEMENTS</b><span>'+badges.map(x=>'<i>'+x+'</i>').join("")+'</span></div>':"")
   +'<div class="r"><button class="btn" id="ksh" type="button">Share score</button><button class="gh" id="kstory" type="button">Story card</button><button class="gh" id="kagain" type="button">Play unlimited</button><button class="gh qt" type="button">Quit</button></div>'
   +'<div class="knextday"><b>DAY 2 TOMORROW</b><span id="kcd">'+krClock()+'</span><em>Be first tomorrow</em></div>'
   +'<h4>THE SHOTS · TOP BINZ FINISHES</h4><div class="klegend">'+legend.map(x=>'<span><b>'+x[0]+'</b>'+x[1]+'</span>').join("")+'</div>'
   +'<h4>THE VERDICT</h4><p class="who"><b>'+verdict+'</b></p>'
-  +'<h4>THE CROWD OF ANSWERS</h4><div class="kspread">'+g.map((x,k)=>'<i style="height:'+Math.max(5,Math.round(x/100*44))+'px" title="prompt '+(k+1)+': '+x+'"></i>').join("")+'</div><p class="who">Your seven tier scores — fixed editorial tiers, not player percentages.</p>'
-  +'<h4>SCORE LOG · OTHER ACCEPTED ANSWERS</h4><div class="klog">'+others+'</div></div>';
+   +'<h4>THE CROWD</h4><div class="kcurve" title="Simulated distribution"><svg viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M0 58 Q75 -22 150 58 Q225 -22 300 58" fill="none" stroke="var(--neon2)" stroke-width="2"/><i style="left:'+Math.min(96,Math.max(2,100-pct))+'%"></i></svg><span>Simulated: top '+pct+'% of picks</span></div>'
+   +'<h4>YOUR SEVEN SHOTS</h4><div class="kspread">'+g.map((x,k)=>'<i style="height:'+Math.max(5,Math.round(x/100*44))+'px" title="prompt '+(k+1)+': '+x+'"></i>').join("")+'</div><p class="who">Your seven tier scores — fixed editorial tiers, not player percentages.</p>'
+  +'<h4>THE ODA SCORE · WHAT OTHERS PICKED</h4><div class="klog">'+others+'</div></div>';
 }
 function krRender(){
  const K=S&&S.kr;if(!K)return;
@@ -709,22 +720,29 @@ function krRender(){
    h+='<div class="kbig"><b>'+KFIN[tier]+'</b><span>+'+last.pts+'</span><em>'+KTAG[tier]+'</em></div>'
     +'<div class="kans">'+esc(last.name)+'</div>'+krRarity(last.pts,p)
     +'<div class="kthumb"><span>MINI REPLAY</span><button class="gh" id="kmini" type="button">Share card</button></div>'
+    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'
     +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
   }else{
    h+='<div class="kbig miss"><b>MISS</b><span>0</span><em>wrong answer</em></div>'
     +'<div class="kans">'+esc(last.typed||"no answer")+'</div><p class="who">A fitting answer: <b>'+esc(p.a[0][0])+'</b>.</p>'
+    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'
     +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
   }
  }
- if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div><p class="who">Read the scope — the answer clock opens next.</p><button class="btn" id="kstart" type="button">Start answering</button>'
+ if(K.phase==="all"){
+   h+='<div class="kall"><h4>'+esc(p.q)+'</h4><p class="who">Every accepted answer and its fixed tier score.</p>'+p.a.map(a=>'<div class="krow"><span>'+esc(a[0])+'</span><b>'+a[1]+'</b></div>').join('')+'</div><button class="btn" id="kback" type="button">Back to result</button>';
+  }
+if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div><p class="who">Read the scope — the answer clock opens next.</p><button class="btn" id="kstart" type="button">Start answering</button>'
  if(K.phase==="answer")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div>'
    +'<div class="kinput"><input id="kg" aria-label="Your answer" placeholder="type an answer..." autocomplete="off" autocapitalize="off" value="'+esc(K.typed)+'"><button class="btn" id="kgo" type="button">Shoot</button></div>'
    +'<div class="err" aria-live="polite" id="ke"></div><p class="ktip">TIP: any answer that fits scores. Rarer answers score more, common ones are tap-ins.</p>'
    +'<button class="gh idk" id="kpass" type="button">I don\'t know · Skip</button>'
  h+='<button class="gh qt kquit" type="button">Quit</button></div></div>';
  $("app").innerHTML=h;
+ if($("kall"))$("kall").onclick=()=>{K.phase="all";krRender()};
+ if($("kback"))$("kback").onclick=()=>{K.phase="result";krRender()};
  if(result){
-   $("knx").onclick=krNext;
+ $("knx").onclick=krNext;
    if($("kmini"))$("kmini").onclick=()=>addShot(krStoryImg(K.total,K.ans.map(a=>a.pts)));
   }
   $("kstats").onclick=()=>{krStop();clearInterval(kcdIv);S={ph:"st"};enter=true;draw()};

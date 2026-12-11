@@ -43,10 +43,38 @@ COUNTRIES = [
     ("south-america", "brazil", "br", "Brazil", "Brazilian"),
     ("south-america", "argentina", "ar", "Argentina", "Argentine"),
     ("north-america", "mexico", "mx", "Mexico", "Mexican"),
+    ("europe", "austria", "at", "Austria", "Austrian"),
+    ("europe", "denmark", "dk", "Denmark", "Danish"),
+    ("europe", "norway", "no", "Norway", "Norwegian"),
+    ("europe", "sweden", "se", "Sweden", "Swedish"),
+    ("europe", "switzerland", "ch", "Switzerland", "Swiss"),
+    ("europe", "poland", "pl", "Poland", "Polish"),
+    ("europe", "ukraine", "ua", "Ukraine", "Ukrainian"),
+    ("europe", "croatia", "hr", "Croatia", "Croatian"),
+    ("europe", "serbia", "rs", "Serbia", "Serbian"),
+    ("europe", "czech-republic", "cz", "Czechia", "Czech"),
+    ("europe", "greece", "gr", "Greece", "Greek"),
+    ("europe", "turkey", "tr", "Turkey", "Turkish"),
+    ("europe", "ireland", "ie", "Ireland", "Irish"),
+    ("europe", "finland", "fi", "Finland", "Finnish"),
+    ("south-america", "uruguay", "uy", "Uruguay", "Uruguayan"),
+    ("south-america", "chile", "cl", "Chile", "Chilean"),
+    ("south-america", "colombia", "co", "Colombia", "Colombian"),
+    ("south-america", "peru", "pe", "Peru", "Peruvian"),
+    ("south-america", "paraguay", "py", "Paraguay", "Paraguayan"),
+    ("africa", "nigeria", "ng", "Nigeria", "Nigerian"),
+    ("africa", "ghana", "gh", "Ghana", "Ghanaian"),
+    ("africa", "egypt", "eg", "Egypt", "Egyptian"),
+    ("africa", "morocco", "ma", "Morocco", "Moroccan"),
+    ("africa", "senegal", "sn", "Senegal", "Senegalese"),
+    ("africa", "cameroon", "cm", "Cameroon", "Cameroonian"),
+    ("asia", "japan", "jp", "Japan", "Japanese"),
+    ("asia", "south-korea", "kr", "South Korea", "South Korean"),
+    ("pacific", "australia", "au", "Australia", "Australian"),
 ]
 TIERS = [10, 15, 30, 60, 85, 100]
 BANDS = [0, 25, 45, 65, 80, 92, 101]
-MAX_ANSWERS = 40
+MAX_ANSWERS = 100
 MIN_ANSWERS = 12
 MIN_POOL = 24                 # a Krillion prompt needs a genuinely wide answer pool
 POS = {"G": "goalkeeper", "D": "defender", "M": "midfielder", "F": "forward"}
