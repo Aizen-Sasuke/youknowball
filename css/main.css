@@ -586,6 +586,42 @@ body[data-ktier="85"] .kburst,body[data-ktier="100"] .kburst{animation-delay:.35
  .kboard{padding:14px}
  .kinput{flex-wrap:wrap}.kinput input{flex:1 1 100%}.kinput .btn{width:100%}
 }
+/* Extra Krillion screens + finish flourishes */
+.ktopnav{display:flex;justify-content:flex-end;gap:6px}
+.ktopnav .gh{font-size:8px;padding:6px 8px;min-height:0}
+.kthumb{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 0;border:1px dashed var(--line);padding:6px 8px;font-family:var(--fd);font-size:8px;color:var(--mut)}
+.ksheet h4{font-family:var(--fd);font-size:10px;color:var(--neon2);margin:18px 0 8px}
+.kscheme{font-family:var(--fd);font-size:9px;color:var(--mut);text-align:center;margin:0 0 6px}
+.kbadges{margin:12px 0}
+.kbadges b{font-family:var(--fd);font-size:9px;color:var(--mut);display:block;margin-bottom:6px}
+.kbadges span{display:flex;flex-wrap:wrap;gap:5px}
+.kbadges i{font-style:normal;font-family:var(--fd);font-size:8px;border:1px solid var(--neon1);color:var(--neon1);padding:5px 6px}
+.knextday{text-align:center;border:1px dashed var(--neon3);padding:10px;margin:14px 0;font-family:var(--fd)}
+.knextday b{display:block;font-size:9px;color:var(--neon3)}
+.knextday span{display:block;font-size:18px;color:var(--ink);margin:6px 0}
+.knextday em{font-style:normal;font-size:8px;color:var(--mut)}
+.klegend{display:flex;flex-wrap:wrap;gap:5px}
+.klegend span{font-family:var(--fb);font-size:11px;border:1px solid var(--line);padding:5px 7px;color:var(--mut)}
+.klegend b{font-family:var(--fd);color:var(--neon1);margin-right:5px}
+.kspread{display:flex;align-items:flex-end;gap:5px;height:48px;border-bottom:1px solid var(--line);padding:0 4px}
+.kspread i{flex:1;background:linear-gradient(var(--neon1),var(--neon3));display:block}
+.klog .krow{flex-wrap:wrap}
+.klog .krow small{flex:1 1 100%;color:var(--mut);font-size:11px}
+.ksheet .shot img{max-width:100%}
+.kshot-trail{fill:none;stroke:var(--neon2);stroke-width:2;stroke-dasharray:260;stroke-dashoffset:260;opacity:.7;transform-box:view-box;transform-origin:200px 158px}
+body[data-ktier] .kshot-trail{animation:krtrail2 var(--kdur,.9s) ease-out both}
+body[data-ktier="15"] .kkeeper>*,body[data-ktier="30"] .kkeeper>*{animation:krkeep .45s ease-out .25s both}
+body[data-ktier="85"] .kscene .knet,body[data-ktier="100"] .kscene .knet{animation:krnet2 .7s ease-out both}
+body[data-ktier="100"] .kflood{animation:krflash .6s ease-out both}
+body[data-ktier="85"] .kstriker,body[data-ktier="100"] .kstriker{animation:krjump .6s ease-out both}
+@keyframes krtrail2{0%{stroke-dashoffset:260;opacity:0}12%{opacity:.7}100%{stroke-dashoffset:0;opacity:.35}}
+@keyframes krnet2{0%,45%{transform:scaleX(1)}65%{transform:scaleX(1.12)}85%{transform:scaleX(.97)}100%{transform:scaleX(1)}}
+@keyframes krflash{0%{opacity:1}25%{opacity:2.2}100%{opacity:1}}
+@keyframes krjump{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){
+ .kshot-trail{animation:none!important;stroke-dashoffset:0!important;opacity:.35}
+ body[data-ktier] .kscene .kstriker,body[data-ktier] .kflood{animation:none!important}
+}
 /* intro uses the same palette as the app */
 #intro{background:#05070f}
 #intro:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(126,222,255,.06) 0 1px,transparent 1px 3px)}
