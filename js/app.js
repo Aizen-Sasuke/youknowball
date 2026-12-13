@@ -647,13 +647,40 @@ function krTimer(){
    else krResolve(-1,"Time's up")}
  },100);
 }
+const SHORT={
+ "manchester united":["man utd","man united","utd","mun"],
+ "manchester city":["man city","mancity"],
+ "real madrid":["real","rm","real madrid cf"],
+ "barcelona":["barca","fc barcelona"],
+ "atletico madrid":["atletico","atleti","atletico de madrid"],
+ "inter milan":["inter","internazionale","nerazzurri"],
+ "ac milan":["milan","ac milan"],
+ "bayern munich":["bayern","fcb"],
+ "borussia dortmund":["dortmund","bvb"],
+ "paris saint germain":["psg","paris sg"],
+ "liverpool":["lfc"],"chelsea":["cfc"],"arsenal":["afc"],
+ "tottenham hotspur":["spurs","tottenham","thfc"],
+ "juventus":["juve","uve"],"porto":["fc porto"],"benfica":["sl benfica"],
+ "sporting":["sporting cp"],"ajax":["afc ajax"],"psv":["psv eindhoven"],
+ "roma":["as roma"],"napoli":["ssc napoli"],"lazio":["ss lazio"],
+ "fiorentina":["acf fiorentina"],"sevilla":["sevilla fc"],"valencia":["valencia cf"],
+ "villarreal":["villarreal cf"],"athletic bilbao":["athletic club","bilbao"],
+ "celtic":["celtic fc"],"rangers":["rangers fc"],"newcastle united":["newcastle"],
+ "west ham united":["west ham"],"crystal palace":["palace"],"everton":["efc"],
+ "aston villa":["villa"],"leicester city":["leicester"],"southampton":["saints"],
+ "brighton hove albion":["brighton"],"galatasaray":["galatasaray sk"],
+ "fenerbahce":["fenerbahce sk"],"besiktas":["besiktas jk"],
+ "sao paulo":["sao paulo fc"],"corinthians":["sport club corinthians paulista"],
+ "flamengo":["clube de regatas do flamengo"],"boca juniors":["boca"],"river plate":["river"]
+};
 function krIndex(p){
  const m=new Map();
  /* "Chelsea" must match "Chelsea F.C.", "Real Madrid" must match "Real Madrid Club de Fútbol". */
  const stop=new Set(["f","c","fc","afc","cf","sc","club","de","futbol","football","association","the"]);
  const core=k=>k.split(" ").filter(w=>!stop.has(w)).join(" ")||k;
  p.a.forEach((a,i)=>{const keys=[knorm(a[0]),...String(a[2]||"").split("|").map(knorm).filter(Boolean)];
-  keys.forEach(k=>{if(!k)return;if(!m.has(k))m.set(k,i);const c=core(k);if(c&&!m.has(c))m.set(c,i)})});
+  keys.forEach(k=>{if(!k)return;if(!m.has(k))m.set(k,i);const c=core(k);if(c&&!m.has(c))m.set(c,i);
+   (SHORT[c]||[]).forEach(s=>{if(!m.has(s))m.set(s,i)})})});
  return m;
 }
 function krExact(p,typed){
@@ -677,6 +704,11 @@ function krMatchAll(p,typed){
   const lim=k.length>=9?2:k.length>=5?1:0;
   if(!lim||Math.abs(k.length-q.length)>lim)continue;
   for(const c of cand){if(lev(c,k)<=lim){add(idx.get(k));break}}
+ }
+ /* A typed prefix ("chel") suggests the full answer and still needs confirm. */
+ if(!near.length&&q.length>=3){
+  const pre=[...new Set([...idx.keys()].filter(k=>k.indexOf(q)===0).map(k=>idx.get(k)))];
+  if(pre.length===1)add(pre[0]);
  }
  return near;
 }
@@ -759,13 +791,13 @@ function krFull(K){
   +'<div class="ktotal">'+total+'<small>/ 700</small></div>'
   +'<div class="kgrid">'+g.map((x,k)=>'<span class="ktile'+(x>=85?" rare":x>=30?" mid":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join("")+'</div>'
   +'<p class="who">'+scored+' of 7 scored'+(bi>=0?' · hardest pick <b>'+best+'</b> on prompt '+(bi+1):"")+' · best dive <b>'+(ST.kb||0)+'</b></p>'
-   +'<p class="ksim" title="Simulated: no real player-survey data exists">As top '+pct+'% of picks (simulated)</p>'
+   +'<p class="kknow">YOUR BALL KNOWLEDGE IS <b>'+Math.round(total/700*100)+'%</b></p>'
   +(badges.length?'<div class="kbadges"><b>ACHIEVEMENTS</b><span>'+badges.map(x=>'<i>'+x+'</i>').join("")+'</span></div>':"")
   +'<div class="r"><button class="btn" id="ksh" type="button">Share score</button><button class="gh" id="kstory" type="button">Story card</button><button class="gh" id="klog2" type="button">Logbook</button><button class="gh" id="kagain" type="button">Play unlimited</button><button class="gh qt" type="button">Quit</button></div>'
   +'<div class="knextday"><b>DAY 2 TOMORROW</b><span id="kcd">'+krClock()+'</span><em>Be first tomorrow</em></div>'
   +'<h4>THE SHOTS · TOP BINZ FINISHES</h4><div class="klegend">'+legend.map(x=>'<span><b>'+x[0]+'</b>'+x[1]+'</span>').join("")+'</div>'
   +'<h4>THE VERDICT</h4><p class="who"><b>'+verdict+'</b></p>'
-   +'<h4>THE CROWD</h4><div class="kcurve" title="Simulated distribution"><svg viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M0 58 Q75 -22 150 58 Q225 -22 300 58" fill="none" stroke="var(--neon2)" stroke-width="2"/><i style="left:'+Math.min(96,Math.max(2,100-pct))+'%"></i></svg><span>Simulated: top '+pct+'% of picks</span></div>'
+   +'<h4>YOUR BALL KNOWLEDGE</h4><div class="kknowbar" role="img" aria-label="'+(Math.round(total/700*100))+' percent of 700 points"><i style="width:'+Math.round(total/700*100)+'%"></i><b>'+Math.round(total/700*100)+'%</b></div><p class="who">Your score as a share of the 700 points available — not a comparison with other players.</p>'
    +'<h4>YOUR SEVEN SHOTS</h4><div class="kspread">'+g.map((x,k)=>'<i style="height:'+Math.max(5,Math.round(x/100*44))+'px" title="prompt '+(k+1)+': '+x+'"></i>').join("")+'</div><p class="who">Your seven tier scores — fixed editorial tiers, not player percentages.</p>'
   +'<h4>THE ODA SCORE · WHAT OTHERS PICKED</h4><div class="klog">'+others+'</div></div>';
 }

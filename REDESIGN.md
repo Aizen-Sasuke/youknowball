@@ -226,3 +226,8 @@ v38 shipped the badge markup and the club filter for player prompts, but the run
 - The badge is now genuinely derived from `js/app.js?v=39` at runtime, so it cannot drift from the cache key or service-worker version.
 - The 50-sitelink prominence floor applies to both prompt subjects and answer clubs. Cerezo Osaka, Kitchee SC and Mumbai City FC are gone from the bank entirely.
 - Bank: **234 prompts / 3,103 answers** (168 `fc-`, 66 `pc-`). Cache: `ykb-v39`.
+
+## v40 — shortforms and an honest knowledge meter
+
+- **Club shortforms** are now first-class answers: `Man Utd`, `Man United`, `Barca`, `PSG`, `Inter`, `Bvb`, `Spurs`, `Uve`, `Rangers FC` and 50+ more map to the canonical club from the openfootball/Wikidata bank. A typed prefix such as `chel` also suggests the full answer and routes through the existing "Did you mean?" confirm step instead of being refused.
+- **The simulated crowd curve is gone.** The full-time sheet now shows **"YOUR BALL KNOWLEDGE IS xx%"** — your score as a share of the 700 points available, with a filled bar. It makes no claim about other players. Cache: `ykb-v40`.

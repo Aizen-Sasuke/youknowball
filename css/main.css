@@ -716,3 +716,8 @@ html[data-cb="1"] .kspread i:nth-child(3n){opacity:.45}
 body[data-low="1"] *{animation:none!important;transition:none!important;filter:none!important;box-shadow:none!important}
 body[data-low="1"] .kcrowd,body[data-low="1"] .kflood,body[data-low="1"] .scan,body[data-low="1"] .kburst{display:none!important}
 .ver{font:700 10px/1.2 var(--fd);letter-spacing:.08em;color:var(--neon2);white-space:nowrap;align-self:center}
+.kknow{font:700 11px var(--fd);letter-spacing:.1em;color:var(--neon2);margin:10px 0}
+.kknow b{color:var(--hot);font-size:18px}
+.kknowbar{position:relative;height:26px;border:1px solid var(--line);background:var(--field);margin:8px 0 4px;overflow:hidden}
+.kknowbar i{display:block;height:100%;background:linear-gradient(90deg,var(--neon2),var(--hot))}
+.kknowbar b{position:absolute;right:8px;top:3px;font:700 14px var(--fd);color:var(--ink);text-shadow:0 0 4px #000}
