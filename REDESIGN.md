@@ -231,3 +231,7 @@ v38 shipped the badge markup and the club filter for player prompts, but the run
 
 - **Club shortforms** are now first-class answers: `Man Utd`, `Man United`, `Barca`, `PSG`, `Inter`, `Bvb`, `Spurs`, `Uve`, `Rangers FC` and 50+ more map to the canonical club from the openfootball/Wikidata bank. A typed prefix such as `chel` also suggests the full answer and routes through the existing "Did you mean?" confirm step instead of being refused.
 - **The simulated crowd curve is gone.** The full-time sheet now shows **"YOUR BALL KNOWLEDGE IS xx%"** — your score as a share of the 700 points available, with a filled bar. It makes no claim about other players. Cache: `ykb-v40`.
+
+## v41 — don't skip the score you just earned
+
+A second (or auto-repeated) Enter pressed immediately after shooting could advance to the next prompt before the result screen was read. `krResolve` now stamps the result time, and the global Enter handler ignores repeats and any Enter within 600 ms of a result — so the score stays put until you deliberately press again. Cache: `ykb-v41`.

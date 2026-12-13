@@ -730,6 +730,7 @@ function krResolve(i,typed){
  K.ans.push({q:p.q,id:p.id,ok:!!a,pts,name:a?a[0]:"",typed:typed||""});
  K.total+=pts;K.seenId=p.id;K.phase="result";
  K.msg=a?"+"+pts+" points · "+(KTL[KD.tiers.indexOf(pts)]||""):"0 points";
+  K.resultAt=Date.now();
  if(a){beep(660,.15);buzz(VIB.solve);ST.kb=Math.max(ST.kb||0,K.total);sv()}
  krRender();
 }
@@ -871,7 +872,7 @@ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%">
  }
  if(K.phase!=="result")say(p.q);
 }
-document.addEventListener("keydown",e=>{const K=S&&S.kr;if(e.key==="Enter"&&K&&K.phase==="result"&&document.activeElement!==$("kg")){e.preventDefault();krNext()}});
+document.addEventListener("keydown",e=>{const K=S&&S.kr;if(e.key==="Enter"&&!e.repeat&&K&&K.phase==="result"&&Date.now()-(K.resultAt||0)>600&&document.activeElement!==$("kg")){e.preventDefault();krNext()}});
 function setup(){setup0();if(cfg.mode==="d"){dailyCal();addArchive()}}
 function dailyCal(){const card=$("app").querySelector(".card");if(!card)return;const now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=now.getDate();
 let cells="";for(let i=0;i<first;i++)cells+='<span class="cd"></span>';
