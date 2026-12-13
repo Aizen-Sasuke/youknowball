@@ -35,6 +35,7 @@ TIERS = [10, 15, 30, 60, 85, 100]
 BANDS = [0, 25, 45, 65, 80, 92, 101]
 MAX_ANSWERS = 100
 MIN_PC_POOL = 14
+MIN_SUBJECT_SL = 70   # prompt subjects must be broadly recognisable players
 
 
 def norm(s):
@@ -272,7 +273,9 @@ def build(players, memberships, club_prom):
     # fc-: one player, a ranked list of the clubs he played for.
     for p in players:
         clubs = clean_clubs(memberships.get(p["q"], []))
-        if len(clubs) < 3:
+        for c in clubs:
+            byclub.setdefault(c, []).append(p)
+        if p["sl"] < MIN_SUBJECT_SL or len(clubs) < 3:
             continue
         clubs = sorted(clubs, key=lambda c: (-club_prom.get(c, 0), norm(c)))
         if len(clubs) > 12:
@@ -290,8 +293,6 @@ def build(players, memberships, club_prom):
             prompts.append({"id": uid("fc-", p["n"], p["q"]),
                             "q": "Name a club " + p["n"] + " has played for",
                             "a": answers})
-        for c in clubs:
-            byclub.setdefault(c, []).append(p)
 
     # pc-: one club, a wide ranked list of the players who played there.
     for club, group in byclub.items():

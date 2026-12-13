@@ -649,8 +649,11 @@ function krTimer(){
 }
 function krIndex(p){
  const m=new Map();
+ /* "Chelsea" must match "Chelsea F.C.", "Real Madrid" must match "Real Madrid Club de Fútbol". */
+ const stop=new Set(["f","c","fc","afc","cf","sc","club","de","futbol","football","association","the"]);
+ const core=k=>k.split(" ").filter(w=>!stop.has(w)).join(" ")||k;
  p.a.forEach((a,i)=>{const keys=[knorm(a[0]),...String(a[2]||"").split("|").map(knorm).filter(Boolean)];
-  keys.forEach(k=>{if(k&&!m.has(k))m.set(k,i)})});
+  keys.forEach(k=>{if(!k)return;if(!m.has(k))m.set(k,i);const c=core(k);if(c&&!m.has(c))m.set(c,i)})});
  return m;
 }
 function krExact(p,typed){

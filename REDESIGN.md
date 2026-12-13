@@ -200,6 +200,15 @@ Not copied: the Cloudflare Worker/D1/R2 backend, server-owned scoring/deadlines,
 
 You said the real problem was the answers and prompts. The old bank had 425 prompts, but 234 of them were algorithmic filler ("Name a [nationality] footballer born in the 1990s", "Name a [nationality] defender", "Name a club from [country]") and tiers for obscure players were effectively alphabetical.
 
-Rebuilt `pipeline/krillion.py` around two football questions that actually work: **"Name a club X has played for"** (787 short ranked sets) and **"Name a player who has played for X"** (74 wide sets). Sources are Wikidata (CC0) for 861 players' club histories and sitelink counts, plus CC0 openfootball club aliases. Tiers now follow Wikidata prominence; national teams, youth teams and women's college sides are filtered out; generic aliases like "futbol" are suppressed. Raw SPARQL results are cached under `pipeline/data/wikidata/` so `--offline` rebuilds work. `js/data.js` is byte-identical.
+Rebuilt `pipeline/krillion.py` around two football questions that actually work: **"Name a club X has played for"** (197 short ranked sets) and **"Name a player who has played for X"** (78 wide sets). Sources are Wikidata (CC0) for 861 players' club histories and sitelink counts, plus CC0 openfootball club aliases. Tiers now follow Wikidata prominence; national teams, youth teams and women's college sides are filtered out; generic aliases like "futbol" are suppressed. Raw SPARQL results are cached under `pipeline/data/wikidata/` so `--offline` rebuilds work. `js/data.js` is byte-identical.
 
-Result: **861 prompts / 7,331 answers** — fewer answers than v35, but every prompt is a real football question and every tier is defensible. This is a quality pass, not a coverage pass; the 306-player classic deck is unchanged by design. Cache: `ykb-v36`.
+Result: **275 prompts / 3,718 answers** — fewer answers than v35, but every prompt is a real football question and every tier is defensible. This is a quality pass, not a coverage pass; the 306-player classic deck is unchanged by design. Cache: `ykb-v36`.
+
+## v37 — matching and subject curation
+
+Two concrete failures reported from a real dive: typing **"chelsea"** was rejected when the answer was stored as **"Chelsea F.C."**, and a prompt asked about a player the respondent did not know (Bruno Alves).
+
+- `krIndex` now adds canonical "core" keys that drop only generic club-name tokens (`F.C.`, `FC`, `AFC`, `CF`, `Club de Fútbol`, `football`, `association`, `the`). "Chelsea" and "Chelsea FC" both resolve to Chelsea F.C.; "real madrid" resolves to Real Madrid Club de Fútbol. Fuzzy matching, typo confirmation and the chooser all use the same index.
+- Prompt subjects now need at least 70 Wikidata sitelinks. Obscure players are still valid *answers* in the wide club-to-player prompts, but they no longer headline their own question. The bank is **275 prompts / 3,718 answers** (197 `fc-`, 78 `pc-`).
+
+This trades breadth for prompts a general football fan can actually answer. Cache: `ykb-v37`.
