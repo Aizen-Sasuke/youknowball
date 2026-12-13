@@ -36,6 +36,7 @@ BANDS = [0, 25, 45, 65, 80, 92, 101]
 MAX_ANSWERS = 100
 MIN_PC_POOL = 14
 MIN_SUBJECT_SL = 70   # prompt subjects must be broadly recognisable players
+MIN_CLUB_SL = 50      # answer clubs must be broadly recognisable too
 
 
 def norm(s):
@@ -275,6 +276,7 @@ def build(players, memberships, club_prom):
         clubs = clean_clubs(memberships.get(p["q"], []))
         for c in clubs:
             byclub.setdefault(c, []).append(p)
+        clubs = [c for c in clubs if club_prom.get(c, 0) >= MIN_CLUB_SL]
         if p["sl"] < MIN_SUBJECT_SL or len(clubs) < 3:
             continue
         clubs = sorted(clubs, key=lambda c: (-club_prom.get(c, 0), norm(c)))

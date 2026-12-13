@@ -715,3 +715,4 @@ html[data-cb="1"] .kmeter i.on{background:repeating-linear-gradient(45deg,var(--
 html[data-cb="1"] .kspread i:nth-child(3n){opacity:.45}
 body[data-low="1"] *{animation:none!important;transition:none!important;filter:none!important;box-shadow:none!important}
 body[data-low="1"] .kcrowd,body[data-low="1"] .kflood,body[data-low="1"] .scan,body[data-low="1"] .kburst{display:none!important}
+.ver{font:700 10px/1.2 var(--fd);letter-spacing:.08em;color:var(--neon2);white-space:nowrap;align-self:center}
