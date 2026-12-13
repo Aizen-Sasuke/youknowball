@@ -200,22 +200,22 @@ Not copied: the Cloudflare Worker/D1/R2 backend, server-owned scoring/deadlines,
 
 You said the real problem was the answers and prompts. The old bank had 425 prompts, but 234 of them were algorithmic filler ("Name a [nationality] footballer born in the 1990s", "Name a [nationality] defender", "Name a club from [country]") and tiers for obscure players were effectively alphabetical.
 
-Rebuilt `pipeline/krillion.py` around two football questions that actually work: **"Name a club X has played for"** (168 short ranked sets) and **"Name a player who has played for X"** (66 wide sets). Sources are Wikidata (CC0) for 861 players' club histories and sitelink counts, plus CC0 openfootball club aliases. Tiers now follow Wikidata prominence; national teams, youth teams and women's college sides are filtered out; generic aliases like "futbol" are suppressed. Raw SPARQL results are cached under `pipeline/data/wikidata/` so `--offline` rebuilds work. `js/data.js` is byte-identical.
+Rebuilt `pipeline/krillion.py` around two football questions that actually work: **"Name a club X has played for"** (168 short ranked sets) and **"Name a player who has played for X"** (55 wide sets). Sources are Wikidata (CC0) for 861 players' club histories and sitelink counts, plus CC0 openfootball club aliases. Tiers now follow Wikidata prominence; national teams, youth teams and women's college sides are filtered out; generic aliases like "futbol" are suppressed. Raw SPARQL results are cached under `pipeline/data/wikidata/` so `--offline` rebuilds work. `js/data.js` is byte-identical.
 
-Result: **234 prompts / 3,103 answers** — fewer answers than v35, but every prompt is a real football question and every tier is defensible. This is a quality pass, not a coverage pass; the 306-player classic deck is unchanged by design. Cache: `ykb-v36`.
+Result: **223 prompts / 2,916 answers** — fewer answers than v35, but every prompt is a real football question and every tier is defensible. This is a quality pass, not a coverage pass; the 306-player classic deck is unchanged by design. Cache: `ykb-v36`.
 
 ## v37 — matching and subject curation
 
 Two concrete failures reported from a real dive: typing **"chelsea"** was rejected when the answer was stored as **"Chelsea F.C."**, and a prompt asked about a player the respondent did not know (Bruno Alves).
 
 - `krIndex` now adds canonical "core" keys that drop only generic club-name tokens (`F.C.`, `FC`, `AFC`, `CF`, `Club de Fútbol`, `football`, `association`, `the`). "Chelsea" and "Chelsea FC" both resolve to Chelsea F.C.; "real madrid" resolves to Real Madrid Club de Fútbol. Fuzzy matching, typo confirmation and the chooser all use the same index.
-- Prompt subjects now need at least 70 Wikidata sitelinks. Obscure players are still valid *answers* in the wide club-to-player prompts, but they no longer headline their own question. The bank is **234 prompts / 3,103 answers** (197 `fc-`, 78 `pc-`).
+- Prompt subjects now need at least 70 Wikidata sitelinks. Obscure players are still valid *answers* in the wide club-to-player prompts, but they no longer headline their own question. The bank is **223 prompts / 2,916 answers** (197 `fc-`, 78 `pc-`).
 
 This trades breadth for prompts a general football fan can actually answer. Cache: `ykb-v37`.
 
 ## v38 — recognisable answers and a visible build badge
 
-A dive surfaced **Cerezo Osaka** as a 60-point answer to "Name a club Diego Forlán has played for", alongside Kitchee SC and Mumbai City FC. Technically real, but unanswerable for a general fan. Answer clubs now also need at least 50 Wikidata sitelinks, so famous clubs and strong South American sides stay while obscure late-career stops drop. Bank: **234 prompts / 3,103 answers** (168 `fc-`, 78 `pc-`). Chelsea still resolves from "chelsea" or "Chelsea FC".
+A dive surfaced **Cerezo Osaka** as a 60-point answer to "Name a club Diego Forlán has played for", alongside Kitchee SC and Mumbai City FC. Technically real, but unanswerable for a general fan. Answer clubs now also need at least 50 Wikidata sitelinks, so famous clubs and strong South American sides stay while obscure late-career stops drop. Bank: **223 prompts / 2,916 answers** (168 `fc-`, 78 `pc-`). Chelsea still resolves from "chelsea" or "Chelsea FC".
 
 The top-right corner now shows the live build number (e.g. `v38`). It is derived from the `?v=` on `js/app.js`, so the badge, the browser cache key and the service-worker version cannot drift apart. Cache: `ykb-v38`.
 
@@ -225,7 +225,7 @@ v38 shipped the badge markup and the club filter for player prompts, but the run
 
 - The badge is now genuinely derived from `js/app.js?v=39` at runtime, so it cannot drift from the cache key or service-worker version.
 - The 50-sitelink prominence floor applies to both prompt subjects and answer clubs. Cerezo Osaka, Kitchee SC and Mumbai City FC are gone from the bank entirely.
-- Bank: **234 prompts / 3,103 answers** (168 `fc-`, 66 `pc-`). Cache: `ykb-v39`.
+- Bank: **223 prompts / 2,916 answers** (168 `fc-`, 66 `pc-`). Cache: `ykb-v39`.
 
 ## v40 — shortforms and an honest knowledge meter
 
@@ -235,3 +235,7 @@ v38 shipped the badge markup and the club filter for player prompts, but the run
 ## v41 — don't skip the score you just earned
 
 A second (or auto-repeated) Enter pressed immediately after shooting could advance to the next prompt before the result screen was read. `krResolve` now stamps the result time, and the global Enter handler ignores repeats and any Enter within 600 ms of a result — so the score stays put until you deliberately press again. Cache: `ykb-v41`.
+
+## v42 — no more "Name a player who played for Vissel Kobe"
+
+A screenshot showed that prompt, with Andrés Iniesta as the fitting answer. People know Iniesta, not Vissel Kobe. Clubs that headline a `pc-` prompt now need at least 80 Wikidata sitelinks (Vissel Kobe has 50); obscure clubs remain valid *answers* to player-centred prompts, where a deep cut belongs. Bank: **223 prompts / 2,916 answers** (168 `fc-`, 55 `pc-`). Cache: `ykb-v42`.

@@ -37,6 +37,7 @@ MAX_ANSWERS = 100
 MIN_PC_POOL = 14
 MIN_SUBJECT_SL = 70   # prompt subjects must be broadly recognisable players
 MIN_CLUB_SL = 50      # answer clubs must be broadly recognisable too
+MIN_PC_CLUB_SL = 80   # clubs that headline their own prompt must be widely known
 
 
 def norm(s):
@@ -298,7 +299,7 @@ def build(players, memberships, club_prom):
 
     # pc-: one club, a wide ranked list of the players who played there.
     for club, group in byclub.items():
-        if club_prom.get(club, 0) < MIN_CLUB_SL or len(group) < MIN_PC_POOL:
+        if club_prom.get(club, 0) < MIN_PC_CLUB_SL or len(group) < MIN_PC_POOL:
             continue
         items, aliases = [], {}
         for p in group:
