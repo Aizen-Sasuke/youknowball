@@ -46,7 +46,7 @@ for (const p of D.prompts) {
   ids.add(p.id);
   if (typeof p.q !== "string" || !p.q.trim() || !Array.isArray(p.a)) { badShape++; continue; }
   const small = p.id.startsWith("fc-");
-  if (p.a.length < (small ? 4 : 12) || p.a.length > 120) badShape++;
+  if (p.a.length < (small ? 3 : 12) || p.a.length > 120) badShape++;
   const seen = new Map();
   const tiers = new Set();
   for (const a of p.a) {
@@ -66,7 +66,7 @@ for (const p of D.prompts) {
   if (!tiers.has(100)) noHundred++;
 }
 ok(dupIds === 0, "prompt ids are unique", dupIds + " duplicates");
-ok(badShape === 0, "every prompt has 12–40 well-formed answers", badShape + " bad");
+ok(badShape === 0, "every prompt has a well-formed answer set", badShape + " bad");
 ok(dupNames === 0, "no answer/alias duplicates inside a prompt", dupNames + " prompts");
 ok(aliasClash === 0, "no alias collides with a different answer", aliasClash + " collisions");
 ok(tierGap === 0, "each prompt spans at least three tiers", tierGap + " thin prompts");

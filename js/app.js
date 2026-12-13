@@ -611,7 +611,7 @@ function krScene(){
   +'</svg></div>';
 }
 function krHud(K){const done=K.ans.length;return '<div class="khud"><span><small>GOALS</small><b>'+K.ans.filter(a=>a.ok).length+'</b></span><span class="kprog"><small>PROMPT '+(K.i+1)+' OF 7</small><i>'+Array.from({length:7},(_,k)=>'<em class="'+(k<done?"on":"")+'"></em>').join("")+'</i></span><span><small>SCORE</small><b>'+K.total+'</b></span></div>'}
-function krScope(p){if(p.id.indexOf("fc-")===0)return "Senior career in our player data · loans count · up to "+(DATA_DATE||KD.snapshot);return "Historical snapshot "+KD.snapshot+" · fixed editorial rarity tiers"}
+function krScope(p){return "Wikidata snapshot "+KD.snapshot+" · senior club career · fixed editorial tiers"}
 const KODDS=[3,8,20,60,250,1000];
 function krOdds(pts){return KODDS[KD.tiers.indexOf(pts)]||20}
 function krRarity(pts,p){const i=KD.tiers.indexOf(pts),rarer=p.a.filter(a=>KD.tiers.indexOf(a[1])<i).length,total=p.a.length;return '<div class="krarity">'+krMeter(pts)+'<span>'+(rarer?("Rarer than "+rarer+" of "+total+" accepted answers"):"The most common answer in this bank")+' · '+KFIN[i]+'</span><span class="ksim" title="Simulated for display: no real player-survey data exists">About 1 in '+krOdds(pts)+' players say this</span></div>'}

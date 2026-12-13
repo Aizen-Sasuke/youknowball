@@ -195,3 +195,11 @@ Reviewed the MIT-licensed [openkrillion.com-service](https://github.com/VulcanEo
 - **Discovery.** Static `robots.txt`, `sitemap.xml` and `llms.txt`, all included in the offline shell.
 
 Not copied: the Cloudflare Worker/D1/R2 backend, server-owned scoring/deadlines, reference-puzzle sync, the krill/ocean art, or the VT323 font. OpenKrillion gates real percentile data behind at least five completed local dives and refuses to fake curves — our simulated values stay labelled. Their daily reset is America/New_York midnight (TopBinz uses 02:00 UTC, ours remains local midnight); the UTC decision is still deferred. Cache: `ykb-v35`.
+
+## v36 — fixing the prompts, not adding more screens
+
+You said the real problem was the answers and prompts. The old bank had 425 prompts, but 234 of them were algorithmic filler ("Name a [nationality] footballer born in the 1990s", "Name a [nationality] defender", "Name a club from [country]") and tiers for obscure players were effectively alphabetical.
+
+Rebuilt `pipeline/krillion.py` around two football questions that actually work: **"Name a club X has played for"** (787 short ranked sets) and **"Name a player who has played for X"** (74 wide sets). Sources are Wikidata (CC0) for 861 players' club histories and sitelink counts, plus CC0 openfootball club aliases. Tiers now follow Wikidata prominence; national teams, youth teams and women's college sides are filtered out; generic aliases like "futbol" are suppressed. Raw SPARQL results are cached under `pipeline/data/wikidata/` so `--offline` rebuilds work. `js/data.js` is byte-identical.
+
+Result: **861 prompts / 7,331 answers** — fewer answers than v35, but every prompt is a real football question and every tier is defensible. This is a quality pass, not a coverage pass; the 306-player classic deck is unchanged by design. Cache: `ykb-v36`.

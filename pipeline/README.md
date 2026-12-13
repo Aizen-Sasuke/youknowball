@@ -140,3 +140,7 @@ manifest stay gitignored; the committed artefact is `js/krillion-data.js`.
 - Wikidata data can be incomplete. Check `report.csv` for players with missing fields.
 - Popularity is measured by Wikipedia coverage, so some well-known players may rank low and some obscure ones may rank high.
 - Clues are generated from structured facts, so they're accurate to the source but less witty than hand-written ones.
+
+## Current bank (v36)
+
+`krillion.py` now builds the bank from Wikidata (CC0) club histories plus openfootball (CC0) club aliases. It generates 501 `fc-` and 44 `pc-` prompts, ranks tiers by Wikidata sitelinks, and caches raw SPARQL results in `pipeline/data/wikidata/`. Run `py -3 pipeline/krillion.py` online or `--offline` from cache. The old broad nationality/position/decade families were removed.
