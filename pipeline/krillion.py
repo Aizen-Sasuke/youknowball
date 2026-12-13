@@ -298,7 +298,7 @@ def build(players, memberships, club_prom):
 
     # pc-: one club, a wide ranked list of the players who played there.
     for club, group in byclub.items():
-        if len(group) < MIN_PC_POOL:
+        if club_prom.get(club, 0) < MIN_CLUB_SL or len(group) < MIN_PC_POOL:
             continue
         items, aliases = [], {}
         for p in group:

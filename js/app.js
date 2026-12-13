@@ -1038,6 +1038,8 @@ document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>{
  clearInterval(homeIv);CH=null;cfg.mode="k";save();S={ph:"setup"};enter=true;draw();
 });
 
+/* Build badge: read ?v= from app.js itself so the number always matches the served build. */
+(function(){const e=$("ver");if(!e)return;const s=Array.from(document.querySelectorAll("script[src]")).find(x=>/app\.js/.test(x.src));const vm=s&&/(?:^|[?&])v=(\d+)/.exec(s.src);if(vm)e.textContent="v"+vm[1]})();
 setup();post();
 /* open a challenge or a dated daily straight from the link; no params = the normal home screen.
    A challenge that is already in progress is NOT restarted: Home shows the Resume banner instead. */
