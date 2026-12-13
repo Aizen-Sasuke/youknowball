@@ -41,13 +41,25 @@ function inPool(p,pl){if(pl==="x")return true;if(pl==="0"||pl==="1")return Strin
  if(pl.indexOf("y:")===0)return String(Math.floor(+p.yr/10)*10)===pl.slice(2);
  return p.lg===pl}
 const allowedD=x=>x.length<=3?0:x.length<=5?1:2;
-const keysOf=p=>{if(p.k)return p.k;const s=new Set([norm(p.n),...p.a]);p.n.split(/[\s-]+/).map(norm).forEach(w=>{if(w.length>=3)s.add(w)});p.n.split(" ").map(norm).forEach(w=>{if(w.length>=3)s.add(w)});return p.k=[...s].filter(Boolean)};
-const bestK=(w,p)=>{let b=99;for(const x of keysOf(p)){const d=lev(w,x);if(d<=allowedD(x)&&d<b)b=d}return b};
-const matchPlayers=v=>{if(!v)return[];const ex=P.find(q=>norm(q.n)===v);if(ex)return[ex];const ws=v.split(" ").filter(w=>w.length>=3);if(ws.length<=1){const w=ws[0]||v;const ds=P.map(p=>bestK(w,p));const m=Math.min(...ds);if(m>=99)return[];return P.filter((_,i)=>ds[i]===m)}return P.filter(p=>keysOf(p).includes(v)||ws.every(w=>bestK(w,p)<99))};
+/* Adjacent-letter swaps are a typo, not a different name. Only build the variants
+   for longer keys so a guess never explodes into hundreds of near matches. */
+const swaps=x=>{const o=[];for(let i=0;i<x.length-1;i++)o.push(x.slice(0,i)+x[i+1]+x[i]+x.slice(i+2));return o};
+const nearKeys=x=>x.length<6?[x]:[x,...swaps(x)];
+const keysOf=p=>{if(p.k)return p.k;const s=new Set([norm(p.n),...p.a]);p.n.split(/[\s-]+/).map(norm).forEach(w=>{if(w.length>=3)s.add(w)});p.n.split(" ").map(norm).forEach(w=>{if(w.length>=3)s.add(w)});const parts=p.n.split(/\s+/).filter(Boolean);if(parts.length>1)s.add(norm(parts.slice().reverse().join(" ")));return p.k=[...s].filter(Boolean)};
+const bestK=(w,p)=>{let b=99;for(const x of keysOf(p))for(const k of nearKeys(x)){const d=lev(w,k);if(d<=allowedD(x)&&d<b)b=d}return b};
+/* Curated nicknames, checked before fuzzy matching. The canonical name must exist
+   in the current player data; otherwise the guess falls through to normal matching. */
+const NICK={cr7:"Cristiano Ronaldo",cristiano:"Cristiano Ronaldo",goat:"Lionel Messi","la pulga":"Lionel Messi",zizou:"Zinedine Zidane",dinho:"Ronaldinho","ronaldinho gaucho":"Ronaldinho",ibra:"Zlatan Ibrahimovic",zlatan:"Zlatan Ibrahimovic",r9:"Ronaldo Nazario",fenomeno:"Ronaldo Nazario","o fenomeno":"Ronaldo Nazario",nazario:"Ronaldo Nazario",lewa:"Robert Lewandowski","mo salah":"Mohamed Salah",kdb:"Kevin De Bruyne"};
+const matchPlayers=v=>{if(!v)return[];const nick=NICK[v];if(nick){const q=P.find(p=>p.n===nick);if(q)return[q]}const ex=P.find(q=>norm(q.n)===v);if(ex)return[ex];const ws=v.split(" ").filter(w=>w.length>=3);if(ws.length<=1){const w=ws[0]||v;const ds=P.map(p=>bestK(w,p));const m=Math.min(...ds);if(m>=99)return[];return P.filter((_,i)=>ds[i]===m)}return P.filter(p=>keysOf(p).includes(v)||ws.every(w=>bestK(w,p)<99))};
 const hit=(v,p)=>matchPlayers(v).includes(p);
 /* "pepe" is one edit from Pele and Abedi Pele, so the fuzzy matcher returns several
    players; name them so the player can tell what the near-misses were. */
-const ambMsg=ms=>"More than one player fits: "+ms.map(p=>p.n).slice(0,5).join(", ")+(ms.length>5?" and "+(ms.length-5)+" more":"")+". Type the full name.";
+const ambMsg=ms=>"More than one player fits: "+ms.map(p=>p.n).slice(0,5).join(", ")+(ms.length>5?" and "+(ms.length-5)+" more":"")+". Pick one below.";
+/* Shared chooser markup. Each candidate names its nation/position so two players
+   with the same surname can actually be told apart. Clicking resolves the guess. */
+const pickHtml=ms=>'<div class="picklist" role="group" aria-label="Who did you mean?"><p class="who">Who did you mean?</p>'+ms.slice(0,8).map((p,k)=>'<button class="gh pickopt" type="button" data-i="'+k+'">'+esc(p.n)+'<small>'+esc(p.sub||"")+'</small></button>').join('')+'</div>';
+const asPick=p=>({n:p.n,sub:p.nat+" · "+p.pos});
+const wirePicks=fn=>document.querySelectorAll(".pickopt").forEach(b=>b.onclick=()=>fn(+b.dataset.i));
 let seed=null;
 const rnd=()=>{if(seed===null)return Math.random();seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -57,7 +69,7 @@ const $=id=>document.getElementById(id);
 const say=m=>{const e=$("live");if(e){e.textContent="";setTimeout(()=>{e.textContent=m},60)}};
 const spl=(s,b)=>{let i=0;return s.split(" ").map(w=>'<span class="wd">'+w.split("").map(c=>'<span class="lt" style="animation-delay:'+((b||0)+Math.min(i++*18,340))+'ms">'+c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</span>").join("")+"</span>").join(" ")};
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let cfg={mode:"c",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
+let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
 let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[]};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem("ykb")||"{}"));Object.assign(ST,JSON.parse(localStorage.getItem("ykbs")||"{}"))}catch(e){}
 if(cfg.hap===undefined)cfg.hap=true; /* vibration on by default; toggled independently of sound */
@@ -160,6 +172,8 @@ function share(txt,btn){const bl=btn?btn.textContent:null;
  else cp(btn,txt)}
 /* rematch link used inside shared text: the armed challenge replays itself; otherwise a fresh seeded match */
 function rematchLink(mm){return chLink(CH?CH.code:genCode(),mm||cfg.mode)}
+function reportHref(mode,q,typed){const body="Mode: "+mode+"\nPrompt: "+(q||"")+"\nMy answer: "+(typed||"")+"\n\nI think this answer should count. It is fine to add context above.";return "mailto:?subject="+encodeURIComponent("YouKnowBall answer report")+"&body="+encodeURIComponent(body)}
+const reportBtn=(mode,q,typed)=>'<a class="gh rpt" href="'+reportHref(mode,q,typed)+'">Answer should count?</a>';
 function cp(b,t){const bl=b.textContent,done=ok=>{b.textContent=ok?"Copied":"Copy failed";clearTimeout(b._cp);b._cp=setTimeout(()=>{b.textContent=bl},1600)};
 const legacy=()=>{try{const ta=document.createElement("textarea");ta.className="sr";ta.value=t;document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();return ok}catch(e){return false}};
 try{navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>done(true),()=>done(legacy())):done(legacy())}catch(e){done(legacy())}}
@@ -175,10 +189,24 @@ function poolCtl(cur){return '<div><label class="lab" for="pl">Players</label><s
  +'<optgroup label="Era">'+ERAS.map(poolOpt(cur)).join("")+'</optgroup></select></div>'}
 function poolExtra(cur){if(cur==="x")return"";const n=P.filter(p=>inPool(p,cur)).length,thin=n<3;
  return '<div class="poolbar'+(thin?" thin":"")+'" role="status"><span class="poollab">Filter: <b>'+esc(POOLNAME(cur))+'</b> · '+n+' player'+(n===1?"":"s")+(thin?" — short round set":"")+'</span><button class="gh" id="pclr" type="button">Clear filter</button></div>'}
-const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Daily","Same five for everyone","06"],["k","Krillion","Rare answers, 700 points","07"],["o","Online","Race friends live","08"]];
+const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Rare answers, 700 points","07"],["o","Online","Race friends live","08"]];
+let homeIv=null;
+const showHub=()=>!CH&&!invOk&&!SEEDOK&&!DAILYOK&&!MODEQ;
+const krDay=()=>{const d=new Date(),e=new Date(d.getFullYear(),0,1);return Math.max(1,Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-e)/864e5)+1)};
+const krStreak=()=>{let n=0,d=new Date();if(!ST.kdaily||!ST.kdaily[dkey(d)])d.setDate(d.getDate()-1);while(ST.kdaily&&ST.kdaily[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n};
+function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),s=krStreak();return '<div class="hub"><div class="hubhead"><span class="hubday">DIVE #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'+'<h2>'+(done?"Today's dive is in the bag":"Today's dive")+'</h2><p class="who">Seven prompts · 25 seconds each · rarer answers score more, up to 700.</p>'+'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p><div class="r"><button class="btn" id="hgo" type="button">'+(done?"See today's result":"Play today's dive")+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':"")+'</div></div>'+(cfg.onb?'':'<div class="onb"><h3>Start here</h3><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily dive for one fixed set of prompts, or practise any time.</li></ol><button class="gh" id="ongot" type="button">Got it</button></div>')+'<div class="hubmodes"><p class="step"><i>&rarr;</i> More ways to play</p><div class="seg">'+MODES.filter(a=>a[0]!=="k").map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(cfg.mode===a[0]?'on':'')+'" aria-pressed="'+(cfg.mode===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div>'}
+
+function wireHub(){
+ if($("hgo"))$("hgo").onclick=()=>krStart(true);
+ if($("hprac"))$("hprac").onclick=()=>krStart(false);
+ if($("ongot"))$("ongot").onclick=()=>{cfg.onb=1;save();setup();post()};
+ document.querySelectorAll(".hubmodes .seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
+ if($("hcd")){clearInterval(homeIv);homeIv=setInterval(()=>{const e=$("hcd");if(e)e.textContent=krClock()},1000)}
+}
+
 function setup0(){
-stopT();const m=cfg.mode;
-let h=chBanner()+'<div class="card setup">'+rgBanner()+'<div class="step"><i>01</i>Pick your mode</div><div class="seg" role="group" aria-label="Game mode">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(m===a[0]?"on":"")+'" aria-pressed="'+(m===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join("")+'</div><div class="step"><i>02</i>Set up '+MODES.find(a=>a[0]===m)[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
+stopT();clearInterval(homeIv);homeIv=null;const m=cfg.mode;
+let h=(showHub()?hubHtml():'')+chBanner()+'<div class="card setup">'+rgBanner()+(showHub()?'':'<div class="step"><i>01</i>Pick your mode</div><div class="seg" role="group" aria-label="Game mode">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(m===a[0]?"on":"")+'" aria-pressed="'+(m===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join("")+'</div>')+'<div class="step"><i>02</i>Set up '+MODES.find(a=>a[0]===m)[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
 if(m==="o"){olSetup(h);return}
 if(m==="k"){krSetup(h);return}
 if(m==="s"){soloSetup(h);return}
@@ -187,6 +215,7 @@ if(m==="g"){gridSetup(h);return}
 if(m!=="d")h+='<h3>Who is playing</h3><div class="r"><input id="nm" placeholder="Add a name" maxlength="14" autocomplete="off"><button class="gh" id="ad" type="button" style="flex:0 0 auto">Add</button></div><div class="chips" id="ch"></div><div class="r">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[99,"All"]],cfg.R)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+(m==="c"?opt("gmo","Guessing",[["turns","Take turns"],["sim","Simultaneous"]],cfg.gmo||"turns"):"")+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool);
 h+='<div class="opts">'+(m!=="d"?[["teams","Teams, A vs B"],["pen","Wrong guess costs 1"],["ac","Easy mode, name hints"]]:[]).concat([["snd","Sound effects"],["hap","Vibration"]]).map(a=>'<label><input type="checkbox" id="o_'+a[0]+'"'+(cfg[a[0]]?" checked":"")+'>'+a[1]+'</label>').join("")+'</div><div class="err" aria-live="polite" id="er"></div><div class="step"><i>03</i>Kick off</div><div class="r"><button class="btn" id="go" type="button">'+(m==="d"?"Play today's challenge":"Kick off")+'</button><button class="gh" id="st" type="button" style="flex:0 0 auto">Stats</button></div></div>';
 $("app").innerHTML=h;
+ wireHub();
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
 document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
 $("st").onclick=()=>{S={ph:"st"};enter=true;draw()};
@@ -197,6 +226,7 @@ function soloSetup(h){
 const sb=ST.sb||0,sg=ST.sg||0;
 h+='<div class="stat" style="margin-top:0"><div><b>'+sb+'</b><span>Personal best</span></div><div><b>'+sg+'</b><span>Solo runs</span></div></div><div class="r">'+opt("sr","Run length",[[10,"10 rounds"],[20,"20 rounds"],[99,"Endless, 3 strikes"]],cfg.sr||10)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool)+'<div class="opts"><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div><div class="step"><i>03</i>Kick off</div><button class="btn" id="go" type="button" style="width:100%">Start solo run</button></div>';
 $("app").innerHTML=h;
+ wireHub();
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
 document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
 $("go").onclick=()=>{cfg.sr=+$("sr").value;cfg.T=+$("tm").value;cfg.pool=$("pl").value;save();start("s")}}
@@ -210,15 +240,23 @@ S={ph:"play",mode,dk:key,pl:names.map(n=>({n,s:0})),deck:shuf(pool).slice(0,Math
 if(!S.deck.length){/* never let an empty pool start a round; go back and say why */
 S={ph:"setup"};enter=true;draw();setErr("er","No players match "+POOLNAME(cfg.pool)+(mode==="p"?" with a career path of 4+ clubs":"")+". Pick another filter (or Everyone).");return}
 draw()}
-function guess(skip){
-const p=S.deck[S.i],me=S.pl[S.t];let pn=false;
-if(!skip){const v=norm($("g").value);if(!v){setErr("er","Type a name first");$("g").focus();return}
-if(hit(v,p)){stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);sv();achCheck();beep(660,.15);setTimeout(()=>beep(990,.2),120);buzz(VIB.solve);confetti();S.fx="glow";draw();return}
-beep(180,.2,"square");buzz(VIB.bad);S.fx="shake";if(S.pen){me.s=Math.max(0,me.s-1);pn=true}}
+function classicGoal(){
+const p=S.deck[S.i],me=S.pl[S.t];stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);sv();achCheck();beep(660,.15);setTimeout(()=>beep(990,.2),120);buzz(VIB.solve);confetti();S.fx="glow";draw()}
+function classicMiss(skip,pn){
+const me=S.pl[S.t];
 if(S.sh<5){S.sh++;S.t=(S.t+1)%S.pl.length;S.err=(skip?"Skipped. ":"Not quite"+(pn?", minus 1. ":". "))+"Clue "+S.sh+" goes to "+S.pl[S.t].n+"."}
 else{stopT();S.done=true;S.last=-1;S.run=0;S.res.push(0);S.msg="Nobody got that one";S.err="";if(S.solo)S.solo.miss++}
 draw()}
-function next(){S.i++;if(S.i>=S.deck.length||(S.solo&&S.solo.miss>=3)){finish();return}S.sh=1;S.hl=false;S.cs=null;S.t0=0;S.done=false;S.msg="";S.err="";if(S.sim){S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}else S.t=(S.t+1)%S.pl.length;enter=true;draw()}
+function guess(skip){
+const p=S.deck[S.i],me=S.pl[S.t];let pn=false;
+if(!skip){const v=norm($("g").value);S.typed=v;if(!v){setErr("er","Type a name first");$("g").focus();return}
+ const ms=matchPlayers(v);
+ if(ms.length>1&&ms.indexOf(p)<0&&!S.sim){S.pickRaw=ms;S.pick=ms.map(asPick);draw();return}
+ if(ms.indexOf(p)>=0){classicGoal();return}
+ beep(180,.2,"square");buzz(VIB.bad);S.fx="shake";if(S.pen){me.s=Math.max(0,me.s-1);pn=true}}
+classicMiss(skip,pn)}
+
+function next(){S.i++;if(S.i>=S.deck.length||(S.solo&&S.solo.miss>=3)){finish();return}S.sh=1;S.hl=false;S.cs=null;S.t0=0;S.done=false;S.msg="";S.typed="";S.pick=null;S.pickRaw=null;S.err="";if(S.sim){S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}else S.t=(S.t+1)%S.pl.length;enter=true;draw()}
 /* ---- Item 1: simultaneous guessing (Classic, pass-the-phone) ----
    Everyone sees the same clue and seals one guess per clue step. No turn order, no instant
    feedback, no per-player "skip": the group resolves together. Between players the screen is
@@ -293,6 +331,7 @@ S.ph="end";ST.g++;seed=null;rgClear();if(S.mode==="s"){const sc=S.pl[0].s;ST.sg=
 if(S.mode==="d"){const k=S.dk||dkey(new Date());ST.daily[k]={s:S.pl[0].s,g:grid(S.res)};ST.ls=Math.max(ST.ls||0,streak())}
 sv();enter=true;draw();if(Math.max(...S.pl.map(x=>x.s))>0)confetti()}
 function post(){
+document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.t==="stats"?S.ph==="st":b.dataset.t==="play"&&S.ph!=="st";if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 const c=$("app").firstElementChild;if(!c)return;
 if(enter){c.classList.add("ent");enter=false}
 if(S.fx){c.classList.add(S.fx);S.fx=null}
@@ -337,14 +376,15 @@ if(!S.done)h+='<div class="cl slab'+(fresh?" nw":"")+'"><em class="cn">Clue '+S.
 h+='</div>';
 if(S.hl&&!S.done)h+='<div class="cl hint"><em>?</em><span>First name starts with '+p.n[0]+', '+p.n.replace(/ /g,"").length+' letters in all</span></div>';
 if(!S.done&&S.T)h+='<div class="bar"><i id="tb"></i></div>';
-if(S.done){const mm=/scored (\d+)/.exec(S.msg);h+='<div class="rev'+(mm?"":" miss")+'"><div class="rv-main"><small>'+esc(S.msg)+'</small><h2 data-fit>'+spl(p.n)+'</h2><p>'+esc(p.nat)+', '+esc(p.ft)+'</p></div><div class="pts">'+(mm?'<span>+</span><b data-to="'+mm[1]+'" data-from="0">'+mm[1]+'</b>':'<b>0</b>')+'<em>pts</em></div></div>'+pcard(p)+'<button class="btn" id="nx" type="button">'+(S.i+1>=N?"See results":"Next player")+'</button>'}
-else{h+='<p class="who"><b>'+esc(S.pl[S.t].n)+"</b>'s turn</p><input id=\"g\" placeholder=\"Type a name\" aria-label=\"Your guess\" autocomplete=\"off\" autocapitalize=\"off\""+(S.ac?' list="dl"':"")+'><div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div><div class="r"><button class="btn" id="gb" type="button">Guess</button><button class="gh" id="sk" type="button">'+(S.sh<5?"Skip to next clue":"Give up")+'</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint, -1 point</button>')+'</div>'}
+if(S.done){const mm=/scored (\d+)/.exec(S.msg);h+='<div class="rev'+(mm?"":" miss")+'"><div class="rv-main"><small>'+esc(S.msg)+'</small><h2 data-fit>'+spl(p.n)+'</h2><p>'+esc(p.nat)+', '+esc(p.ft)+'</p></div><div class="pts">'+(mm?'<span>+</span><b data-to="'+mm[1]+'" data-from="0">'+mm[1]+'</b>':'<b>0</b>')+'<em>pts</em></div></div>'+pcard(p)+reportBtn("Classic",p.n,S.typed)+'<button class="btn" id="nx" type="button">'+(S.i+1>=N?"See results":"Next player")+'</button>'}
+else{h+='<p class="who"><b>'+esc(S.pl[S.t].n)+"</b>'s turn</p><input id=\"g\" placeholder=\"Type a name\" aria-label=\"Your guess\" autocomplete=\"off\" autocapitalize=\"off\""+(S.ac?' list="dl"':"")+'><div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div>'+(S.pick?pickHtml(S.pick):"")+'<div class="r"><button class="btn" id="gb" type="button">Guess</button><button class="gh" id="sk" type="button">'+(S.sh<5?"Skip to next clue":"Give up")+'</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint, -1 point</button>')+'</div>'}
 h+='<div class="qrow"><button class="gh qt" type="button">Quit game</button></div>';
 if(S.teams)h+='<p class="who tmline">Team A <b>'+tm(0)+'</b> and Team B <b>'+tm(1)+'</b></p>';
 h+='<div class="chips strip">'+S.pl.map((x,k)=>'<span class="chip'+(!S.done&&k===S.t?' on':'')+'">'+(S.teams?'<i class="tm">'+(k%2?"B":"A")+'</i>':'')+'<span class="nm">'+esc(x.n)+'</span> <b data-to="'+x.s+'" data-from="'+(S.pv&&S.pv[k]!=null?S.pv[k]:x.s)+'">'+x.s+'</b></span>').join("")+'</div></div>'+(S.ac?DL:"");
 $("app").innerHTML=h;
 rgSave();
 say(S.done?S.msg+". The answer was "+p.n:"Clue "+S.sh+". "+cs[S.sh-1]);
+if(S.pick)wirePicks(i=>{const chosen=S.pickRaw[i];S.pick=null;S.pickRaw=null;if(chosen===S.deck[S.i])classicGoal();else{S.err="That is "+chosen.n+", not this round's player.";classicMiss(false,false)}});
 if(S.done){$("nx").onclick=next}else{$("gb").onclick=()=>guess(false);$("sk").onclick=()=>guess(true);if($("hl"))$("hl").onclick=()=>{const k=left;S.hl=true;draw();left=k};$("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")guess(false)};$("g").focus({preventScroll:true});runT()}}
 $("tg").onclick=()=>{const r=document.documentElement,d=r.dataset.theme!=="light";r.dataset.theme=d?"light":"dark";cfg.light=d;save();$("tg").setAttribute("aria-pressed",String(d))};
 
@@ -388,6 +428,7 @@ const NOROOM="Online play is not available right now. Check your connection and 
 function olSetup(h){
 h+='<h3>Your name</h3><input id="on" maxlength="14" autocomplete="off" placeholder="Name" aria-label="Your name" value="'+esc(cfg.on||"")+'"><div class="r" style="margin-top:12px">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"]],[5,10,15].includes(cfg.R)?cfg.R:10)+opt("sp","New clue every",[[10,"10 seconds"],[15,"15 seconds"],[20,"20 seconds"]],cfg.sp||15)+opt("og","Guessing",[["live","Live race"],["sim","Simultaneous"]],cfg.og||"live")+poolCtl(cfg.pool)+'<div style="flex:1 1 100%"><label class="lab" for="ors">Room seed, optional</label><input id="ors" maxlength="10" placeholder="Empty = random" style="margin-top:6px" autocomplete="off" aria-label="Room seed, optional" value="'+esc(cfg.rs||"")+'"></div>'+poolExtra(cfg.pool)+'</div><div class="opts"><label><input type="checkbox" id="o_otm"'+(cfg.otm?" checked":"")+'>Teams, A vs B</label><label><input type="checkbox" id="o_pen"'+(cfg.pen?" checked":"")+'>Wrong guess costs 1</label><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div><div class="step"><i>03</i>Open the room</div><button class="btn" id="hs" type="button" style="width:100%">Host a room</button><h3 style="margin:22px 0 10px">Or join a friend</h3><div class="r"><input id="jc" maxlength="6" autocomplete="off" autocapitalize="off" placeholder="Room code" aria-label="Room code"><button class="gh" id="jn" type="button" style="flex:0 0 auto">Join room</button></div><div class="err" aria-live="polite" id="er">'+(RM?"":NOROOM)+'</div><p class="who" style="font-size:13px">'+(RSRC==="claude"?"Everyone playing must open this page while signed in to claude.ai with access to it. People on a public link can not join a room.":"Share the code with friends anywhere. Everyone opens this page and taps Join room.")+'</p></div>';
 $("app").innerHTML=h;
+ wireHub();
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
 document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
 const go=host=>{const nm=$("on").value.trim(),code=host?genCode():$("jc").value.trim().toLowerCase();if(!RM){setErr("er",NOROOM);return}if(!nm){setErr("er","Add your name first");return}if(!host&&!/^[a-z0-9]{6}$/.test(code)){setErr("er","Enter the 6 character room code");return}cfg.on=nm;if(host){cfg.R=+$("rd").value;cfg.sp=+$("sp").value;cfg.og=$("og").value;cfg.otm=$("o_otm").checked;cfg.pool=$("pl").value;if($("ors"))cfg.rs=$("ors").value.trim().toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,10)}save();olStart(host,nm,code)};
@@ -575,7 +616,7 @@ function krStart(daily,dk){
  if(daily&&ST.kdaily&&ST.kdaily[key]){S={ph:"kr",kr:{daily:true,dk:key,phase:"done",saved:ST.kdaily[key]}};enter=true;draw();return}
  const deck=krPrompts(daily,key);
  if(deck.length<7){setErr("er","Not enough Krillion prompts in the answer bank.");return}
- S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,tries:0,typed:"",ans:[],total:0,msg:""}};
+ S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,tries:0,typed:"",picks:[],ans:[],total:0,msg:""}};
  enter=true;draw();krTimer();
 }
 function krTimer(){
@@ -598,32 +639,33 @@ function krIndex(p){
   keys.forEach(k=>{if(k&&!m.has(k))m.set(k,i)})});
  return m;
 }
-function krMatch(p,typed){
- const q=knorm(typed);if(!q)return -1;
+function krMatchAll(p,typed){
+ const q=knorm(typed);if(!q)return [];
  const idx=krIndex(p);
- if(idx.has(q))return idx.get(q);
+ if(idx.has(q))return [idx.get(q)];
  const words=q.split(" "),rev=words.slice().reverse().join(" ");
- if(idx.has(rev))return idx.get(rev); /* "Bellingham Jude" */
+ if(idx.has(rev))return [idx.get(rev)]; /* "Bellingham Jude" */
  const last=words[words.length-1],first=words[0];
- if(words.length>1&&idx.has(last))return idx.get(last); /* unambiguous surname */
- if(words.length>1&&first.length>=4&&idx.has(first))return idx.get(first);
+ if(words.length>1&&idx.has(last))return [idx.get(last)]; /* unambiguous surname */
+ if(words.length>1&&first.length>=4&&idx.has(first))return [idx.get(first)];
  const near=[],add=i=>{if(near.indexOf(i)<0)near.push(i)};
- const sw=x=>{const o=[];for(let i=0;i<x.length-1;i++)o.push(x.slice(0,i)+x[i+1]+x[i]+x.slice(i+2));return o};
- const cand=new Set([q]);if(words.length>1)cand.add(rev);sw(q).forEach(x=>cand.add(x));
+ const cand=new Set([q]);if(words.length>1)cand.add(rev);swaps(q).forEach(x=>cand.add(x));
  for(const k of idx.keys()){
   const lim=k.length>=9?2:k.length>=5?1:0;
   if(!lim||Math.abs(k.length-q.length)>lim)continue;
   for(const c of cand){if(lev(c,k)<=lim){add(idx.get(k));break}}
  }
- return near.length===1?near[0]:-1;
+ return near;
 }
+function krMatch(p,typed){const m=krMatchAll(p,typed);return m.length===1?m[0]:-1}
 function krShoot(){
  const K=S&&S.kr;if(!K||K.phase!=="answer")return;
  const el=$("kg"),v=(el&&el.value||"").trim();
  if(!v){setErr("ke","Type an answer first");el&&el.focus();return}
- const hitIdx=krMatch(K.deck[K.i],v);
- if(hitIdx<0){K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");beep(180,.2,"square");buzz(VIB.bad);if(el){el.value=v;el.select()}return}
- krResolve(hitIdx,v);
+  const hits=krMatchAll(K.deck[K.i],v);
+  if(!hits.length){K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");beep(180,.2,"square");buzz(VIB.bad);if(el){el.value=v;el.select()}return}
+  if(hits.length>1){K.picks=hits;K.typed=v;setErr("ke","Several answers fit — choose one below.");krRender();return}
+  K.picks=[];krResolve(hits[0],v);
 }
 function krPass(){const K=S&&S.kr;if(K&&K.phase==="answer")krResolve(-1,"")}
 function krResolve(i,typed){
@@ -639,7 +681,7 @@ function krNext(){
  const K=S&&S.kr;if(!K)return;
  (ST.krseen=Array.isArray(ST.krseen)?ST.krseen:[]).push(K.seenId||K.deck[K.i].id);
  if(ST.krseen.length>80)ST.krseen=ST.krseen.slice(-80);sv();
- K.i++;K.typed="";K.tries=0;K.msg="";
+ K.i++;K.typed="";K.tries=0;K.msg="";K.picks=[];
  if(K.i>=K.deck.length){krFinish();return}
  K.phase="preview";K.tl=KPREVIEW;krRender();krTimer();
 }
@@ -652,14 +694,15 @@ function krFinish(){
 function krSetup(h){
  h+='<div class="stat" style="margin-top:0"><div><b>'+(ST.kb||0)+'</b><span>Best dive</span></div><div><b>'+(ST.kg||0)+'</b><span>Dives played</span></div></div>'
   +'<p class="who">Seven prompts. Read the scope, type one answer, and go rarer for bigger points — up to 100 per prompt, 700 total. Wrong tries are free while the clock runs; the first match locks that prompt.</p>'
-  +'<button class="btn" id="kd" type="button" style="width:100%">Play today\'s dive</button>'
-  +'<button class="gh" id="kp" type="button" style="width:100%;margin-top:8px">Practice dive</button>'
++(showHub()?'':'<button class="btn" id="kd" type="button" style="width:100%">Play today\'s dive</button>')
++(showHub()?'':'<button class="gh" id="kp" type="button" style="width:100%;margin-top:8px">Practice dive</button>')
   +'<div class="opts" style="margin-top:14px"><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div>'
   +(!KD?'<p class="err" aria-live="polite">Krillion data is missing. Reload the page.</p>':"")+'</div>';
  $("app").innerHTML=h;
+ wireHub();
  document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
  document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
- $("kd").onclick=()=>krStart(true);$("kp").onclick=()=>krStart(false);
+ if($("kd"))$("kd").onclick=()=>krStart(true);if($("kp"))$("kp").onclick=()=>krStart(false);
 }
 let kcdIv=null;
 function krClock(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.max(0,Math.floor((m-n)/1000));return String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
@@ -720,12 +763,12 @@ function krRender(){
    h+='<div class="kbig"><b>'+KFIN[tier]+'</b><span>+'+last.pts+'</span><em>'+KTAG[tier]+'</em></div>'
     +'<div class="kans">'+esc(last.name)+'</div>'+krRarity(last.pts,p)
     +'<div class="kthumb"><span>MINI REPLAY</span><button class="gh" id="kmini" type="button">Share card</button></div>'
-    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'
+    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'+'<a class="gh rpt" href="'+reportHref("Krillion",p.q,last.typed)+'">Answer should count?</a>'
     +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
   }else{
    h+='<div class="kbig miss"><b>MISS</b><span>0</span><em>wrong answer</em></div>'
     +'<div class="kans">'+esc(last.typed||"no answer")+'</div><p class="who">A fitting answer: <b>'+esc(p.a[0][0])+'</b>.</p>'
-    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'
+    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'+'<a class="gh rpt" href="'+reportHref("Krillion",p.q,last.typed)+'">Answer should count?</a>'
     +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
   }
  }
@@ -735,7 +778,9 @@ function krRender(){
 if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div><p class="who">Read the scope — the answer clock opens next.</p><button class="btn" id="kstart" type="button">Start answering</button>'
  if(K.phase==="answer")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div>'
    +'<div class="kinput"><input id="kg" aria-label="Your answer" placeholder="type an answer..." autocomplete="off" autocapitalize="off" value="'+esc(K.typed)+'"><button class="btn" id="kgo" type="button">Shoot</button></div>'
-   +'<div class="err" aria-live="polite" id="ke"></div><p class="ktip">TIP: any answer that fits scores. Rarer answers score more, common ones are tap-ins.</p>'
+    +'<div class="err" aria-live="polite" id="ke"></div>'
+    +(K.picks&&K.picks.length>1?pickHtml(K.picks.map(i=>({n:K.deck[K.i].a[i][0],sub:K.deck[K.i].a[i][1]+" pts"}))):"")
+    +'<p class="ktip">TIP: any answer that fits scores. Rarer answers score more, common ones are tap-ins.</p>'
    +'<button class="gh idk" id="kpass" type="button">I don\'t know · Skip</button>'
  h+='<button class="gh qt kquit" type="button">Quit</button></div></div>';
  $("app").innerHTML=h;
@@ -750,6 +795,7 @@ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%">
   $("ksnd").onclick=()=>{cfg.snd=!cfg.snd;save();$("ksnd").textContent="Sound "+(cfg.snd?"on":"off")};
  if(K.phase==="preview")$("kstart").onclick=()=>{krStop();K.phase="answer";K.tl=KANSWER;K.tries=0;K.typed="";krRender();krTimer()};
  if(K.phase==="answer"){
+   wirePicks(i=>{const pick=K.picks?K.picks[i]:-1,typed=K.typed;K.picks=[];if(pick>=0)krResolve(pick,typed)});
   $("kgo").onclick=krShoot;$("kpass").onclick=krPass;
   $("kg").onkeydown=e=>{if(e.key==="Enter")krShoot()};$("kg").focus({preventScroll:true});
  }
@@ -889,9 +935,11 @@ function wordleStart(dk,rand){ST.wd=ST.wd||{};
  const key=rand?null:(dk||dkey(new Date()));
  /* seeded target: daily/archived = the date (offline-reproducible); a random puzzle while a challenge is armed = the challenge seed; else random */
  const sd=key?hs(String(key)+"w"):CH?hs(chSeedCode()):null;seed=sd;const tgt=shuf(P)[0];seed=null;
- const played=key&&ST.wd[key];WS={key,t:tgt,g:[],done:!!played,won:!!(played&&played.w>0),res:played||null};S={ph:"wd"};enter=true;draw()}
-function wordleGuess(){const v=norm($("wg").value);if(!v){setErr("er","Type a player first");return}const ms=matchPlayers(v);if(!ms.length){setErr("er","Not in the player list");return}if(ms.length>1){setErr("er",ambMsg(ms));return}const p=ms[0];if(WS.g.some(r=>r.p===p)){setErr("er","You already tried them");return}WS.g.push({p,c:wcmp(p,WS.t)});if(p===WS.t){WS.won=true;WS.done=true;buzz(VIB.solve)}else if(WS.g.length>=6){WS.done=true}if(WS.done){wordleEnd()}else{draw()}}
-function wordleRender(){if(WS.done){wordleEnd();return}const rows=WS.g.map((r,i)=>'<div class="wr'+(i===WS.g.length-1?" nw":"")+'"><span class="wn">'+esc(r.p.n)+'</span>'+r.c.map(x=>'<span class="wc '+x.s+'">'+(x.h||esc(String(x.l)))+'</span>').join("")+'</div>').join("")+Array(6-WS.g.length).fill('<div class="wr empty"><span class="wn"></span>'+'<span class="wc"></span>'.repeat(5)+'</div>').join("");const left=6-WS.g.length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>'+(WS.key?"Daily "+WS.key:"Random puzzle")+'</span><span>'+left+' tries left</span></div><div class="wh"><span></span><span>League</span><span>Nation</span><span>Position</span><span>Club</span><span>Born</span></div>'+rows+'<input id="wg" spellcheck="false" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" style="margin-top:12px"><div class="err" aria-live="polite" id="er"></div><div class="r"><button class="btn" id="wgb" type="button">Guess</button><button class="gh" id="wgq" type="button">Give up</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("wgb").onclick=wordleGuess;$("wgq").onclick=()=>{WS.done=true;wordleEnd()};$("wg").onkeydown=e=>{if(e.key==="Enter")wordleGuess()};$("wg").focus({preventScroll:true})}
+ const played=key&&ST.wd[key];WS={key,t:tgt,g:[],pick:null,pickRaw:null,done:!!played,won:!!(played&&played.w>0),res:played||null};S={ph:"wd"};enter=true;draw()}
+function wordlePlay(p){if(WS.g.some(r=>r.p===p)){setErr("er","You already tried them");return}WS.g.push({p,c:wcmp(p,WS.t)});if(p===WS.t){WS.won=true;WS.done=true;buzz(VIB.solve)}else if(WS.g.length>=6){WS.done=true}if(WS.done){wordleEnd()}else{draw()}}
+function wordleGuess(){const v=norm($("wg").value);if(!v){setErr("er","Type a player first");return}const ms=matchPlayers(v);if(!ms.length){setErr("er","Not in the player list");return}if(ms.length>1){WS.pickRaw=ms;WS.pick=ms.map(asPick);draw();return}wordlePlay(ms[0])}
+
+function wordleRender(){if(WS.done){wordleEnd();return}const rows=WS.g.map((r,i)=>'<div class="wr'+(i===WS.g.length-1?" nw":"")+'"><span class="wn">'+esc(r.p.n)+'</span>'+r.c.map(x=>'<span class="wc '+x.s+'">'+(x.h||esc(String(x.l)))+'</span>').join("")+'</div>').join("")+Array(6-WS.g.length).fill('<div class="wr empty"><span class="wn"></span>'+'<span class="wc"></span>'.repeat(5)+'</div>').join("");const left=6-WS.g.length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>'+(WS.key?"Daily "+WS.key:"Random puzzle")+'</span><span>'+left+' tries left</span></div><div class="wh"><span></span><span>League</span><span>Nation</span><span>Position</span><span>Club</span><span>Born</span></div>'+rows+'<input id="wg" spellcheck="false" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" style="margin-top:12px"><div class="err" aria-live="polite" id="er"></div>'+(WS.pick?pickHtml(WS.pick):"")+'<div class="r"><button class="btn" id="wgb" type="button">Guess</button><button class="gh" id="wgq" type="button">Give up</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("wgb").onclick=wordleGuess;$("wgq").onclick=()=>{WS.done=true;wordleEnd()};$("wg").onkeydown=e=>{if(e.key==="Enter")wordleGuess()};$("wg").focus({preventScroll:true});wirePicks(i=>{const p=WS.pickRaw[i];WS.pick=null;WS.pickRaw=null;wordlePlay(p)});}
 function wordleImg(){const cols={ok:"#33cc7a",mid:"#f2c94c",no:"#2a3a31"},lab=["League","Nation","Position","Club","Born"];
   return cardImg(WS.key?"Daily "+WS.key:"Random puzzle",WS.won?"Got it in "+WS.g.length+(WS.g.length===1?" try":" tries"):"Out of tries",x=>{
     const top=400,cw=180,gap=12,left=70;lab.forEach((l,i)=>{x.fillStyle="#93a9cb";x.font="700 30px monospace";x.fillText(l.toUpperCase(),left+i*(cw+gap)+8,top)});
@@ -900,7 +948,7 @@ function wordleImg(){const cols={ok:"#33cc7a",mid:"#f2c94c",no:"#2a3a31"},lab=["
       for(let c=0;c<5;c++){const st=g?g.c[c].s:"",xx=left+c*(cw+gap),yy=y+20;x.fillStyle=g?cols[st]:"#14231a";x.fillRect(xx,yy,cw,76);
         if(g){x.fillStyle=st==="mid"?"#2a2000":st==="ok"?"#04210f":"#e8f4ff";x.font="700 30px monospace";x.textAlign="center";x.fillText(String(g.c[c].k||g.c[c].l).slice(0,12),xx+cw/2,yy+48);x.textAlign="left"}}}})}
 function wordleEnd(){const t=WS.t,n=WS.res?WS.res.w:WS.g.length,won=WS.res?WS.res.w>0:WS.won;const grid=WS.res?WS.res.g:WS.g.map(r=>r.c.map(x=>x.s==="ok"?"🟩":x.s==="mid"?"🟨":"⬛").join("")).join("\n");if(won&&n===1)ST.w1=1;if(WS.key&&!WS.res){ST.wd=ST.wd||{};ST.wd[WS.key]={w:won?n:0,g:grid};ST.ls=Math.max(ST.ls||0,streak());sv()}achCheck()
-$("app").innerHTML='<div class="card narrow"><div class="rev"><div class="rv-main"><small>'+(won?"Got it in "+n+(n===1?" try":" tries"):"Out of tries")+'</small><h2 data-fit>'+spl(t.n)+'</h2><p>'+esc(t.nat)+', '+esc(t.pos)+', '+esc(t.cl)+'</p></div></div>'+pcard(t)+'<pre class="gridp">'+esc(grid)+'</pre><div class="r"><button class="btn" id="cpw" type="button">Share result</button><button class="gh" id="bkw" type="button">Back</button></div></div>';addShot(wordleImg());post();$("cpw").onclick=()=>share("YouKnowBall ⚽ Wordle — "+(won?n:"X")+"/6 "+(WS.key?"daily "+WS.key:"random puzzle")+"\n"+grid+"\n"+(WS.key?location.origin+location.pathname+"?d="+WS.key:rematchLink("w")),$("cpw"));$("bkw").onclick=()=>{S={ph:"setup"};enter=true;draw()}}
+$("app").innerHTML='<div class="card narrow"><div class="rev"><div class="rv-main"><small>'+(won?"Got it in "+n+(n===1?" try":" tries"):"Out of tries")+'</small><h2 data-fit>'+spl(t.n)+'</h2><p>'+esc(t.nat)+', '+esc(t.pos)+', '+esc(t.cl)+'</p></div></div>'+pcard(t)+'<pre class="gridp">'+esc(grid)+'</pre>'+reportBtn("Wordle","Who is this player?",WS.g.length?WS.g[WS.g.length-1].p.n:"")+'<div class="r"><button class="btn" id="cpw" type="button">Share result</button><button class="gh" id="bkw" type="button">Back</button></div></div>';addShot(wordleImg());post();$("cpw").onclick=()=>share("YouKnowBall ⚽ Wordle — "+(won?n:"X")+"/6 "+(WS.key?"daily "+WS.key:"random puzzle")+"\n"+grid+"\n"+(WS.key?location.origin+location.pathname+"?d="+WS.key:rematchLink("w")),$("cpw"));$("bkw").onclick=()=>{S={ph:"setup"};enter=true;draw()}}
 const GDIFF={e:{minClub:15,min:3,one:0},m:{minClub:8,min:2,one:0},h:{minClub:4,min:1,one:3}},LOOSE={minClub:4,min:1,one:0};
 function gridGen(d,pool){
   const lv=GDIFF[d]||GDIFF.m,cnt={},cc={},gc={};
@@ -916,14 +964,16 @@ function gridGen(d,pool){
   let g=tryLv(lv);if(g)return g;
   for(const l of d==="e"?[GDIFF.m,LOOSE]:[LOOSE]){g=tryLv(l);if(g){g.relaxed=true;return g}}
   return null}
-function gridStart(){seed=CH?hs(chSeedCode()):null;const g=gridGen(cfg.gd,cfg.pool);seed=null;if(!g){S={ph:"setup"};draw();setErr("er","No grid fits this difficulty and pool. Try Medium or Everyone.");return}GS={rows:g.rows,cols:g.cols,f:Array(9).fill(null),used:[],miss:0,done:false,msg:g.relaxed?"Not enough players for that difficulty and pool, so this grid is a little easier.":"",d:cfg.gd||"m",max:cfg.gs||3,hint:!!cfg.gh,hl:({e:5,m:3,h:2})[cfg.gd||"m"],hm:0};S={ph:"grid"};enter=true;draw()}
+function gridStart(){seed=CH?hs(chSeedCode()):null;const g=gridGen(cfg.gd,cfg.pool);seed=null;if(!g){S={ph:"setup"};draw();setErr("er","No grid fits this difficulty and pool. Try Medium or Everyone.");return}GS={rows:g.rows,cols:g.cols,f:Array(9).fill(null),used:[],pick:null,pickRaw:null,miss:0,done:false,msg:g.relaxed?"Not enough players for that difficulty and pool, so this grid is a little easier.":"",d:cfg.gd||"m",max:cfg.gs||3,hint:!!cfg.gh,hl:({e:5,m:3,h:2})[cfg.gd||"m"],hm:0};S={ph:"grid"};enter=true;draw()}
 function gridSetup(h){const d=cfg.gd||"m";
 h+='<div class="r">'+opt("gd","Difficulty",[["e","Easy"],["m","Medium"],["h","Hard"]],d)+opt("gs","Strikes",[[3,"3 strikes"],[5,"5 strikes"],[99,"No strikes (practice)"]],cfg.gs||3)+opt("gp","Players",[["x","Everyone"],["0","Current stars"],["1","Legends"]],["x","0","1"].includes(cfg.pool)?cfg.pool:"x")+'</div><p class="who" id="gdesc">'+GDD[d]+'</p><div class="opts"><label><input type="checkbox" id="o_gh"'+(cfg.gh?" checked":"")+'>Show how many players fit each box</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div><div class="step"><i>03</i>Kick off</div><div class="r"><button class="btn" id="go" type="button">Start grid</button><button class="gh" id="gbst" type="button" style="flex:0 0 auto">Best: '+gbest(d)+'/9</button></div><div class="err" aria-live="polite" id="er"></div></div>';
 $("app").innerHTML=h;
+ wireHub();
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
 $("gd").onchange=()=>{const v=$("gd").value;$("gdesc").textContent=GDD[v];$("gbst").textContent="Best: "+gbest(v)+"/9"};
 $("go").onclick=()=>{cfg.gd=$("gd").value;cfg.gs=+$("gs").value;cfg.pool=$("gp").value;cfg.gh=$("o_gh").checked;if($("o_hap"))cfg.hap=$("o_hap").checked;save();start("g")}}
-function gridRender(){if(GS.done){gridEnd();return}const fit=i=>P.filter(p=>p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]).length;const cell=i=>GS.f[i]?'<div class="gc on">'+esc(GS.f[i].n.split(" ").pop())+'</div>':'<div class="gc">'+(GS.hint?'<span>?</span><small>'+fit(i)+' fit</small>':'?')+'</div>';let rows='<div class="gh3"><span></span>'+GS.cols.map(c=>'<span class="gl" data-fit>'+esc(c)+'</span>').join("")+'</div>';for(let r=0;r<3;r++)rows+='<div class="gh3"><span class="gl" data-fit>'+esc(GS.rows[r])+'</span>'+[0,1,2].map(c=>cell(r*3+c)).join("")+'</div>';const n=GS.f.filter(Boolean).length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>Boxes <b>'+n+'</b>/9 <span class="badge'+(GS.d==="h"?" h":"")+'">'+GDN[GS.d||"m"]+'</span></span><span class="stk">'+(GS.max>=99?"Practice, no strikes":'<b>'+(GS.max-GS.miss)+'</b> strikes left')+'</span></div>'+rows+'<p class="who" style="font-size:13px">Name a player who fits a box. They fill the first open box they match.</p><input id="gq" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="err'+(GS.hm?" okm":"")+'" aria-live="polite" id="er">'+esc(GS.msg||"")+'</div><div class="r"><button class="btn" id="gqb" type="button">Place</button><button class="gh" id="ghint" type="button"'+(GS.max<99&&GS.hl<=0?" disabled":"")+'>Hint ('+(GS.max>=99?"&infin;":GS.hl)+')</button><button class="gh" id="gnew" type="button">New grid</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("gqb").onclick=gridGuess;$("gq").onkeydown=e=>{if(e.key==="Enter")gridGuess()};$("gnew").onclick=()=>gridStart();$("ghint").onclick=gridHint;$("gq").focus({preventScroll:true})}
+
+function gridRender(){if(GS.done){gridEnd();return}const fit=i=>P.filter(p=>p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]).length;const cell=i=>GS.f[i]?'<div class="gc on">'+esc(GS.f[i].n.split(" ").pop())+'</div>':'<div class="gc">'+(GS.hint?'<span>?</span><small>'+fit(i)+' fit</small>':'?')+'</div>';let rows='<div class="gh3"><span></span>'+GS.cols.map(c=>'<span class="gl" data-fit>'+esc(c)+'</span>').join("")+'</div>';for(let r=0;r<3;r++)rows+='<div class="gh3"><span class="gl" data-fit>'+esc(GS.rows[r])+'</span>'+[0,1,2].map(c=>cell(r*3+c)).join("")+'</div>';const n=GS.f.filter(Boolean).length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>Boxes <b>'+n+'</b>/9 <span class="badge'+(GS.d==="h"?" h":"")+'">'+GDN[GS.d||"m"]+'</span></span><span class="stk">'+(GS.max>=99?"Practice, no strikes":'<b>'+(GS.max-GS.miss)+'</b> strikes left')+'</span></div>'+rows+'<p class="who" style="font-size:13px">Name a player who fits a box. They fill the first open box they match.</p><input id="gq" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="err'+(GS.hm?" okm":"")+'" aria-live="polite" id="er">'+esc(GS.msg||"")+'</div>'+(GS.pick?pickHtml(GS.pick):"")+'<div class="r"><button class="btn" id="gqb" type="button">Place</button><button class="gh" id="ghint" type="button"'+(GS.max<99&&GS.hl<=0?" disabled":"")+'>Hint ('+(GS.max>=99?"&infin;":GS.hl)+')</button><button class="gh" id="gnew" type="button">New grid</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("gqb").onclick=gridGuess;$("gq").onkeydown=e=>{if(e.key==="Enter")gridGuess()};$("gnew").onclick=()=>gridStart();$("ghint").onclick=gridHint;$("gq").focus({preventScroll:true});wirePicks(i=>{const p=GS.pickRaw[i];GS.pick=null;GS.pickRaw=null;gridPlay(p)});}
 function gridHint(){if(GS.max<99&&GS.hl<=0)return;
   const opts=[];for(let i=0;i<9;i++){if(GS.f[i])continue;const ps=P.filter(p=>!GS.used.includes(p.n)&&p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]);if(ps.length)opts.push([i,ps])}
   GS.hm=1;
@@ -931,7 +981,8 @@ function gridHint(){if(GS.max<99&&GS.hl<=0)return;
   const[i,ps]=opts[Math.floor(Math.random()*opts.length)],p=ps[Math.floor(Math.random()*ps.length)];
   if(GS.max<99)GS.hl--;
   GS.msg="Hint: "+GS.rows[Math.floor(i/3)]+" + "+GS.cols[i%3]+" fits "+p.ini+" (surname has "+p.n.split(" ").pop().replace(/[^A-Za-z]/g,"").length+" letters)";draw()}
-function gridGuess(){const v=norm($("gq").value);if(!v)return;GS.hm=0;const ms=matchPlayers(v);if(!ms.length){GS.msg="Not in the player list";draw();return}if(ms.length>1){GS.msg=ambMsg(ms);draw();return}const p=ms[0];if(GS.used.includes(p.n)){GS.msg=p.n+" is already used";draw();return}const idx=GS.f.findIndex((x,i)=>!x&&p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]);if(idx<0&&GS.f.some((x,i)=>x&&p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3])){GS.msg=p.n+" fits a box that is already filled. No strike.";draw();return}
+function gridGuess(){const v=norm($("gq").value);if(!v)return;GS.hm=0;const ms=matchPlayers(v);if(!ms.length){GS.msg="Not in the player list";draw();return}if(ms.length>1){GS.pickRaw=ms;GS.pick=ms.map(asPick);draw();return}gridPlay(ms[0])}
+function gridPlay(p){if(GS.used.includes(p.n)){GS.msg=p.n+" is already used";draw();return}const idx=GS.f.findIndex((x,i)=>!x&&p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]);if(idx<0&&GS.f.some((x,i)=>x&&p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3])){GS.msg=p.n+" fits a box that is already filled. No strike.";draw();return}
 GS.used.push(p.n);if(idx<0){S.fx="shake";buzz(VIB.bad);if(GS.max<99)GS.miss++;GS.msg="No open box fits "+p.n+(GS.max<99?". Strike "+GS.miss+"/"+GS.max:". No strikes in practice.");if(GS.max<99&&GS.miss>=GS.max){GS.done=true}draw();return}GS.f[idx]=p;buzz(VIB.good);GS.msg="";if(GS.f.every(Boolean))GS.done=true;draw()}
 function gridImg(){return cardImg("Grid","Boxes "+GS.f.filter(Boolean).length+"/9 on "+GDN[GS.d||"m"],x=>{
   const top=400,cs=230,gap=14,left=330;GS.cols.forEach((c,i)=>{x.fillStyle="#e8f4ff";x.font="800 40px monospace";x.textAlign="center";x.fillText(c.toUpperCase().slice(0,14),left+i*(cs+gap)+cs/2,top+30);x.textAlign="left"});
@@ -941,7 +992,13 @@ function gridImg(){return cardImg("Grid","Boxes "+GS.f.filter(Boolean).length+"/
 function gridEnd(){const n=GS.f.filter(Boolean).length,d=GS.d||"m";
 if(!GS.rec){GS.rec=1;ST.gg=(ST.gg||0)+1;if(GS.max<99){ST.gb=Math.max(ST.gb||0,n);ST.gbd=ST.gbd||{};ST.gbd[d]=Math.max(ST.gbd[d]||0,n)}sv()}
 let ms="";GS.f.forEach((x,i)=>{if(x)return;const r=GS.rows[Math.floor(i/3)],c=GS.cols[i%3],a=P.filter(p=>p.cl.split(", ").includes(r)&&p.nat===c).slice(0,3).map(p=>p.n);ms+='<div class="row"><span>'+esc(r)+' + '+esc(c)+'</span><b class="ans">'+esc(a.join(", "))+'</b></div>'});
-$("app").innerHTML='<div class="card narrow"><h3>Grid finished</h3><div class="stat"><div><b>'+n+'/9</b><span>Boxes filled</span></div><div><b>'+(GS.max<99?gbest(d)+"/9":"-")+'</b><span>'+(GS.max<99?"Best on "+GDN[d]:"Practice run")+'</span></div></div>'+(ms?'<p class="who">Boxes you missed, and who fits</p>'+ms:"")+'<div class="r"><button class="btn" id="gan" type="button">New grid</button><button class="gh" id="gsh" type="button">Share result</button><button class="gh" id="gbk" type="button">Back</button></div></div>';addShot(gridImg());post();$("gan").onclick=()=>gridStart();$("gsh").onclick=()=>share("YouKnowBall ⚽ Grid — "+n+"/9 boxes on "+GDN[d]+"\n"+rematchLink("g"),$("gsh"));$("gbk").onclick=()=>{S={ph:"setup"};enter=true;draw()}}
+$("app").innerHTML='<div class="card narrow"><h3>Grid finished</h3><div class="stat"><div><b>'+n+'/9</b><span>Boxes filled</span></div><div><b>'+(GS.max<99?gbest(d)+"/9":"-")+'</b><span>'+(GS.max<99?"Best on "+GDN[d]:"Practice run")+'</span></div></div>'+(ms?'<p class="who">Boxes you missed, and who fits</p>'+ms:"")+reportBtn("Grid",GS.rows.join(" / ")+" x "+GS.cols.join(" / "),GS.used[GS.used.length-1]||"")+'<div class="r"><button class="btn" id="gan" type="button">New grid</button><button class="gh" id="gsh" type="button">Share result</button><button class="gh" id="gbk" type="button">Back</button></div></div>';addShot(gridImg());post();$("gan").onclick=()=>gridStart();$("gsh").onclick=()=>share("YouKnowBall ⚽ Grid — "+n+"/9 boxes on "+GDN[d]+"\n"+rematchLink("g"),$("gsh"));$("gbk").onclick=()=>{S={ph:"setup"};enter=true;draw()}}
+
+document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>{
+ if(b.dataset.t==="stats"){clearInterval(homeIv);S={ph:"st"};enter=true;draw();return}
+ if(b.dataset.t==="how"){const d=$("howbox");if(d){d.open=true;d.scrollIntoView({block:"center",behavior:"smooth"})}return}
+ clearInterval(homeIv);CH=null;cfg.mode="k";save();S={ph:"setup"};enter=true;draw();
+});
 
 setup();post();
 /* open a challenge or a dated daily straight from the link; no params = the normal home screen.

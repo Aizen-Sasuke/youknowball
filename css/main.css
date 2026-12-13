@@ -651,3 +651,45 @@ body[data-ktier="85"] .kstriker,body[data-ktier="100"] .kstriker{animation:krjum
   .ktile{padding:7px 0}
   .btn{box-shadow:3px 3px 0 var(--neon3)}
 }
+
+/* ---------- v34: home hub, answer chooser and mobile tab bar ---------- */
+.hub{border:2px solid var(--line);border-top:5px solid var(--neon2);background:var(--card);padding:22px var(--pad);max-width:1080px;margin:0 auto 18px}
+.hubhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hubday,.hubstreak{font:700 10px/1.4 var(--fd);letter-spacing:.1em;color:var(--neon2);text-transform:uppercase}
+.hubstreak b{color:var(--hot);font-size:14px}
+.hub h2{margin:18px 0 6px;font:800 clamp(22px,5vw,34px)/1.1 var(--fd);letter-spacing:.02em;text-transform:uppercase}
+.hubcd{font:700 11px var(--fd);color:var(--mut);letter-spacing:.08em}
+.hubcd b{color:var(--hot)}
+.hub .r{margin-top:16px}
+.onb{border:1px dashed var(--line);background:var(--soft);padding:14px var(--pad);max-width:1080px;margin:0 auto 18px}
+.onb h3{margin:0 0 8px;font:700 12px var(--fd);letter-spacing:.1em;color:var(--hot)}
+.onb ol{margin:0 0 12px;padding-left:22px;color:var(--mut);font-size:14px}
+.onb li{margin:4px 0}
+.hubmodes{max-width:1080px;margin:0 auto}
+.hubmodes .step{margin:24px 0 14px}
+.hubmodes .seg{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hubmodes .seg button{min-height:82px;padding:10px 12px}
+.hubmodes .seg button b{font-size:15px}
+.hubmodes .seg button small{font-size:11px}
+.hubmodes .seg button:last-child{grid-column:auto}
+.picklist{margin:12px 0;padding:10px;border:1px dashed var(--line);background:var(--soft)}
+.picklist .who{margin:0 0 8px;font-size:13px;color:var(--hot)}
+.pickopt{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;width:100%;padding:9px 10px;margin:5px 0;text-align:left}
+.pickopt small{color:var(--mut);font-size:11px}
+.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px max(10px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:2px solid var(--line)}
+.tabbar button{min-height:44px;background:transparent;color:var(--mut);border:1px solid var(--line);font:700 9px/1.2 var(--fd);letter-spacing:.04em;cursor:pointer}
+.tabbar button[aria-current="page"]{color:var(--hot);border-color:var(--hot);background:var(--soft)}
+#intro ~ #tabbar{display:none}
+@media (max-width:760px){
+  .tabbar{display:grid}
+  body{padding-bottom:68px}
+  .hub{padding:16px}
+  .hub h2{font-size:18px}
+  .hub .r>.btn,.hub .r>.gh{width:100%}
+  .hubmodes .seg{gap:8px}
+  .hubmodes .seg button b{font-size:13px}
+  .hubmodes .seg button small{font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){.hub *,.picklist *,.tabbar *{animation:none!important;transition:none!important}}
+.rpt{display:inline-block;text-decoration:none;text-align:center;min-height:38px;padding:9px 12px;font-size:11px;color:var(--mut)}
+.step{line-height:1.9;letter-spacing:.14em;font-size:13px}
