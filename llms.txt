@@ -1,0 +1,14 @@
+# YouKnowBall
+
+> A free, offline-capable retro football quiz: five-clue rounds and Krillion, seven prompts where rarer answers score up to 100 each.
+
+- Site: https://aizen-sasuke.github.io/youknowball/
+- Source: https://github.com/Aizen-Sasuke/youknowball
+- Modes: Classic, Solo, Wordle, Grid, Career path, Daily, Krillion, Online
+- Data: 306 players from Wikidata; 425 Krillion prompts / 22,864 answers from CC0 openfootball snapshots
+- No accounts, no ads, no backend. All player-choice odds shown in Krillion are simulated display values.
+
+## Docs
+
+- [README](https://github.com/Aizen-Sasuke/youknowball#readme)
+- [Design notes](https://github.com/Aizen-Sasuke/youknowball/blob/main/REDESIGN.md)

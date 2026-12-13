@@ -693,3 +693,25 @@ body[data-ktier="85"] .kstriker,body[data-ktier="100"] .kstriker{animation:krjum
 @media (prefers-reduced-motion:reduce){.hub *,.picklist *,.tabbar *{animation:none!important;transition:none!important}}
 .rpt{display:inline-block;text-decoration:none;text-align:center;min-height:38px;padding:9px 12px;font-size:11px;color:var(--mut)}
 .step{line-height:1.9;letter-spacing:.14em;font-size:13px}
+
+/* ---------- v35: correction confirm, logbook, accessibility ---------- */
+.kconfirm{margin:12px 0;padding:10px;border:2px dashed var(--hot);background:var(--soft)}
+.kconfirm .who{margin:0 0 8px;font-size:13px;color:var(--hot)}
+.kconfirm .btn,.kconfirm .gh{min-height:42px;margin:4px 4px 0 0}
+.lgdx{border:1px solid var(--line);background:var(--soft);margin:10px 0;padding:8px 10px}
+.lgdx summary{cursor:pointer;font:700 12px var(--fd);color:var(--hot);line-height:1.8}
+.lgdx summary b{color:var(--ink)}
+.lgdx summary small{color:var(--mut);font:500 11px var(--fb)}
+.kgrid.mini{gap:4px;margin:10px 0}
+.kgrid.mini .ktile{padding:5px 0;font-size:10px}
+.kgrid.mini .ktile.on{outline:1px solid var(--neon2)}
+.lgdx .krow{font-size:11px;padding:5px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px;justify-content:space-between}
+.lgdx .krow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lgdx .krow small{color:var(--mut);max-width:45%;text-align:right;overflow-wrap:anywhere}
+html[data-cb="1"]{--neon1:#ffd23f;--neon2:#4db8ff;--neon3:#ff8f3f;--neon4:#c77dff;--neon5:#f2f2f2}
+html[data-cb="1"] .ktile.rare{outline:3px dashed var(--neon1)}
+html[data-cb="1"] .ktile.mid{outline:2px solid var(--neon2)}
+html[data-cb="1"] .kmeter i.on{background:repeating-linear-gradient(45deg,var(--neon1) 0 3px,rgba(0,0,0,.6) 3px 5px)}
+html[data-cb="1"] .kspread i:nth-child(3n){opacity:.45}
+body[data-low="1"] *{animation:none!important;transition:none!important;filter:none!important;box-shadow:none!important}
+body[data-low="1"] .kcrowd,body[data-low="1"] .kflood,body[data-low="1"] .scan,body[data-low="1"] .kburst{display:none!important}

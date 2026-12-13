@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /?room=
+Sitemap: https://aizen-sasuke.github.io/youknowball/sitemap.xml

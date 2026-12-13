@@ -70,7 +70,7 @@ const say=m=>{const e=$("live");if(e){e.textContent="";setTimeout(()=>{e.textCon
 const spl=(s,b)=>{let i=0;return s.split(" ").map(w=>'<span class="wd">'+w.split("").map(c=>'<span class="lt" style="animation-delay:'+((b||0)+Math.min(i++*18,340))+'ms">'+c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</span>").join("")+"</span>").join(" ")};
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
-let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[]};
+let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[]};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem("ykb")||"{}"));Object.assign(ST,JSON.parse(localStorage.getItem("ykbs")||"{}"))}catch(e){}
 if(cfg.hap===undefined)cfg.hap=true; /* vibration on by default; toggled independently of sound */
 const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),invOk=/^[a-z0-9]{6}$/.test(INV);if(invOk)cfg.mode="o";
@@ -104,10 +104,22 @@ let S={ph:"setup"},iv=null,left=0,ax=null,enter=true;
 const HIDE_CONFETTI=true;
 // Apply the persisted light/dark choice before anything renders (default dark).
 if(cfg.light)document.documentElement.dataset.theme="light";
+if(cfg.cb)document.documentElement.dataset.cb="1";if(cfg.low&&document.body)document.body.dataset.low="1";
 const syncTg=()=>{const e=$("tg");if(e)e.setAttribute("aria-pressed",String(document.documentElement.dataset.theme==="light"))};
 syncTg();
 const setErr=(id,m)=>{const e=$(id);if(e)e.textContent=m;else if(m)toast(m)};
 function beep(f,d,t){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();const o=ax.createOscillator(),g=ax.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(ax.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ax.currentTime+d);o.stop(ax.currentTime+d)}catch(e){}}
+/* Named cues: one envelope per event, with optional pitch sweep and a short arpeggio. */
+const CUES={
+ goal:pts=>({from:620+(pts||0)*3,to:880+(pts||0)*5,dur:.18,type:"triangle",vol:.13}),
+ miss:{from:180,to:90,dur:.3,type:"square",vol:.11},
+ reject:{from:150,to:70,dur:.24,type:"square",vol:.10},
+ tick:{from:880,dur:.06,type:"sine",vol:.06},
+ finish:{notes:[784,988,1175,1568],dur:.16,gap:.1,type:"triangle",vol:.09}
+};
+function cue(name,arg){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();const c=typeof CUES[name]==="function"?CUES[name](arg):CUES[name];if(!c)return;const t0=ax.currentTime,notes=c.notes||[c.from];notes.forEach((from,k)=>{const t=t0+(c.gap||0)*k,o=ax.createOscillator(),g=ax.createGain();o.type=c.type||"sine";o.frequency.setValueAtTime(from,t);if(c.to)o.frequency.exponentialRampToValueAtTime(c.to,t+c.dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c.vol||.1,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+c.dur);o.connect(g);g.connect(ax.destination);o.start(t);o.stop(t+c.dur+.02)})}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!ax)return;if(document.hidden)ax.suspend().catch(()=>{});else if(cfg.snd)ax.resume().catch(()=>{})});
+
 /* haptics: distinct patterns; cfg.hap gates them separately from sound.
    bad/wrong = two short, good = one tick, solve = short rising pattern, strike = same two-short as a miss */
 const VIB={bad:[45,55,45],good:30,solve:[35,45,70]};
@@ -116,7 +128,7 @@ function confetti(){/* decorative fall is hidden by CSS (.cf{display:none}); sin
    every solve no longer builds 36 DOM nodes that nobody sees. To re-enable, delete this line. */
 if(HIDE_CONFETTI)return;const c=document.createElement("div");c.className="cf";const k=["var(--vl)","var(--ice)","var(--hot)","var(--ink)"];for(let i=0;i<36;i++){const e=document.createElement("i");e.style.left=Math.random()*100+"%";e.style.background=k[i%4];e.style.animationDelay=Math.random()*.4+"s";e.style.animationDuration=1+Math.random()+"s";c.appendChild(e)}document.body.appendChild(c);setTimeout(()=>c.remove(),2600)}
 const stopT=()=>{clearInterval(iv);iv=null};
-function runT(ex){stopT();if(!S.T)return;left=S.T;iv=setInterval(()=>{left-=.1;const b=$("tb"),l=$("tl");if(b){b.style.width=Math.max(0,left/S.T*100)+"%";b.parentNode.classList.toggle("lo",left<=5)}if(l){l.textContent=Math.ceil(Math.max(0,left))+"s";l.classList.toggle("lo",left<=5)}if(left<=5&&Math.abs(left-Math.round(left))<.05&&left>0.2)beep(880,.05);if(left<=0){stopT();ex?ex():guess(true)}},100)}
+function runT(ex){stopT();if(!S.T)return;left=S.T;iv=setInterval(()=>{left-=.1;const b=$("tb"),l=$("tl");if(b){b.style.width=Math.max(0,left/S.T*100)+"%";b.parentNode.classList.toggle("lo",left<=5)}if(l){l.textContent=Math.ceil(Math.max(0,left))+"s";l.classList.toggle("lo",left<=5)}if(left<=5&&Math.abs(left-Math.round(left))<.05&&left>0.2)cue("tick");if(left<=0){stopT();ex?ex():guess(true)}},100)}
 function clues(p){
 if(S.mode==="p"){const c=p.cl.split(", "),o=[];for(let k=1;k<=4;k++)o.push("Career so far: "+c.slice(0,k).join(", then "));o.push("Initials: "+p.ini);return o}
 const cl=p.cl.split(", "),C="Clubs: "+p.cl,F=p.fl+": "+p.ft,SPc=p.sp?p.sp[0]+": "+p.sp[1]:null;
@@ -194,11 +206,12 @@ let homeIv=null;
 const showHub=()=>!CH&&!invOk&&!SEEDOK&&!DAILYOK&&!MODEQ;
 const krDay=()=>{const d=new Date(),e=new Date(d.getFullYear(),0,1);return Math.max(1,Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-e)/864e5)+1)};
 const krStreak=()=>{let n=0,d=new Date();if(!ST.kdaily||!ST.kdaily[dkey(d)])d.setDate(d.getDate()-1);while(ST.kdaily&&ST.kdaily[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n};
-function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),s=krStreak();return '<div class="hub"><div class="hubhead"><span class="hubday">DIVE #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'+'<h2>'+(done?"Today's dive is in the bag":"Today's dive")+'</h2><p class="who">Seven prompts · 25 seconds each · rarer answers score more, up to 700.</p>'+'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p><div class="r"><button class="btn" id="hgo" type="button">'+(done?"See today's result":"Play today's dive")+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':"")+'</div></div>'+(cfg.onb?'':'<div class="onb"><h3>Start here</h3><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily dive for one fixed set of prompts, or practise any time.</li></ol><button class="gh" id="ongot" type="button">Got it</button></div>')+'<div class="hubmodes"><p class="step"><i>&rarr;</i> More ways to play</p><div class="seg">'+MODES.filter(a=>a[0]!=="k").map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(cfg.mode===a[0]?'on':'')+'" aria-pressed="'+(cfg.mode===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div>'}
+function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),s=krStreak();return '<div class="hub"><div class="hubhead"><span class="hubday">DIVE #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'+'<h2>'+(done?"Today's dive is in the bag":"Today's dive")+'</h2><p class="who">Seven prompts · 25 seconds each · rarer answers score more, up to 700.</p>'+'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p><div class="r"><button class="btn" id="hgo" type="button">'+(done?"See today's result":"Play today's dive")+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':"")+'<button class="gh" id="hlog" type="button">Dive logbook</button></div></div>'+(cfg.onb?'':'<div class="onb"><h3>Start here</h3><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily dive for one fixed set of prompts, or practise any time.</li></ol><button class="gh" id="ongot" type="button">Got it</button></div>')+'<div class="hubmodes"><p class="step"><i>&rarr;</i> More ways to play</p><div class="seg">'+MODES.filter(a=>a[0]!=="k").map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(cfg.mode===a[0]?'on':'')+'" aria-pressed="'+(cfg.mode===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div>'}
 
 function wireHub(){
  if($("hgo"))$("hgo").onclick=()=>krStart(true);
  if($("hprac"))$("hprac").onclick=()=>krStart(false);
+ if($("hlog"))$("hlog").onclick=()=>{clearInterval(homeIv);S={ph:"klog"};enter=true;draw()};
  if($("ongot"))$("ongot").onclick=()=>{cfg.onb=1;save();setup();post()};
  document.querySelectorAll(".hubmodes .seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
  if($("hcd")){clearInterval(homeIv);homeIv=setInterval(()=>{const e=$("hcd");if(e)e.textContent=krClock()},1000)}
@@ -241,7 +254,7 @@ if(!S.deck.length){/* never let an empty pool start a round; go back and say why
 S={ph:"setup"};enter=true;draw();setErr("er","No players match "+POOLNAME(cfg.pool)+(mode==="p"?" with a career path of 4+ clubs":"")+". Pick another filter (or Everyone).");return}
 draw()}
 function classicGoal(){
-const p=S.deck[S.i],me=S.pl[S.t];stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);sv();achCheck();beep(660,.15);setTimeout(()=>beep(990,.2),120);buzz(VIB.solve);confetti();S.fx="glow";draw()}
+const p=S.deck[S.i],me=S.pl[S.t];stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);sv();achCheck();cue("goal",pts);buzz(VIB.solve);confetti();S.fx="glow";draw()}
 function classicMiss(skip,pn){
 const me=S.pl[S.t];
 if(S.sh<5){S.sh++;S.t=(S.t+1)%S.pl.length;S.err=(skip?"Skipped. ":"Not quite"+(pn?", minus 1. ":". "))+"Clue "+S.sh+" goes to "+S.pl[S.t].n+"."}
@@ -253,7 +266,7 @@ if(!skip){const v=norm($("g").value);S.typed=v;if(!v){setErr("er","Type a name f
  const ms=matchPlayers(v);
  if(ms.length>1&&ms.indexOf(p)<0&&!S.sim){S.pickRaw=ms;S.pick=ms.map(asPick);draw();return}
  if(ms.indexOf(p)>=0){classicGoal();return}
- beep(180,.2,"square");buzz(VIB.bad);S.fx="shake";if(S.pen){me.s=Math.max(0,me.s-1);pn=true}}
+ cue("miss");buzz(VIB.bad);S.fx="shake";if(S.pen){me.s=Math.max(0,me.s-1);pn=true}}
 classicMiss(skip,pn)}
 
 function next(){S.i++;if(S.i>=S.deck.length||(S.solo&&S.solo.miss>=3)){finish();return}S.sh=1;S.hl=false;S.cs=null;S.t0=0;S.done=false;S.msg="";S.typed="";S.pick=null;S.pickRaw=null;S.err="";if(S.sim){S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}else S.t=(S.t+1)%S.pl.length;enter=true;draw()}
@@ -281,7 +294,7 @@ function simResolve(){ /* the single, shared reveal for this clue step */
     S.res.push(sh);S.msg=S.pl.filter((_,k)=>solvers.indexOf(k)>=0).map(x=>x.n).join(", ")+" solved it on clue "+sh;
     ST.solved++;bumpDist(S.mode,sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;
     const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1;sv();achCheck();
-    beep(660,.15);setTimeout(()=>beep(990,.2),120);buzz(VIB.solve);S.fx="glow"}
+    cue("goal",pts);buzz(VIB.solve);S.fx="glow"}
   else{S.run=0;S.last=-1;S.msg="Nobody got that one";if(sh>=5)S.res.push(0)}
   S.step="reveal";enter=true;draw()}
 function simAdvance(){ /* a shared action, only offered after everyone has resolved */
@@ -339,6 +352,7 @@ $("app").querySelectorAll("b[data-to]").forEach(e=>tweenNum(e));
 if(S.pl&&S.ph==="play")S.pv=S.pl.map(x=>x.s);fit()}
 function draw(){draw0();post();if(S.ph==="dd"||(S.ph==="end"&&S.mode==="d")){const k=S.dk||dkey(new Date()),d=ST.daily[k];if(d)addShot(dailyImg(d,k))}}
 function draw0(){
+ if(S.ph==="klog"){stopT();krLogRender();return}
 if(S.ph==="setup"){setup();return}
 if(S.ph==="ol"){olRender();return}
 if(S.ph==="wd"){stopT();wordleRender();return}
@@ -567,9 +581,9 @@ if(s.res&&!OL.rv){OL.rv=1;const rp=P.find(x=>x.n===s.res.n);
  else{$("orv").innerHTML='<div class="rev'+(s.res.by?"":" miss")+'"><div class="rv-main"><small>'+(s.res.by?esc(s.res.by)+" scored "+s.res.pts:"Nobody got that one")+'</small><h2 data-fit>'+spl(s.res.n)+'</h2><p>'+esc(s.res.nat)+', '+esc(s.res.ft)+'</p></div><div class="pts">'+(s.res.by?'<span>+</span><b>'+s.res.pts+'</b>':'<b>0</b>')+'<em>pts</em></div></div>'+(rp?pcard(rp):"")}
  fit();$("og").disabled=true;$("ogb").disabled=true}
 if(sim&&!s.res&&OL.hold&&$("ofb")){$("ofb").textContent='Locked in "'+OL.hold+'". Waiting for the others...';$("og").disabled=true;$("ogb").disabled=true}
-if(!sim){const f=s.fb[me()];if(f){const q=f.split(":");if(+q[0]===OL.k){$("ofb").textContent=q[1]==="1"?"Correct":"Not quite";if(q[1]==="1"&&!OL.cf){OL.cf=1;const ck=s.at+":"+s.r;if(olCounted!==ck){olCounted=ck;bumpDist("o",s.cl.length)}beep(660,.15);buzz(VIB.solve);confetti();pulse("glow")}else if(q[1]==="0"&&OL.fk!==q[0]){OL.fk=q[0];beep(180,.2,"square");buzz(VIB.bad);pulse("shake")}}}}
+if(!sim){const f=s.fb[me()];if(f){const q=f.split(":");if(+q[0]===OL.k){$("ofb").textContent=q[1]==="1"?"Correct":"Not quite";if(q[1]==="1"&&!OL.cf){OL.cf=1;const ck=s.at+":"+s.r;if(olCounted!==ck){olCounted=ck;bumpDist("o",s.cl.length)}beep(660,.15);buzz(VIB.solve);confetti();pulse("glow")}else if(q[1]==="0"&&OL.fk!==q[0]){OL.fk=q[0];cue("miss");buzz(VIB.bad);pulse("shake")}}}}
 if(sim&&s.res&&!OL.simc){OL.simc=1;const mine=s.res.all.filter(x=>x.id===me())[0];
- if(mine&&mine.ok){const ck=s.at+":"+s.r;if(olCounted!==ck){olCounted=ck;bumpDist("o",s.res.sh)}beep(660,.15);buzz(VIB.solve);confetti();pulse("glow")}else if(mine&&mine.t){beep(180,.2,"square");buzz(VIB.bad);pulse("shake")}}
+ if(mine&&mine.ok){const ck=s.at+":"+s.r;if(olCounted!==ck){olCounted=ck;bumpDist("o",s.res.sh)}beep(660,.15);buzz(VIB.solve);confetti();pulse("glow")}else if(mine&&mine.t){cue("miss");buzz(VIB.bad);pulse("shake")}}
 flipList($("obd"),s.sc.slice().sort((a,b)=>b[1]-a[1]).map(x=>'<div class="row" data-k="'+esc(String(x[2]))+'"><span>'+(x[3]!=null?'<i class="tm">'+(x[3]?"B":"A")+'</i>':'')+esc(x[0])+(x[2]===me()?" (you)":"")+'</span><b data-to="'+x[1]+'">'+x[1]+'</b></div>').join(""))}
 
 /* ---- Krillion (single device): seven open-answer prompts, fixed rarity tiers ----
@@ -616,7 +630,7 @@ function krStart(daily,dk){
  if(daily&&ST.kdaily&&ST.kdaily[key]){S={ph:"kr",kr:{daily:true,dk:key,phase:"done",saved:ST.kdaily[key]}};enter=true;draw();return}
  const deck=krPrompts(daily,key);
  if(deck.length<7){setErr("er","Not enough Krillion prompts in the answer bank.");return}
- S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,tries:0,typed:"",picks:[],ans:[],total:0,msg:""}};
+ S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,tries:0,typed:"",picks:[],confirm:null,ans:[],total:0,msg:""}};
  enter=true;draw();krTimer();
 }
 function krTimer(){
@@ -639,16 +653,22 @@ function krIndex(p){
   keys.forEach(k=>{if(k&&!m.has(k))m.set(k,i)})});
  return m;
 }
+function krExact(p,typed){
+ const q=knorm(typed);if(!q)return -1;
+ const idx=krIndex(p);
+ if(idx.has(q))return idx.get(q);
+ const words=q.split(" "),rev=words.slice().reverse().join(" ");
+ if(idx.has(rev))return idx.get(rev); /* "Bellingham Jude" */
+ const last=words[words.length-1],first=words[0];
+ if(words.length>1&&idx.has(last))return idx.get(last); /* unambiguous surname */
+ if(words.length>1&&first.length>=4&&idx.has(first))return idx.get(first);
+ return -1;
+}
 function krMatchAll(p,typed){
  const q=knorm(typed);if(!q)return [];
+ const exact=krExact(p,typed);if(exact>=0)return [exact];
  const idx=krIndex(p);
- if(idx.has(q))return [idx.get(q)];
- const words=q.split(" "),rev=words.slice().reverse().join(" ");
- if(idx.has(rev))return [idx.get(rev)]; /* "Bellingham Jude" */
- const last=words[words.length-1],first=words[0];
- if(words.length>1&&idx.has(last))return [idx.get(last)]; /* unambiguous surname */
- if(words.length>1&&first.length>=4&&idx.has(first))return [idx.get(first)];
- const near=[],add=i=>{if(near.indexOf(i)<0)near.push(i)};
+ const words=q.split(" "),rev=words.slice().reverse().join(" "),near=[],add=i=>{if(near.indexOf(i)<0)near.push(i)};
  const cand=new Set([q]);if(words.length>1)cand.add(rev);swaps(q).forEach(x=>cand.add(x));
  for(const k of idx.keys()){
   const lim=k.length>=9?2:k.length>=5?1:0;
@@ -663,11 +683,12 @@ function krShoot(){
  const el=$("kg"),v=(el&&el.value||"").trim();
  if(!v){setErr("ke","Type an answer first");el&&el.focus();return}
   const hits=krMatchAll(K.deck[K.i],v);
-  if(!hits.length){K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");beep(180,.2,"square");buzz(VIB.bad);if(el){el.value=v;el.select()}return}
-  if(hits.length>1){K.picks=hits;K.typed=v;setErr("ke","Several answers fit — choose one below.");krRender();return}
-  K.picks=[];krResolve(hits[0],v);
+  if(!hits.length){K.confirm=null;K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");cue("miss");buzz(VIB.bad);if(el){el.value=v;el.select()}return}
+  if(hits.length>1){K.confirm=null;K.picks=hits;K.typed=v;setErr("ke","Several answers fit — choose one below.");krRender();return}
+  if(krExact(K.deck[K.i],v)!==hits[0]){K.confirm={i:hits[0],name:K.deck[K.i].a[hits[0]][0],typed:v};K.typed=v;setErr("ke","");krRender();return}
+  K.picks=[];K.confirm=null;krResolve(hits[0],v);
 }
-function krPass(){const K=S&&S.kr;if(K&&K.phase==="answer")krResolve(-1,"")}
+function krPass(){const K=S&&S.kr;if(K&&K.phase==="answer")K.confirm=null;krResolve(-1,"")}
 function krResolve(i,typed){
  const K=S.kr,p=K.deck[K.i];krStop();
  const a=i>=0?p.a[i]:null,pts=a?a[1]:0;
@@ -681,12 +702,20 @@ function krNext(){
  const K=S&&S.kr;if(!K)return;
  (ST.krseen=Array.isArray(ST.krseen)?ST.krseen:[]).push(K.seenId||K.deck[K.i].id);
  if(ST.krseen.length>80)ST.krseen=ST.krseen.slice(-80);sv();
- K.i++;K.typed="";K.tries=0;K.msg="";K.picks=[];
+ K.i++;K.typed="";K.tries=0;K.msg="";K.picks=[];K.confirm=null;
  if(K.i>=K.deck.length){krFinish();return}
  K.phase="preview";K.tl=KPREVIEW;krRender();krTimer();
 }
+function krLogRender(){
+ const L=Array.isArray(ST.klog)?ST.klog:[],card=$("app");
+ card.innerHTML='<div class="card narrow"><h3>Dive logbook</h3>'+(L.length?L.map(r=>'<details class="lgdx"><summary><b>'+esc(r.d)+'</b> · '+r.s+'/700 · '+r.g.filter(x=>x>0).length+'/7 goals</summary><div class="kgrid mini">'+r.g.map((x,k)=>'<span class="ktile'+((x>0)?" on":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join('')+'</div>'+(r.a||[]).map(a=>'<div class="krow"><span>'+esc(a.q)+'</span><b>'+a.pts+'</b><small>'+esc(a.typed||"—")+' → '+esc(a.name||"—")+'</small></div>').join('')+'</details>').join(''):'<p class="who">No dives logged yet. Play a daily or practice dive.</p>')+'<button class="btn" id="klbk" type="button" style="margin-top:16px">Back</button></div>';
+ $("klbk").onclick=()=>{S={ph:"setup"};enter=true;draw()};
+ post();
+}
+
 function krFinish(){
  const K=S.kr,saved={s:K.total,g:K.ans.map(a=>a.pts),log:K.ans.map(a=>({q:a.q,id:a.id,pts:a.pts}))};
+  (ST.klog=Array.isArray(ST.klog)?ST.klog:[]).unshift({d:K.daily?K.dk:"practice",t:Date.now(),s:K.total,g:saved.g,a:K.ans.map(a=>({q:a.q,typed:a.typed,name:a.name,pts:a.pts}))});if(ST.klog.length>30)ST.klog.length=30;
  if(K.daily){ST.kdaily=ST.kdaily||{};ST.kdaily[K.dk]=saved}
  ST.kg=(ST.kg||0)+1;ST.kb=Math.max(ST.kb||0,K.total);sv();
  K.phase="done";K.saved=saved;krRender();
@@ -729,7 +758,7 @@ function krFull(K){
   +'<p class="who">'+scored+' of 7 scored'+(bi>=0?' · hardest pick <b>'+best+'</b> on prompt '+(bi+1):"")+' · best dive <b>'+(ST.kb||0)+'</b></p>'
    +'<p class="ksim" title="Simulated: no real player-survey data exists">As top '+pct+'% of picks (simulated)</p>'
   +(badges.length?'<div class="kbadges"><b>ACHIEVEMENTS</b><span>'+badges.map(x=>'<i>'+x+'</i>').join("")+'</span></div>':"")
-  +'<div class="r"><button class="btn" id="ksh" type="button">Share score</button><button class="gh" id="kstory" type="button">Story card</button><button class="gh" id="kagain" type="button">Play unlimited</button><button class="gh qt" type="button">Quit</button></div>'
+  +'<div class="r"><button class="btn" id="ksh" type="button">Share score</button><button class="gh" id="kstory" type="button">Story card</button><button class="gh" id="klog2" type="button">Logbook</button><button class="gh" id="kagain" type="button">Play unlimited</button><button class="gh qt" type="button">Quit</button></div>'
   +'<div class="knextday"><b>DAY 2 TOMORROW</b><span id="kcd">'+krClock()+'</span><em>Be first tomorrow</em></div>'
   +'<h4>THE SHOTS · TOP BINZ FINISHES</h4><div class="klegend">'+legend.map(x=>'<span><b>'+x[0]+'</b>'+x[1]+'</span>').join("")+'</div>'
   +'<h4>THE VERDICT</h4><p class="who"><b>'+verdict+'</b></p>'
@@ -747,6 +776,7 @@ function krRender(){
    $("app").innerHTML=krScene()+'<div class="kwrap">'+krFull(K)+'</div>';
    $("ksh").onclick=()=>share(txt,$("ksh"));
    $("kstory").onclick=()=>addShot(krStoryImg(total,g));
+    $("klog2").onclick=()=>{clearInterval(kcdIv);S={ph:"klog"};enter=true;draw()};
    $("kagain").onclick=()=>krStart(false);
    clearInterval(kcdIv);kcdIv=setInterval(()=>{const e=$("kcd");if(e)e.textContent=krClock()},1000);
    say("Full time. "+total+" of 700 points.");return
@@ -755,7 +785,7 @@ function krRender(){
  document.body.dataset.ktier=(result&&last&&last.ok)?String(last.pts):"";
  const kden=K.phase==="preview"?KPREVIEW:KANSWER,kw=K.phase==="result"?0:Math.max(0,K.tl/kden*100);
  const tier=last&&last.ok?KD.tiers.indexOf(last.pts):-1;
- const topnav='<div class="ktopnav"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button">Theme</button><button class="gh" id="ksnd" type="button">Sound '+(cfg.snd?"on":"off")+'</button></div>';
+ const topnav='<div class="ktopnav"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button">Theme</button><button class="gh" id="kcb" type="button">CB '+(cfg.cb?"on":"off")+'</button><button class="gh" id="klow" type="button">FX '+(cfg.low?"low":"full")+'</button><button class="gh" id="ksnd" type="button">Sound '+(cfg.snd?"on":"off")+'</button></div>';
  let h=krScene()+'<div class="kwrap">'+topnav+krHud(K)+'<div class="kboard'+(result?" res":"")+'"'+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
    +'<div class="kprompt">'+esc(p.q)+'</div><p class="kscope">'+esc(krScope(p))+'</p>';
  if(result){
@@ -780,6 +810,7 @@ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%">
    +'<div class="kinput"><input id="kg" aria-label="Your answer" placeholder="type an answer..." autocomplete="off" autocapitalize="off" value="'+esc(K.typed)+'"><button class="btn" id="kgo" type="button">Shoot</button></div>'
     +'<div class="err" aria-live="polite" id="ke"></div>'
     +(K.picks&&K.picks.length>1?pickHtml(K.picks.map(i=>({n:K.deck[K.i].a[i][0],sub:K.deck[K.i].a[i][1]+" pts"}))):"")
+    +(K.confirm?'<div class="kconfirm" role="group" aria-label="Confirm correction"><p class="who">Did you mean <b>'+esc(K.confirm.name)+'</b>?</p><button class="btn" id="ky" type="button">Yes, shoot</button><button class="gh" id="kn" type="button">No, try again</button></div>':"")
     +'<p class="ktip">TIP: any answer that fits scores. Rarer answers score more, common ones are tap-ins.</p>'
    +'<button class="gh idk" id="kpass" type="button">I don\'t know · Skip</button>'
  h+='<button class="gh qt kquit" type="button">Quit</button></div></div>';
@@ -793,9 +824,13 @@ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%">
   $("kstats").onclick=()=>{krStop();clearInterval(kcdIv);S={ph:"st"};enter=true;draw()};
   $("ktheme").onclick=()=>{const r=document.documentElement,d=r.dataset.theme!=="light";r.dataset.theme=d?"light":"dark";cfg.light=d;save()};
   $("ksnd").onclick=()=>{cfg.snd=!cfg.snd;save();$("ksnd").textContent="Sound "+(cfg.snd?"on":"off")};
+   $("kcb").onclick=()=>{cfg.cb=!cfg.cb;save();const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;$("kcb").textContent="CB "+(cfg.cb?"on":"off")};
+   $("klow").onclick=()=>{cfg.low=!cfg.low;save();if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low;$("klow").textContent="FX "+(cfg.low?"low":"full")};
  if(K.phase==="preview")$("kstart").onclick=()=>{krStop();K.phase="answer";K.tl=KANSWER;K.tries=0;K.typed="";krRender();krTimer()};
  if(K.phase==="answer"){
    wirePicks(i=>{const pick=K.picks?K.picks[i]:-1,typed=K.typed;K.picks=[];if(pick>=0)krResolve(pick,typed)});
+   if($("ky"))$("ky").onclick=()=>{const c=K.confirm;K.confirm=null;krResolve(c.i,c.typed)};
+   if($("kn"))$("kn").onclick=()=>{K.confirm=null;K.typed="";K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");krRender()};
   $("kgo").onclick=krShoot;$("kpass").onclick=krPass;
   $("kg").onkeydown=e=>{if(e.key==="Enter")krShoot()};$("kg").focus({preventScroll:true});
  }
