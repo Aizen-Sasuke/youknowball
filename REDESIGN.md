@@ -239,3 +239,8 @@ A second (or auto-repeated) Enter pressed immediately after shooting could advan
 ## v42 — no more "Name a player who played for Vissel Kobe"
 
 A screenshot showed that prompt, with Andrés Iniesta as the fitting answer. People know Iniesta, not Vissel Kobe. Clubs that headline a `pc-` prompt now need at least 80 Wikidata sitelinks (Vissel Kobe has 50); obscure clubs remain valid *answers* to player-centred prompts, where a deep cut belongs. Bank: **223 prompts / 2,916 answers** (168 `fc-`, 55 `pc-`). Cache: `ykb-v42`.
+
+## v43 — popular young players and tier colours
+
+- **Rayan Cherki and Endrick** were missing because Wikidata ranks them below the top-1200 sitelink cutoff used by the generator. A small curated featured-player shortlist adds them from Wikidata club histories, so they now appear as answers in the relevant wide club prompts: Endrick in "Name a player who has played for Real Madrid", Cherki in the Lyon and Manchester City prompts. Reserve/academy teams are not included. Bank: **223 prompts / 2,919 answers** (168 `fc-`, 55 `pc-`).
+- The "See all answers and points" list and the logbook now colour tiers: cyan for 10/15, green for 30, **orange for 60, red for 85, purple for 100**, with a matching left border so meaning isn't carried by colour alone. Cache: `ykb-v43`.

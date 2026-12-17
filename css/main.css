@@ -721,3 +721,15 @@ body[data-low="1"] .kcrowd,body[data-low="1"] .kflood,body[data-low="1"] .scan,b
 .kknowbar{position:relative;height:26px;border:1px solid var(--line);background:var(--field);margin:8px 0 4px;overflow:hidden}
 .kknowbar i{display:block;height:100%;background:linear-gradient(90deg,var(--neon2),var(--hot))}
 .kknowbar b{position:absolute;right:8px;top:3px;font:700 14px var(--fd);color:var(--ink);text-shadow:0 0 4px #000}
+.kall .krow{border-left:3px solid transparent;padding-left:6px}
+.kall .krow.tier10,.lgdx .krow.tier10{border-left-color:var(--neon2)}
+.kall .krow.tier15,.lgdx .krow.tier15{border-left-color:var(--neon2)}
+.kall .krow.tier30,.lgdx .krow.tier30{border-left-color:var(--neon4)}
+.kall .krow.tier60,.lgdx .krow.tier60{border-left-color:#ff9f43}
+.kall .krow.tier85,.lgdx .krow.tier85{border-left-color:#ff4d7e}
+.kall .krow.tier100,.lgdx .krow.tier100{border-left-color:#b69cff}
+.kall .krow b.pt10,.kall .krow b.pt15,.lgdx .krow b.pt10,.lgdx .krow b.pt15,.klog .krow b.pt10,.klog .krow b.pt15{color:var(--neon2)}
+.kall .krow b.pt30,.lgdx .krow b.pt30,.klog .krow b.pt30{color:var(--neon4)}
+.kall .krow b.pt60,.lgdx .krow b.pt60,.klog .krow b.pt60{color:#ff9f43}
+.kall .krow b.pt85,.lgdx .krow b.pt85,.klog .krow b.pt85{color:#ff4d7e}
+.kall .krow b.pt100,.lgdx .krow b.pt100,.klog .krow b.pt100{color:#b69cff}

@@ -1,7 +1,7 @@
 /* YouKnowBall service worker â€” cache the app shell for offline play.
    Small on purpose: no routing tricks, only GET, always fall back to network. */
-const VER = "ykb-v42";
-const XV = "42";
+const VER = "ykb-v43";
+const XV = "43";
 const SHELL = [
   "./",
   "index.html",

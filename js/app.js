@@ -744,7 +744,7 @@ function krNext(){
 }
 function krLogRender(){
  const L=Array.isArray(ST.klog)?ST.klog:[],card=$("app");
- card.innerHTML='<div class="card narrow"><h3>Dive logbook</h3>'+(L.length?L.map(r=>'<details class="lgdx"><summary><b>'+esc(r.d)+'</b> · '+r.s+'/700 · '+r.g.filter(x=>x>0).length+'/7 goals</summary><div class="kgrid mini">'+r.g.map((x,k)=>'<span class="ktile'+((x>0)?" on":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join('')+'</div>'+(r.a||[]).map(a=>'<div class="krow"><span>'+esc(a.q)+'</span><b>'+a.pts+'</b><small>'+esc(a.typed||"—")+' → '+esc(a.name||"—")+'</small></div>').join('')+'</details>').join(''):'<p class="who">No dives logged yet. Play a daily or practice dive.</p>')+'<button class="btn" id="klbk" type="button" style="margin-top:16px">Back</button></div>';
+ card.innerHTML='<div class="card narrow"><h3>Dive logbook</h3>'+(L.length?L.map(r=>'<details class="lgdx"><summary><b>'+esc(r.d)+'</b> · '+r.s+'/700 · '+r.g.filter(x=>x>0).length+'/7 goals</summary><div class="kgrid mini">'+r.g.map((x,k)=>'<span class="ktile'+((x>0)?" on":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join('')+'</div>'+(r.a||[]).map(a=>'<div class="krow tier'+a.pts+'"><span>'+esc(a.q)+'</span><b class="pt'+a.pts+'">'+a.pts+'</b><small>'+esc(a.typed||"—")+' → '+esc(a.name||"—")+'</small></div>').join('')+'</details>').join(''):'<p class="who">No dives logged yet. Play a daily or practice dive.</p>')+'<button class="btn" id="klbk" type="button" style="margin-top:16px">Back</button></div>';
  $("klbk").onclick=()=>{S={ph:"setup"};enter=true;draw()};
  post();
 }
@@ -839,7 +839,7 @@ function krRender(){
   }
  }
  if(K.phase==="all"){
-   h+='<div class="kall"><h4>'+esc(p.q)+'</h4><p class="who">Every accepted answer and its fixed tier score.</p>'+p.a.map(a=>'<div class="krow"><span>'+esc(a[0])+'</span><b>'+a[1]+'</b></div>').join('')+'</div><button class="btn" id="kback" type="button">Back to result</button>';
+   h+='<div class="kall"><h4>'+esc(p.q)+'</h4><p class="who">Every accepted answer and its fixed tier score.</p>'+p.a.map(a=>'<div class="krow tier'+a[1]+'"><span>'+esc(a[0])+'</span><b class="pt'+a[1]+'">'+a[1]+'</b></div>').join('')+'</div><button class="btn" id="kback" type="button">Back to result</button>';
   }
 if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div><p class="who">Read the scope — the answer clock opens next.</p><button class="btn" id="kstart" type="button">Start answering</button>'
  if(K.phase==="answer")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div>'

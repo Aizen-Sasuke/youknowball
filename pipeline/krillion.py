@@ -40,6 +40,24 @@ MIN_CLUB_SL = 50      # answer clubs must be broadly recognisable too
 MIN_PC_CLUB_SL = 80   # clubs that headline their own prompt must be widely known
 
 
+FEATURED = {
+    # Popular modern players whose Wikidata sitelink count is below the top-1200 cutoff.
+    "Q64736321": {"q": "Q64736321", "n": "Rayan Cherki", "nat": "France", "pos": "midfielder", "yr": 2003, "sl": 95,
+                  "cl": ["Manchester City F.C.", "Olympique Lyonnais"]},
+    "Q110644260": {"q": "Q110644260", "n": "Endrick", "nat": "Brazil", "pos": "forward", "yr": 2006, "sl": 95,
+                   "cl": ["Real Madrid Club de Fútbol", "Sociedade Esportiva Palmeiras"]},
+}
+
+
+def add_featured(players, memberships, clubs):
+    """Curated additions: famous players Wikidata ranks too low to fetch by sitelinks."""
+    for qid, obj in FEATURED.items():
+        if not any(p["q"] == qid for p in players):
+            players.append({k: obj[k] for k in ("q", "n", "nat", "pos", "yr", "sl")})
+        memberships[qid] = list(obj["cl"])
+    return players, memberships, clubs
+
+
 def norm(s):
     s = unicodedata.normalize("NFD", str(s or ""))
     s = "".join(c for c in s if not unicodedata.combining(c))
@@ -317,7 +335,7 @@ def build(players, memberships, club_prom):
 
     return {
         "v": 2,
-        "source": "Wikidata (CC0) player club histories and prominence; openfootball (CC0) club aliases; js/data.js aliases read-only",
+        "source": "Wikidata (CC0) player club histories and prominence, with a curated featured-player shortlist; openfootball (CC0) club aliases; js/data.js aliases read-only",
         "snapshot": dt.date.today().isoformat(),
         "tiers": TIERS,
         "pattern": "Wide 'Name a ...' prompts built around real player-to-club histories: famous answers cheap, deep cuts worth 100.",
@@ -332,6 +350,7 @@ def main():
     args = ap.parse_args()
     print("Krillion bank: Wikidata + openfootball (CC0)")
     players, memberships, clubs = fetch(args.offline)
+    players, memberships, clubs = add_featured(players, memberships, clubs)
     data = build(players, memberships, clubs)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     header = (
