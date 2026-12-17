@@ -1,7 +1,7 @@
 /* YouKnowBall service worker â€” cache the app shell for offline play.
    Small on purpose: no routing tricks, only GET, always fall back to network. */
-const VER = "ykb-v44";
-const XV = "44";
+const VER = "ykb-v45";
+const XV = "45";
 const SHELL = [
   "./",
   "index.html",
@@ -11,8 +11,12 @@ const SHELL = [
   "llms.txt",
   "config.js",
   "css/main.css?v=" + XV,
-  "css/fonts/pressstart2p-latin.woff2",
-  "css/fonts/pressstart2p-latin-ext.woff2",
+  "css/fonts/bricolage-var-latin.woff2",
+  "css/fonts/bricolage-var-latin-ext.woff2",
+  "css/fonts/atkinson-400-latin.woff2",
+  "css/fonts/atkinson-400-latin-ext.woff2",
+  "css/fonts/atkinson-700-latin.woff2",
+  "css/fonts/atkinson-700-latin-ext.woff2",
   "js/data.js?v=" + XV,
   "js/fx.js?v=" + XV,
   "js/qrcode.js?v=" + XV,
