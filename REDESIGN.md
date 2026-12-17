@@ -244,3 +244,7 @@ A screenshot showed that prompt, with Andrés Iniesta as the fitting answer. Peo
 
 - **Rayan Cherki and Endrick** were missing because Wikidata ranks them below the top-1200 sitelink cutoff used by the generator. A small curated featured-player shortlist adds them from Wikidata club histories, so they now appear as answers in the relevant wide club prompts: Endrick in "Name a player who has played for Real Madrid", Cherki in the Lyon and Manchester City prompts. Reserve/academy teams are not included. Bank: **223 prompts / 2,919 answers** (168 `fc-`, 55 `pc-`).
 - The "See all answers and points" list and the logbook now colour tiers: cyan for 10/15, green for 30, **orange for 60, red for 85, purple for 100**, with a matching left border so meaning isn't carried by colour alone. Cache: `ykb-v43`.
+
+## v44 — say "Krillion" on the home screen
+
+You couldn't find Krillion because the home hub is the daily Krillion dive but never used the word. The eyebrow now reads **"Krillion · Dive #N"**, the heading **"Today's Krillion dive"**, and the button **"Play Krillion dive"** (or "See Krillion result" once done). The onboarding line also says "daily Krillion dive". No routes or state changed. Cache: `ykb-v44`.
