@@ -202,24 +202,35 @@ function poolCtl(cur){return '<div><label class="lab" for="pl">Players</label><s
 function poolExtra(cur){if(cur==="x")return"";const n=P.filter(p=>inPool(p,cur)).length,thin=n<3;
  return '<div class="poolbar'+(thin?" thin":"")+'" role="status"><span class="poollab">Filter: <b>'+esc(POOLNAME(cur))+'</b> · '+n+' player'+(n===1?"":"s")+(thin?" — short round set":"")+'</span><button class="gh" id="pclr" type="button">Clear filter</button></div>'}
 const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Rare answers, 700 points","07"],["o","Online","Race friends live","08"]];
-let homeIv=null;
-const showHub=()=>!CH&&!invOk&&!SEEDOK&&!DAILYOK&&!MODEQ;
+let homeIv=null,hubOpen=true;
+const showHub=()=>hubOpen&&!CH&&!invOk&&!SEEDOK&&!DAILYOK&&!MODEQ;
 const krDay=()=>{const d=new Date(),e=new Date(d.getFullYear(),0,1);return Math.max(1,Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-e)/864e5)+1)};
 const krStreak=()=>{let n=0,d=new Date();if(!ST.kdaily||!ST.kdaily[dkey(d)])d.setDate(d.getDate()-1);while(ST.kdaily&&ST.kdaily[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n};
-function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),s=krStreak();return '<div class="hub"><div class="hubhead"><span class="hubday">Krillion &middot; Dive #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'+'<h2>'+(done?"Today's Krillion dive is in the bag":"Today's Krillion dive")+'</h2><p class="who">Seven prompts · 25 seconds each · rarer answers score more, up to 700.</p>'+'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p><div class="r"><button class="btn" id="hgo" type="button">'+(done?"See Krillion result":"Play Krillion dive")+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':"")+'<button class="gh" id="hlog" type="button">Dive logbook</button></div></div>'+(cfg.onb?'':'<div class="onb"><h3>Start here</h3><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily Krillion dive for one fixed set of prompts, or practise any time.</li></ol><button class="gh" id="ongot" type="button">Got it</button></div>')+'<div class="hubmodes"><p class="step"><i>&rarr;</i> More ways to play</p><div class="seg">'+MODES.filter(a=>a[0]!=="k").map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(cfg.mode===a[0]?'on':'')+'" aria-pressed="'+(cfg.mode===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div>'}
+function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),s=krStreak();
+ return '<div class="hub">'+rgBanner()+'<div class="cover"><div class="covermain">'
+  +'<div class="covertop"><span class="hubday">Krillion &middot; Dive #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'
+  +'<h2>'+(done?"Today's Krillion dive is in the bag":"Today's Krillion dive")+'</h2>'
+  +'<p class="who">Seven prompts · 25 seconds each · rarer answers score more, up to 700.</p>'
+  +'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p>'
+  +'<div class="r"><button class="btn" id="hgo" type="button">'+(done?'See Krillion result':'Play Krillion dive')+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':'')+'<button class="gh" id="hlog" type="button">Dive logbook</button></div>'
+  +'</div><div class="coverart" aria-hidden="true"><span class="sticker"><b>7</b><i>prompts</i></span><small>700 points up for grabs</small></div></div></div>'
+  +(cfg.onb?'':'<div class="onb"><div class="onbtop"><h3>Start here</h3><span class="onbmark">New</span></div><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily Krillion dive for one fixed set of prompts, or practise any time.</li></ol><button class="gh" id="ongot" type="button">Got it</button></div>')
+  +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div>'}
 
 function wireHub(){
  if($("hgo"))$("hgo").onclick=()=>krStart(true);
  if($("hprac"))$("hprac").onclick=()=>krStart(false);
  if($("hlog"))$("hlog").onclick=()=>{clearInterval(homeIv);S={ph:"klog"};enter=true;draw()};
  if($("ongot"))$("ongot").onclick=()=>{cfg.onb=1;save();setup();post()};
- document.querySelectorAll(".hubmodes .seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
+ document.querySelectorAll(".hubmodes .seg button").forEach(b=>b.onclick=()=>{hubOpen=false;cfg.mode=b.dataset.m;save();enter=true;S={ph:"setup"};setup();post();try{window.scrollTo(0,0)}catch(e){}});
  if($("hcd")){clearInterval(homeIv);homeIv=setInterval(()=>{const e=$("hcd");if(e)e.textContent=krClock()},1000)}
 }
 
 function setup0(){
-stopT();clearInterval(homeIv);homeIv=null;const m=cfg.mode;
-let h=(showHub()?hubHtml():'')+chBanner()+'<div class="card setup">'+rgBanner()+(showHub()?'':'<div class="step"><i>01</i>Pick your mode</div><div class="seg" role="group" aria-label="Game mode">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(m===a[0]?"on":"")+'" aria-pressed="'+(m===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join("")+'</div>')+'<div class="step"><i>02</i>Set up '+MODES.find(a=>a[0]===m)[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
+ stopT();clearInterval(homeIv);homeIv=null;const m=cfg.mode;
+ if(showHub()){$("app").innerHTML=hubHtml();wireHub();post();return}
+ const back=!hubOpen&&!CH&&!invOk&&!SEEDOK&&!DAILYOK&&!MODEQ?'<button class="gh hback" id="hmback" type="button">&larr; Matchday home</button>':'';
+ let h=chBanner()+'<div class="card setup">'+back+rgBanner()+'<div class="step"><i>01</i>Pick your mode</div><div class="seg" role="group" aria-label="Game mode">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(m===a[0]?"on":"")+'" aria-pressed="'+(m===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join("")+'</div><div class="step"><i>02</i>Set up '+MODES.find(a=>a[0]===m)[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
 if(m==="o"){olSetup(h);return}
 if(m==="k"){krSetup(h);return}
 if(m==="s"){soloSetup(h);return}
@@ -991,7 +1002,7 @@ function rgDiscard(){rgClear();enter=true;draw()}
 function addArchive(){const card=$("app").querySelector(".card");if(!card)return;const box=document.createElement("div");box.className="arch";box.innerHTML='<h3 style="margin:18px 0 8px">Previous days</h3><div class="chips" id="ar" style="margin:0"></div>';card.appendChild(box);const w=$("ar");for(let i=1;i<=7;i++){const d=new Date(Date.now()-i*864e5),k=dkey(d),done=ST.daily[k];const b=document.createElement("button");b.type="button";b.className="gh";b.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+(done?" ✓":"");b.onclick=()=>start("d",k);w.appendChild(b)}}
 function wordleSetup(h){h+='<div class="step"><i>03</i>Kick off</div><div class="r"><button class="btn" id="go" type="button">Play today</button><button class="gh" id="rnd" type="button" style="flex:0 0 auto">Random puzzle</button></div><div class="arch" style="margin-top:6px"></div><div class="err" aria-live="polite" id="er"></div></div>';$("app").innerHTML=h;document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});$("go").onclick=()=>start("w");$("rnd").onclick=()=>start("w",null,true);const w=$("app").querySelector(".arch");for(let i=1;i<=7;i++){const d=new Date(Date.now()-i*864e5),k=dkey(d),b=document.createElement("button");b.type="button";b.className="gh";b.style.cssText="padding:8px 12px;font-size:14px;margin:4px 6px 4px 0";b.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+(ST.wd&&ST.wd[k]?" ✓":"");b.onclick=()=>start("w",k);w.appendChild(b)}}
 let WS=null,GS=null;
-const CPAL={bg:"#F4EFE3",ink:"#15231D",mut:"#52635A",accent:"#146B4A",accentSoft:"#E3F0E8",soft:"#E7DFCE",ok:"#0E6B45",okInk:"#FFFDF8",mid:"#8A5A00",midInk:"#FFFDF8"};
+const CPAL={bg:"#F3E7CF",ink:"#111A2C",mut:"#4F5A6E",accent:"#1B3BD6",accentSoft:"#DEE5FF",soft:"#FBF4E4",ok:"#0B6B45",okInk:"#FFFBF0",mid:"#F5B400",midInk:"#111A2C"};
 const CFONT='"Bricolage Grotesque",system-ui,sans-serif';
 function cardImg(title,sub,draw){const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext&&c.getContext("2d");if(!x)return null; /* canvas blocked: skip the share image */
   x.fillStyle=CPAL.bg;x.fillRect(0,0,1080,1350);x.fillStyle=CPAL.accent;x.fillRect(0,0,1080,18);
@@ -1069,8 +1080,8 @@ $("app").innerHTML='<div class="card narrow"><h3>Grid finished</h3><div class="s
 
 document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>{
  if(b.dataset.t==="stats"){clearInterval(homeIv);S={ph:"st"};enter=true;draw();return}
- if(b.dataset.t==="how"){const d=$("howbox");if(d){d.open=true;d.scrollIntoView({block:"center",behavior:"smooth"})}return}
- clearInterval(homeIv);CH=null;cfg.mode="k";save();S={ph:"setup"};enter=true;draw();
+ if(b.dataset.t==="how"){let d=$("howbox");if(!document.querySelector("#app .hub")){clearInterval(homeIv);hubOpen=true;S={ph:"setup"};enter=false;draw();d=$("howbox")}if(d){d.open=true;d.scrollIntoView({block:"center",behavior:"smooth"})}return}
+ clearInterval(homeIv);CH=null;hubOpen=true;cfg.mode="k";save();S={ph:"setup"};enter=true;draw();
 });
 
 /* Build badge: read ?v= from app.js itself so the number always matches the served build. */
@@ -1087,6 +1098,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("#rgr")){rgResume();return}
  if(e.target.closest("#rgd")){rgDiscard();return}
  if(e.target.closest("#pclr")){cfg.pool="x";save();enter=true;S={ph:"setup"};draw();return}
+ if(e.target.closest("#hmback")){hubOpen=true;cfg.mode="k";save();enter=true;S={ph:"setup"};draw();return}
  if(!e.target.closest("#cown"))return;
  CH=null;enter=true;S={ph:"setup"};draw();
 });
