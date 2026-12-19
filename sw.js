@@ -1,7 +1,7 @@
 /* YouKnowBall service worker â€” cache the app shell for offline play.
    Small on purpose: no routing tricks, only GET, always fall back to network. */
-const VER = "ykb-v46";
-const XV = "46";
+const VER = "ykb-v47";
+const XV = "47";
 const SHELL = [
   "./",
   "index.html",
@@ -28,7 +28,9 @@ const SHELL = [
   "icon.svg",
   "icon-192.png",
   "icon-512.png",
-  "apple-touch-icon.png"
+  "icon-maskable-512.png",
+  "apple-touch-icon.png",
+  "og.png"
 ];
 
 self.addEventListener("install", e => {

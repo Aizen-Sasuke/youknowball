@@ -997,3 +997,78 @@ input::placeholder,textarea::placeholder{color:var(--mut)}
   .tabbar button{font-size:11px;padding:0 4px}
   .foot{font-size:13px}
 }
+
+/* ---------- v47 audit fixes: compact hub, touch targets, readable text ---------- */
+.hub{display:flex;flex-direction:column}
+.hub>.rgban{order:-1}
+.hub>.cover{order:0}
+.hub>.hubmodes{order:1}
+.hub>.onb{order:2}
+
+/* slim masthead on the hub instead of a full hero that pushes modes off-screen */
+body:has(#app .hub) .hero{padding:8px 0 10px;grid-template-columns:minmax(0,1fr)}
+body:has(#app .hub) .hero .eyebrow,body:has(#app .hub) .hero .tag,body:has(#app .hub) .herostamp{display:none}
+body:has(#app .hub) .hero h1{font-size:clamp(34px,7vw,64px)}
+body:has(#app .hub) .how{display:none}
+
+/* compact Krillion cover above the mode grid */
+.hub .cover{padding:16px 18px;gap:12px;border-radius:16px}
+.hub .covertop{margin-bottom:8px}
+.hub .cover h2{font-size:clamp(30px,5.2vw,46px);max-width:18ch;margin-bottom:8px}
+.hub .cover .who{display:none}
+.hub .cover .hubcd{font-size:13px}
+.hub .cover .r{margin-top:10px;gap:8px}
+.hub .cover .btn,.hub .cover .gh{min-height:44px}
+.hubmodes .modeshead{margin:2px 0 8px}
+.hubmodes .seg button{min-height:84px;padding:10px 12px}
+
+/* taps: at least 44px high on every interactive control */
+.gh{min-height:44px}
+.tg{min-height:44px}
+.how summary{min-height:44px}
+.hback{min-height:44px}
+.onb .gh{min-height:44px}
+.chip button{width:44px;height:44px;margin-right:-12px}
+.rpt,.gh.rpt{min-height:44px}
+.ktopnav .gh{min-height:44px}
+#kmini{min-height:44px}
+.aboutd a{display:inline-flex;align-items:center;min-height:44px}
+
+/* contrast: no opacity fade on informative text */
+.cl.tk{opacity:1;color:var(--mut)}
+.ach li{opacity:1;color:var(--mut)}
+.ach li span{color:var(--mut)}
+.ach li b{color:var(--ink)}
+
+/* text floor: metadata no smaller than 12px */
+.sys,.tg,.ver,.step,.step i,.lab,.onbmark,.stat span,.kbadges b,.kbadges i,.kscheme,.knextday b,.ktile i,.kcurve span,.khud small,.hubday,.hubstreak,.coverart small,.pc-l dt,.strip-l,.wh,.gc small,.cdh span,.streak,.hd,.herostamp span,.herostamp small,#obd .tm,#intro .skip{font-size:12px}
+.seg button i,.seg button small,.hubmodes .seg button small,.tabbar button,.hback,.onb .gh,.ktopnav .gh,.kbig em{font-size:12px}
+.onb li:before{font-size:12px}
+@media(max-width:760px){
+  .hub .cover .r>.btn,.hub .cover .r>.gh{width:auto;flex:1 1 auto;padding:0 12px;font-size:12px}
+  .hubmodes .seg{gap:8px}
+  .hubmodes .seg button{min-height:78px}
+  .hub .cover h2{font-size:clamp(28px,8vw,40px)}
+}
+@media(max-width:400px){
+  .sys,.tg{font-size:12px}
+  .seg button small,.hubmodes .seg button small{font-size:12px}
+  .tabbar button{font-size:12px}
+  .wc{font-size:12px;padding:4px 1px;overflow:hidden;text-overflow:ellipsis}
+  .wh{font-size:12px;letter-spacing:0}
+}
+/* tiny phones: keep all 8 mode tiles above the tab bar */
+@media(max-width:360px){
+  .hub .cover{padding:12px 12px;border-radius:14px;box-shadow:4px 4px 0 var(--pop)}
+  .hub .covertop{margin-bottom:4px;gap:4px 8px;flex-wrap:wrap}
+  .hub .cover h2{font-size:26px;line-height:.95;margin-bottom:4px;max-width:100%}
+  .hub .cover .hubcd{font-size:12px;line-height:1.3}
+  .hub .cover .r{margin-top:8px;gap:6px}
+  .hub .cover .btn,.hub .cover .gh{min-height:44px;padding:0 10px;font-size:12px}
+  .hubmodes .modeshead{margin:8px 0 6px}
+  .hubmodes .modeshead p{display:none}
+  .hubmodes .seg{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .hubmodes .seg button{min-height:56px;padding:6px 4px;align-items:center;justify-content:center;text-align:center;border-radius:10px;box-shadow:2px 2px 0 var(--shade)}
+  .hubmodes .seg button b{padding-right:0;font-size:12px;line-height:1.12}
+  .hubmodes .seg button i,.hubmodes .seg button small{display:none}
+}

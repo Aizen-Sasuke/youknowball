@@ -79,7 +79,7 @@ const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),i
    Daily is unified on the same mechanism already: its seed IS the date (reproducible offline). */
 const QP=new URLSearchParams(location.search);
 const SEEDQ=(QP.get("seed")||"").toLowerCase(),SEEDOK=/^[a-z0-9]{6}$/.test(SEEDQ);
-const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k"].includes(MODEQ);
+const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k","d","o"].includes(MODEQ),MODEOPEN=MODEOK&&!invOk;
 let CH=null;
 const DAILYQ=QP.get("d")||"",DAILYOK=/^\d{4}-\d{2}-\d{2}$/.test(DAILYQ);
 /* grid stats labels live up here: the boot IIFE below re-renders setup synchronously,
@@ -92,21 +92,24 @@ const rgLab=m=>({c:"Classic",p:"Career path",s:"Solo"})[m]||m;
 const gbest=d=>(ST.gbd&&ST.gbd[d])||(d==="m"?ST.gb||0:0);
 const save=()=>{try{localStorage.setItem("ykb",JSON.stringify(cfg))}catch(e){}};
 const sv=()=>{try{localStorage.setItem("ykbs",JSON.stringify(ST))}catch(e){}};
-if(SEEDOK&&MODEOK){CH={code:SEEDQ};cfg.mode=MODEQ;
+if(MODEOPEN)cfg.mode=MODEQ;
+if(SEEDOK&&MODEOPEN&&["c","p","s","w","g"].includes(MODEQ)){CH={code:SEEDQ};
   if(MODEQ==="s"){const j=+QP.get("j")||0;if([10,20,99].includes(j))cfg.sr=j}
   else{const r=+QP.get("r")||0;if([5,10,15,20,99].includes(r))cfg.R=r}
   const gd=QP.get("gd");if(MODEQ==="g"&&["e","m","h"].includes(gd))cfg.gd=gd;
   const pl=QP.get("p");if(pl&&POOLSET.has(pl))cfg.pool=pl;
   if(!cfg.names.length)cfg.names=["You"];save()}
-if(MODEQ==="k")CH=null; /* Krillion is date-seeded or fresh; a classic challenge seed does not apply */
 let S={ph:"setup"},iv=null,left=0,ax=null,enter=true;
 // Decorative confetti is intentionally not rendered (CSS keeps it hidden).
 const HIDE_CONFETTI=true;
 // Apply the persisted light/dark choice before anything renders (default light).
-document.documentElement.dataset.theme=cfg.light===false?"dark":"light";
-if(cfg.cb)document.documentElement.dataset.cb="1";if(cfg.low&&document.body)document.body.dataset.low="1";
-const syncTg=()=>{const e=$("tg");if(e)e.setAttribute("aria-pressed",String(document.documentElement.dataset.theme==="light"))};
-syncTg();
+function setTheme(light,persist){
+ const r=document.documentElement;r.dataset.theme=light?"light":"dark";
+ if(persist!==false){cfg.light=!!light;save()}
+ const t=$("tg");if(t)t.setAttribute("aria-pressed",String(!!light));
+ const m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.content=light?"#F3E7CF":"#0A1120"}
+function applyOpts(){const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low}
+setTheme(cfg.light!==false,false);applyOpts();
 const setErr=(id,m)=>{const e=$(id);if(e)e.textContent=m;else if(m)toast(m)};
 function beep(f,d,t){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();const o=ax.createOscillator(),g=ax.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(ax.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ax.currentTime+d);o.stop(ax.currentTime+d)}catch(e){}}
 /* Named cues: one envelope per event, with optional pitch sweep and a short arpeggio. */
@@ -202,8 +205,8 @@ function poolCtl(cur){return '<div><label class="lab" for="pl">Players</label><s
 function poolExtra(cur){if(cur==="x")return"";const n=P.filter(p=>inPool(p,cur)).length,thin=n<3;
  return '<div class="poolbar'+(thin?" thin":"")+'" role="status"><span class="poollab">Filter: <b>'+esc(POOLNAME(cur))+'</b> · '+n+' player'+(n===1?"":"s")+(thin?" — short round set":"")+'</span><button class="gh" id="pclr" type="button">Clear filter</button></div>'}
 const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Rare answers, 700 points","07"],["o","Online","Race friends live","08"]];
-let homeIv=null,hubOpen=true;
-const showHub=()=>hubOpen&&!CH&&!invOk&&!SEEDOK&&!DAILYOK&&!MODEQ;
+let homeIv=null,hubOpen=!(MODEOPEN||DAILYOK||SEEDOK||invOk);
+const showHub=()=>hubOpen&&!CH;
 const krDay=()=>{const d=new Date(),e=new Date(d.getFullYear(),0,1);return Math.max(1,Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-e)/864e5)+1)};
 const krStreak=()=>{let n=0,d=new Date();if(!ST.kdaily||!ST.kdaily[dkey(d)])d.setDate(d.getDate()-1);while(ST.kdaily&&ST.kdaily[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n};
 function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),s=krStreak();
@@ -213,9 +216,9 @@ function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key])
   +'<p class="who">Seven prompts · 25 seconds each · rarer answers score more, up to 700.</p>'
   +'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p>'
   +'<div class="r"><button class="btn" id="hgo" type="button">'+(done?'See Krillion result':'Play Krillion dive')+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':'')+'<button class="gh" id="hlog" type="button">Dive logbook</button></div>'
-  +'</div><div class="coverart" aria-hidden="true"><span class="sticker"><b>7</b><i>prompts</i></span><small>700 points up for grabs</small></div></div></div>'
+  +'</div><div class="coverart" aria-hidden="true"><span class="sticker"><b>7</b><i>prompts</i></span><small>700 points up for grabs</small></div></div>'
   +(cfg.onb?'':'<div class="onb"><div class="onbtop"><h3>Start here</h3><span class="onbmark">New</span></div><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily Krillion dive for one fixed set of prompts, or practise any time.</li></ol><button class="gh" id="ongot" type="button">Got it</button></div>')
-  +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div>'}
+  +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div></div>'}
 
 function wireHub(){
  if($("hgo"))$("hgo").onclick=()=>krStart(true);
@@ -229,20 +232,20 @@ function wireHub(){
 function setup0(){
  stopT();clearInterval(homeIv);homeIv=null;const m=cfg.mode;
  if(showHub()){$("app").innerHTML=hubHtml();wireHub();post();return}
- const back=!hubOpen&&!CH&&!invOk&&!SEEDOK&&!DAILYOK&&!MODEQ?'<button class="gh hback" id="hmback" type="button">&larr; Matchday home</button>':'';
- let h=chBanner()+'<div class="card setup">'+back+rgBanner()+'<div class="step"><i>01</i>Pick your mode</div><div class="seg" role="group" aria-label="Game mode">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'" class="'+(m===a[0]?"on":"")+'" aria-pressed="'+(m===a[0])+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join("")+'</div><div class="step"><i>02</i>Set up '+MODES.find(a=>a[0]===m)[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
+ const back='<button class="gh hback" id="hmback" type="button">&larr; Matchday home</button>';
+ let h=chBanner()+'<div class="card setup">'+back+rgBanner()+'<div class="step"><i>01</i>Set up '+(MODES.find(a=>a[0]===m)||MODES[0])[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
 if(m==="o"){olSetup(h);return}
 if(m==="k"){krSetup(h);return}
 if(m==="s"){soloSetup(h);return}
 if(m==="w"){wordleSetup(h);return}
 if(m==="g"){gridSetup(h);return}
-if(m!=="d")h+='<h3>Who is playing</h3><div class="r"><input id="nm" placeholder="Add a name" maxlength="14" autocomplete="off"><button class="gh" id="ad" type="button" style="flex:0 0 auto">Add</button></div><div class="chips" id="ch"></div><div class="r">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[99,"All"]],cfg.R)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+(m==="c"?opt("gmo","Guessing",[["turns","Take turns"],["sim","Simultaneous"]],cfg.gmo||"turns"):"")+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool);
+if(m!=="d")h+='<h3>Who is playing</h3><label class="sr" for="nm">Player name</label><div class="r"><input id="nm" placeholder="Add a name" maxlength="14" autocomplete="off"><button class="gh" id="ad" type="button" style="flex:0 0 auto">Add</button></div><div class="chips" id="ch"></div><div class="r">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[99,"All"]],cfg.R)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+(m==="c"?opt("gmo","Guessing",[["turns","Take turns"],["sim","Simultaneous"]],cfg.gmo||"turns"):"")+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool);
 h+='<div class="opts">'+(m!=="d"?[["teams","Teams, A vs B"],["pen","Wrong guess costs 1"],["ac","Easy mode, name hints"]]:[]).concat([["snd","Sound effects"],["hap","Vibration"]]).map(a=>'<label><input type="checkbox" id="o_'+a[0]+'"'+(cfg[a[0]]?" checked":"")+'>'+a[1]+'</label>').join("")+'</div><div class="err" aria-live="polite" id="er"></div><div class="step"><i>03</i>Kick off</div><div class="r"><button class="btn" id="go" type="button">'+(m==="d"?"Play today's challenge":"Kick off")+'</button><button class="gh" id="st" type="button" style="flex:0 0 auto">Stats</button></div></div>';
 $("app").innerHTML=h;
  wireHub();
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
 document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
-$("st").onclick=()=>{S={ph:"st"};enter=true;draw()};
+$("st").onclick=()=>openTab("stats");
 let add=()=>{};
 if(m!=="d"){chips();add=()=>{const v=$("nm").value.trim();if(!v)return;if(cfg.names.length>=8){setErr("er","Eight players max");return}if(cfg.names.some(n=>n.toLowerCase()===v.toLowerCase())){setErr("er","That name is taken");return}cfg.names.push(v);$("nm").value="";setErr("er","");chips()};$("ad").onclick=add;$("nm").onkeydown=e=>{if(e.key==="Enter")add()}}
 $("go").onclick=()=>{if(m==="d"){start("d");return}const v=$("nm").value.trim();if(v)add();if(!cfg.names.length){setErr("er","Add at least one player");return}if(cfg.teams&&cfg.names.length<2){setErr("er","Teams need at least two players");return}cfg.R=+$("rd").value;cfg.T=+$("tm").value;if($("gmo"))cfg.gmo=$("gmo").value;cfg.pool=$("pl").value;save();start(m)}}
@@ -349,14 +352,18 @@ function simRender(){
     $("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")simLock()};
     $("g").focus({preventScroll:true});runT(simTimeout)}
   else{$("nx").onclick=simAdvance}
-  $("tg").onclick=()=>{const r=document.documentElement,d=r.dataset.theme!=="light";r.dataset.theme=d?"light":"dark";cfg.light=d;save();$("tg").setAttribute("aria-pressed",String(d))}}
+  $("tg").onclick=()=>setTheme(document.documentElement.dataset.theme!=="light")}
 function finish(){
 S.ph="end";ST.g++;seed=null;rgClear();if(S.mode==="s"){const sc=S.pl[0].s;ST.sg=(ST.sg||0)+1;if(sc>(ST.sb||0)){ST.sb=sc;S.nb=1}}
 if(S.mode==="d"){const k=S.dk||dkey(new Date());ST.daily[k]={s:S.pl[0].s,g:grid(S.res)};ST.ls=Math.max(ST.ls||0,streak())}
 sv();enter=true;draw();if(Math.max(...S.pl.map(x=>x.s))>0)confetti()}
+const HOWTXT=(function(){const p=document.querySelector("#howmain p");return p?p.textContent:""})();
+const PTITLES={setup:"YouKnowBall",play:"Play — YouKnowBall",st:"Stats — YouKnowBall",ol:"Online room — YouKnowBall",wd:"Wordle — YouKnowBall",grid:"Grid — YouKnowBall",kr:"Krillion — YouKnowBall",end:"Full time — YouKnowBall",dd:"Daily result — YouKnowBall",klog:"Dive logbook — YouKnowBall",how:"How to play — YouKnowBall"};
 function post(){
-document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.t==="stats"?S.ph==="st":b.dataset.t==="play"&&S.ph!=="st";if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.t==="stats"?S.ph==="st":b.dataset.t==="how"?S.ph==="how":b.dataset.t==="play"&&S.ph!=="st"&&S.ph!=="how";if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+document.title=PTITLES[S.ph]||"YouKnowBall";
 const c=$("app").firstElementChild;if(!c)return;
+if(post.ph!==S.ph){post.ph=S.ph;try{scrollTo(0,0)}catch(e){}const hd=$("app").querySelector("h2,h3");if(hd){hd.setAttribute("tabindex","-1");const ae=document.activeElement;if(!ae||ae===document.body||!$("app").contains(ae))hd.focus({preventScroll:true})}}
 if(enter){c.classList.add("ent");enter=false}
 if(S.fx){c.classList.add(S.fx);S.fx=null}
 $("app").querySelectorAll("b[data-to]").forEach(e=>tweenNum(e));
@@ -370,9 +377,10 @@ if(S.ph==="wd"){stopT();wordleRender();return}
 if(S.ph==="grid"){stopT();gridRender();return}
 if(S.ph==="kr"){krRender();return}
 stopT();
+if(S.ph==="how"){$("app").innerHTML='<div class="card narrow"><details class="how" id="howbox" open><summary>How to play</summary><p>'+esc(HOWTXT)+'</p></details><button class="btn" id="hkb" type="button">Back</button></div>';$("hkb").onclick=restoreBack;return}
 if(S.ph==="st"){
-$("app").innerHTML='<div class="card narrow"><h3>Your stats on this device</h3><div class="stat"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak in a game</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+Object.keys(ST.daily).length+'</b><span>Dailies played</span></div></div>'+distHtml()+achList()+aboutData()+'<button class="btn" id="psh" type="button" style="width:100%;margin:4px 0 12px">Share profile card</button><button class="gh" id="bk" type="button">Back</button></div>';
-$("psh").onclick=()=>shareProfile($("psh"));$("bk").onclick=()=>{S={ph:"setup"};enter=true;draw()};return}
+$("app").innerHTML='<div class="card narrow"><h3>Your stats on this device</h3><div class="stat"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak in a game</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+dailyCount()+'</b><span>Dailies played</span></div></div>'+distHtml()+achList()+aboutData()+'<button class="btn" id="psh" type="button" style="width:100%;margin:4px 0 12px">Share profile card</button><button class="gh" id="bk" type="button">Back</button></div>';
+$("psh").onclick=()=>shareProfile($("psh"));$("bk").onclick=restoreBack;return}
 if(S.ph==="dd"||(S.ph==="end"&&S.mode==="d")){
 const k=S.dk||dkey(new Date()),d=ST.daily[k],t="YouKnowBall daily "+k+"\n"+d.g+"\nScore "+d.s+"\n"+location.origin+location.pathname+"?d="+k;
 $("app").innerHTML='<div class="card narrow"><h3>'+(S.ph==="dd"?"You already played today":"Daily complete")+'</h3><div class="grid">'+d.g+'</div><div class="row"><span>Score</span><b>'+d.s+'</b></div><p class="who">Daily streak: <b>'+streak()+'</b>. New players tomorrow.</p><div class="r"><button class="btn" id="cp" type="button">Share result</button><button class="gh" id="sc" type="button">Back</button></div></div>';
@@ -402,7 +410,7 @@ h+='</div>';
 if(S.hl&&!S.done)h+='<div class="cl hint"><em>?</em><span>First name starts with '+p.n[0]+', '+p.n.replace(/ /g,"").length+' letters in all</span></div>';
 if(!S.done&&S.T)h+='<div class="bar"><i id="tb"></i></div>';
 if(S.done){const mm=/scored (\d+)/.exec(S.msg);h+='<div class="rev'+(mm?"":" miss")+'"><div class="rv-main"><small>'+esc(S.msg)+'</small><h2 data-fit>'+spl(p.n)+'</h2><p>'+esc(p.nat)+', '+esc(p.ft)+'</p></div><div class="pts">'+(mm?'<span>+</span><b data-to="'+mm[1]+'" data-from="0">'+mm[1]+'</b>':'<b>0</b>')+'<em>pts</em></div></div>'+pcard(p)+reportBtn("Classic",p.n,S.typed)+'<button class="btn" id="nx" type="button">'+(S.i+1>=N?"See results":"Next player")+'</button>'}
-else{h+='<p class="who"><b>'+esc(S.pl[S.t].n)+"</b>'s turn</p><input id=\"g\" placeholder=\"Type a name\" aria-label=\"Your guess\" autocomplete=\"off\" autocapitalize=\"off\""+(S.ac?' list="dl"':"")+'><div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div>'+(S.pick?pickHtml(S.pick):"")+'<div class="r"><button class="btn" id="gb" type="button">Guess</button><button class="gh" id="sk" type="button">'+(S.sh<5?"Skip to next clue":"Give up")+'</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint, -1 point</button>')+'</div>'}
+else{h+='<p class="who">'+(S.pl[S.t].n==="You"?"<b>Your</b> turn":"<b>"+esc(S.pl[S.t].n)+"</b>'s turn")+'</p><input id="g" placeholder="Type a name" aria-label="Your guess" autocomplete="off" autocapitalize="off"'+(S.ac?' list="dl"':"")+'><div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div>'+(S.pick?pickHtml(S.pick):"")+'<div class="r"><button class="btn" id="gb" type="button">Guess</button><button class="gh" id="sk" type="button">'+(S.sh<5?"Skip to next clue":"Give up")+'</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint, -1 point</button>')+'</div>'}
 h+='<div class="qrow"><button class="gh qt" type="button">Quit game</button></div>';
 if(S.teams)h+='<p class="who tmline">Team A <b>'+tm(0)+'</b> and Team B <b>'+tm(1)+'</b></p>';
 h+='<div class="chips strip">'+S.pl.map((x,k)=>'<span class="chip'+(!S.done&&k===S.t?' on':'')+'">'+(S.teams?'<i class="tm">'+(k%2?"B":"A")+'</i>':'')+'<span class="nm">'+esc(x.n)+'</span> <b data-to="'+x.s+'" data-from="'+(S.pv&&S.pv[k]!=null?S.pv[k]:x.s)+'">'+x.s+'</b></span>').join("")+'</div></div>'+(S.ac?DL:"");
@@ -411,7 +419,7 @@ rgSave();
 say(S.done?S.msg+". The answer was "+p.n:"Clue "+S.sh+". "+cs[S.sh-1]);
 if(S.pick)wirePicks(i=>{const chosen=S.pickRaw[i];S.pick=null;S.pickRaw=null;if(chosen===S.deck[S.i])classicGoal();else{S.err="That is "+chosen.n+", not this round's player.";classicMiss(false,false)}});
 if(S.done){$("nx").onclick=next}else{$("gb").onclick=()=>guess(false);$("sk").onclick=()=>guess(true);if($("hl"))$("hl").onclick=()=>{const k=left;S.hl=true;draw();left=k};$("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")guess(false)};$("g").focus({preventScroll:true});runT()}}
-$("tg").onclick=()=>{const r=document.documentElement,d=r.dataset.theme!=="light";r.dataset.theme=d?"light":"dark";cfg.light=d;save();$("tg").setAttribute("aria-pressed",String(d))};
+$("tg").onclick=()=>setTheme(document.documentElement.dataset.theme!=="light");
 
 let RM=null,R=null,OL=null,HS=null,olCounted="";
 let RSRC="",invDone=false;
@@ -458,7 +466,7 @@ document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.da
 document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
 const go=host=>{const nm=$("on").value.trim(),code=host?genCode():$("jc").value.trim().toLowerCase();if(!RM){setErr("er",NOROOM);return}if(!nm){setErr("er","Add your name first");return}if(!host&&!/^[a-z0-9]{6}$/.test(code)){setErr("er","Enter the 6 character room code");return}cfg.on=nm;if(host){cfg.R=+$("rd").value;cfg.sp=+$("sp").value;cfg.og=$("og").value;cfg.otm=$("o_otm").checked;cfg.pool=$("pl").value;if($("ors"))cfg.rs=$("ors").value.trim().toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,10)}save();olStart(host,nm,code)};
 $("hs").onclick=()=>go(true);$("jn").onclick=()=>go(false);$("on").onkeydown=e=>{if(e.key==="Enter"&&$("jc").value.trim())$("jn").click()}}
-const olCard=(h,c)=>{$("app").innerHTML='<div class="card '+(c||"narrow")+'">'+h+'<p id="ost" class="who ost"></p></div>';post()};
+const olCard=(h,c)=>{$("app").innerHTML='<div class="card '+(c||"narrow")+'">'+h+'<p id="ost" class="who ost" role="status" aria-live="polite"></p></div>';post()};
 const oclHtml=(cl,fin)=>cl.map((c,i)=>!fin&&i===cl.length-1?'<div class="cl slab nw"><em class="cn">Clue '+(i+1)+' of 5</em><span class="ct" data-fit>'+esc(c)+'</span></div>':'<div class="cl tk'+(!fin&&i===cl.length-2?" dr":"")+'" style="--age:'+((fin?cl.length:cl.length-1)-i)+'"><em>'+(i+1)+'</em><span>'+esc(c)+'</span></div>').join("");
 /* room settings, shown in the lobby before the host starts (identical for every player) */
 const osetHtml=s=>{const t=(s&&s.set)||{};return '<p class="who oset" role="note">Room settings: <b>'+(t.r||"")+'</b> rounds · new clue every <b>'+(t.sp||"")+'s</b> · Teams <b>'+(t.teams?"on":"off")+'</b> · <b>'+(t.gmode==="sim"?"Simultaneous":"Live race")+'</b></p>'};
@@ -484,7 +492,7 @@ function olHostEnd(m){if(!OL)return;const H=OL.H;clearInterval(OL.iv);OL.un.forE
  const e=$("lv");if(e)e.onclick=olLeave}
 function olLeave(){const wasHost=!!(OL&&OL.host);
  if(OL){clearInterval(OL.iv);OL.un.forEach(u=>{try{u()}catch(e){}})}
- const fin=()=>{try{R&&R.leave()}catch(e){}R=null;OL=null;HS=null;S={ph:"setup"};enter=true;draw()};
+ const fin=()=>{try{R&&R.leave()}catch(e){}R=null;OL=null;HS=null;hubOpen=true;S={ph:"setup"};enter=true;draw()};
  if(wasHost&&R){try{R.presence({bye:1})}catch(e){}setTimeout(fin,400)}else fin()}
 const me=()=>myKey(); /* the local player is identified by the stable per-tab id, not the transient peer id */
 async function olStart(host,nm,code,retry){
@@ -545,14 +553,14 @@ function hostResolve(){
  HS.tl=5;HS.subs={};
  hostPub();olRender()}
 function hostNext(){HS.idx++;if(HS.idx>=HS.deck.length){HS.ph="end";return}const a=HS.deck[HS.idx];HS.ans=a;HS.r=HS.idx+1;HS.clues=clues(a);HS.sh=1;HS.tl=HS.T;HS.res=null;HS.fb={};HS.subs={}}
-function hostTick(){if(!HS)return;if(HS.ph==="play"){HS.tl--;if(HS.tl<=0){if(HS.gmode==="sim"){if(HS.res){if(HS.res.solved)hostNext();else if(HS.sh<5){HS.sh++;HS.tl=HS.T;HS.res=null;HS.subs={}}else hostNext()}else hostResolve()}else{if(HS.res)hostNext();else if(HS.sh<5){HS.sh++;HS.tl=HS.T}else{HS.res={n:HS.ans.n,nat:HS.ans.nat,ft:HS.ans.ft,by:"",pts:0};HS.tl=5}}}}hostPub();olRender()}
+function hostTick(){if(!HS||!OL||S.ph!=="ol")return;if(HS.ph==="play"){HS.tl--;if(HS.tl<=0){if(HS.gmode==="sim"){if(HS.res){if(HS.res.solved)hostNext();else if(HS.sh<5){HS.sh++;HS.tl=HS.T;HS.res=null;HS.subs={}}else hostNext()}else hostResolve()}else{if(HS.res)hostNext();else if(HS.sh<5){HS.sh++;HS.tl=HS.T}else{HS.res={n:HS.ans.n,nat:HS.ans.nat,ft:HS.ans.ft,by:"",pts:0};HS.tl=5}}}}hostPub();olRender()}
 function hostStart(){const pool=P.filter(x=>inPool(x,cfg.pool));if(!pool.length){olStatus("No players match "+POOLNAME(cfg.pool)+". Pick another filter (or Everyone).");return}
  seed=cfg.rs?hs("kr"+cfg.rs):null;HS.deck=shuf(pool).slice(0,Math.min(HS.N,pool.length));seed=null;
- HS.N=HS.deck.length;HS.idx=-1;HS.gmode=cfg.og||"live";HS.set={r:HS.N,sp:HS.T,teams:!!cfg.otm,gmode:HS.gmode};
+ HS.N=HS.deck.length;HS.idx=-1;HS.gmode=cfg.og||"live";HS.set={r:HS.N,sp:HS.T,teams:!!cfg.otm,gmode:HS.gmode};OL.ec=0;
  Object.keys(HS.sc).sort().forEach((id,k)=>{HS.sc[id].s=0;HS.sc[id].tm=cfg.otm?k%2:null});
  HS.subs={};HS.ph="play";HS.at=Date.now();hostNext();hostPub();olRender();try{R.lock(true)}catch(e){}}
 function olRender(){
-if(!OL||!R||OL.gone||OL.hgone)return;const s=OL.host?snap():OL.H;
+if(!OL||!R||OL.gone||OL.hgone||S.ph!=="ol")return;const s=OL.host?snap():OL.H;
 if(!s){olCard('<h3>Waiting for the host</h3><p class="who">Room '+esc(OL.code.toUpperCase())+'. If the host left, start a new room.</p><button class="gh" id="lv" type="button">Leave</button>');$("lv").onclick=olLeave;OL.sig="w";return}
 const sim=s.ph==="play"&&s.gmode==="sim";
 const sig=s.ph+":"+(s.ph==="play"?(s.r+(sim?":"+s.sh:"")):"");
@@ -561,7 +569,7 @@ olUpd(s)}
 function olBuild(s){
 const lv='<button class="gh" id="lv" type="button">Leave room</button>';
 if(s.ph==="lobby"){const iu=location.origin+location.pathname+"?room="+OL.code;olCard('<h3>Room code</h3><div class="code" data-fit>'+esc(OL.code.toUpperCase())+'</div><p class="who" style="margin-top:0">Friends open this page, tap Online, and join with this code.</p>'+osetHtml(s)+'<div class="chips" id="opl"></div>'+(RSRC==="peer"?'<button class="gh" id="inv" type="button" style="margin-bottom:14px">Copy invite link</button><div class="oqr" id="oqr"></div>':"")+(OL.host?'<div class="r"><button class="btn" id="st2" type="button">Start game</button>'+lv+'</div>':'<p class="who">Waiting for the host to start.</p>'+lv));$("lv").onclick=olLeave;if(OL.host)$("st2").onclick=hostStart;if($("inv"))$("inv").onclick=()=>{if(navigator.share)navigator.share({title:"YouKnowBall",text:"Join my room",url:iu}).catch(()=>{});else cp($("inv"),iu)};if($("oqr")){const svg=qrSvg(iu);$("oqr").innerHTML=svg?'<p class="who">Scan to join</p>'+svg:"";$("oqr").hidden=!svg}return}
-if(s.ph==="end"){const teams=!!(s.set&&s.set.teams),L=s.sc.slice().sort((a,b)=>b[1]-a[1]);let ta=0,tb=0;if(teams)L.forEach(x=>{if(x[3]===0)ta+=x[1];else if(x[3]===1)tb+=x[1]});olCard('<h3>Full time</h3>'+L.map((x,k)=>'<div class="row'+(k?"":" top1")+'" style="animation-delay:'+k*40+'ms"><span><i class="rk">'+(k+1)+'</i>'+esc(x[0])+(x[2]===me()?" (you)":"")+'</span><b data-to="'+x[1]+'" data-from="0">'+x[1]+'</b></div>').join("")+(teams?'<p class="who">Team A <b>'+ta+'</b> and Team B <b>'+tb+'</b>'+(ta===tb?" \u2014 the teams tie.":". Team "+(ta>tb?"A":"B")+" wins.")+'</p>':"")+'<p class="who"><b>'+esc(L.length&&L[0][1]>0?L[0][0]:"Nobody")+'</b> takes it.</p><div class="r">'+(OL.host?'<button class="btn" id="ag2" type="button">Back to lobby</button>':"")+lv+'</div>');if(L.length&&L[0][1]>0)confetti();$("lv").onclick=olLeave;if(OL.host)$("ag2").onclick=()=>{HS.ph="lobby";hostPub();olRender();try{R.lock(false)}catch(e){}};return}
+if(s.ph==="end"){if(OL&&!OL.ec){OL.ec=1;ST.g=(ST.g||0)+1;sv()}const teams=!!(s.set&&s.set.teams),L=s.sc.slice().sort((a,b)=>b[1]-a[1]);let ta=0,tb=0;if(teams)L.forEach(x=>{if(x[3]===0)ta+=x[1];else if(x[3]===1)tb+=x[1]});olCard('<h3>Full time</h3>'+L.map((x,k)=>'<div class="row'+(k?"":" top1")+'" style="animation-delay:'+k*40+'ms"><span><i class="rk">'+(k+1)+'</i>'+esc(x[0])+(x[2]===me()?" (you)":"")+'</span><b data-to="'+x[1]+'" data-from="0">'+x[1]+'</b></div>').join("")+(teams?'<p class="who">Team A <b>'+ta+'</b> and Team B <b>'+tb+'</b>'+(ta===tb?" \u2014 the teams tie.":". Team "+(ta>tb?"A":"B")+" wins.")+'</p>':"")+'<p class="who"><b>'+esc(L.length&&L[0][1]>0?L[0][0]:"Nobody")+'</b> takes it.</p><div class="r">'+(OL.host?'<button class="btn" id="ag2" type="button">Back to lobby</button>':"")+lv+'</div>');if(L.length&&L[0][1]>0)confetti();$("lv").onclick=olLeave;if(OL.host)$("ag2").onclick=()=>{HS.ph="lobby";hostPub();olRender();try{R.lock(false)}catch(e){}};return}
 const sim=s.gmode==="sim";
 olCard('<div class="hd bug"><span class="rd">Round <b id="orn"></b></span><span class="wp">Worth <b id="ow"></b></span>'+(sim?'<span class="osub" id="osub" role="status"></span>':"")+'<span id="ot" class="tn"></span></div><div class="stack" id="ocl"></div><div class="bar"><i id="otb"></i></div><div id="orv"></div><input id="og" aria-label="Your guess" placeholder="Type a name" autocomplete="off" autocapitalize="off"><div class="err" id="ofb"></div><div class="r"><button class="btn" id="ogb" type="button">'+(sim?"Lock in guess":"Guess")+'</button>'+lv+'</div><div class="strip" id="obw"><span class="strip-l">Live scores</span><div id="obd"></div></div>',"play olp");
 $("lv").onclick=olLeave;$("ogb").onclick=olGuess;$("og").onkeydown=e=>{if(e.key==="Enter")olGuess()};if(!sim||!OL.hold)$("og").focus({preventScroll:true})}
@@ -604,6 +612,7 @@ flipList($("obd"),s.sc.slice().sort((a,b)=>b[1]-a[1]).map(x=>'<div class="row" d
 const KPREVIEW=3,KANSWER=25,KMAX=700,KTL=["Tap-in","Close finish","Free kick","Panenka","Screamer","One in a krillion"];
 let kriv=null;
 const krStop=()=>{clearInterval(kriv);kriv=null};
+function krSave(){try{const K=S&&S.kr;if(K&&K.phase!=="done"&&K.phase!=="all"){ST.rgk={v:1,kr:K}}else if(ST.rgk){ST.rgk=null}sv()}catch(e){}}
 const krMeter=pts=>{const i=KD?KD.tiers.indexOf(pts):-1;return '<span class="kmeter">'+KD.tiers.map((t,k)=>'<i'+(k<=i?' class="on"':"")+'></i>').join("")+'</span>'};
 /* The persistent pitch: one SVG scene behind every Krillion screen. */
 const KFIN=["TAP-IN","TAP-IN","OFF THE POST","SCREAMER","PANENKA","TOP BINS"];
@@ -625,10 +634,10 @@ function krHud(K){const done=K.ans.length;return '<div class="khud"><span><small
 function krScope(p){return "Wikidata snapshot "+KD.snapshot+" · senior club career · fixed editorial tiers"}
 const KODDS=[3,8,20,60,250,1000];
 function krOdds(pts){return KODDS[KD.tiers.indexOf(pts)]||20}
-function krRarity(pts,p){const i=KD.tiers.indexOf(pts),rarer=p.a.filter(a=>KD.tiers.indexOf(a[1])<i).length,total=p.a.length;return '<div class="krarity">'+krMeter(pts)+'<span>'+(rarer?("Rarer than "+rarer+" of "+total+" accepted answers"):"The most common answer in this bank")+' · '+KFIN[i]+'</span><span class="ksim" title="Simulated for display: no real player-survey data exists">About 1 in '+krOdds(pts)+' players say this</span></div>'}
+function krRarity(pts,p){const i=KD.tiers.indexOf(pts),rarer=p.a.filter(a=>KD.tiers.indexOf(a[1])<i).length,total=p.a.length;return '<div class="krarity">'+krMeter(pts)+'<span>'+(rarer?("Rarer than "+rarer+" of "+total+" accepted answers"):"The most common answer in this bank")+' · '+KFIN[i]+'</span><span class="ksim">Model estimate: about 1 in '+krOdds(pts)+' would pick this tier (simulated, not survey data)</span></div>'}
 function krPrompts(daily,dk){
  const seen=Array.isArray(ST.krseen)?ST.krseen.slice(-60):[];
- let pool=KD.prompts.filter(p=>seen.indexOf(p.id)<0);
+ let pool=daily?KD.prompts:KD.prompts.filter(p=>seen.indexOf(p.id)<0);
  if(pool.length<14)pool=KD.prompts.slice();
  seed=daily?hs("kr"+dk+":"+(KD.snapshot||"")):null;
  const deck=shuf(pool).slice(0,7);
@@ -639,10 +648,11 @@ function krStart(daily,dk){
  if(!KD){setErr("er","Krillion data is missing. Reload the page.");return}
  const key=daily?(dk||dkey(new Date())):"";
  if(daily&&ST.kdaily&&ST.kdaily[key]){S={ph:"kr",kr:{daily:true,dk:key,phase:"done",saved:ST.kdaily[key]}};enter=true;draw();return}
+ if(ST.rgk){ST.rgk=null;sv()}
  const deck=krPrompts(daily,key);
  if(deck.length<7){setErr("er","Not enough Krillion prompts in the answer bank.");return}
  S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,tries:0,typed:"",picks:[],confirm:null,ans:[],total:0,msg:""}};
- enter=true;draw();krTimer();
+ krSave();enter=true;draw();krTimer();
 }
 function krTimer(){
  krStop();
@@ -654,7 +664,7 @@ function krTimer(){
   if(b)b.style.width=Math.max(0,K.tl/(K.phase==="preview"?KPREVIEW:KANSWER)*100)+"%";
   if(l)l.textContent=Math.ceil(K.tl)+"s";
   if(K.tl<=0){krStop();
-   if(K.phase==="preview"){K.phase="answer";K.tl=KANSWER;K.tries=0;K.typed="";krRender();krTimer()}
+   if(K.phase==="preview"){K.phase="answer";K.tl=KANSWER;K.tries=0;K.typed="";krSave();krRender();krTimer()}
    else krResolve(-1,"Time's up")}
  },100);
 }
@@ -743,7 +753,7 @@ function krResolve(i,typed){
  K.msg=a?"+"+pts+" points · "+(KTL[KD.tiers.indexOf(pts)]||""):"0 points";
   K.resultAt=Date.now();
  if(a){beep(660,.15);buzz(VIB.solve);ST.kb=Math.max(ST.kb||0,K.total);sv()}
- krRender();
+ krSave();krRender();
 }
 function krNext(){
  const K=S&&S.kr;if(!K)return;
@@ -751,7 +761,7 @@ function krNext(){
  if(ST.krseen.length>80)ST.krseen=ST.krseen.slice(-80);sv();
  K.i++;K.typed="";K.tries=0;K.msg="";K.picks=[];K.confirm=null;
  if(K.i>=K.deck.length){krFinish();return}
- K.phase="preview";K.tl=KPREVIEW;krRender();krTimer();
+ K.phase="preview";K.tl=KPREVIEW;krSave();krRender();krTimer();
 }
 function krLogRender(){
  const L=Array.isArray(ST.klog)?ST.klog:[],card=$("app");
@@ -761,10 +771,11 @@ function krLogRender(){
 }
 
 function krFinish(){
+ krStop();
  const K=S.kr,saved={s:K.total,g:K.ans.map(a=>a.pts),log:K.ans.map(a=>({q:a.q,id:a.id,pts:a.pts}))};
   (ST.klog=Array.isArray(ST.klog)?ST.klog:[]).unshift({d:K.daily?K.dk:"practice",t:Date.now(),s:K.total,g:saved.g,a:K.ans.map(a=>({q:a.q,typed:a.typed,name:a.name,pts:a.pts}))});if(ST.klog.length>30)ST.klog.length=30;
  if(K.daily){ST.kdaily=ST.kdaily||{};ST.kdaily[K.dk]=saved}
- ST.kg=(ST.kg||0)+1;ST.kb=Math.max(ST.kb||0,K.total);sv();
+ ST.kg=(ST.kg||0)+1;ST.g=(ST.g||0)+1;ST.kb=Math.max(ST.kb||0,K.total);if(ST.rgk)ST.rgk=null;sv();
  K.phase="done";K.saved=saved;krRender();
 }
 function krSetup(h){
@@ -798,7 +809,7 @@ function krFull(K){
  const verdict=total>=500?"WORLD-CLASS DIVE":total>=300?"SOLID STRIKE":total>=100?"FINDING YOUR RANGE":"STILL WARMING UP";
  const legend=[["100","TOP BINS"],["85","PANENKA"],["60","SCREAMER"],["30","OFF THE POST"],["10-15","TAP-IN"],["0","MISS"]];
  const pct=Math.max(1,Math.round(100-total/700*100));
- const others=log.map((a,k)=>{const p=KD.prompts.find(x=>x.id===a.id),tier=KD.tiers.indexOf(a.pts),tot=p?p.a.length:0,n=p?Math.max(1,Math.round(tot*(1-tier/6))):1;return '<div class="krow"><span>'+(k+1)+'. '+esc(a.q)+'</span><b>'+a.pts+'</b><small title="Simulated">'+n+' of '+tot+' other answers · '+(p?p.a.slice(0,4).map(x=>esc(x[0])).join(" · "):"")+'</small></div>'}).join("");
+ const others=log.map((a,k)=>{const p=KD.prompts.find(x=>x.id===a.id),tier=KD.tiers.indexOf(a.pts),tot=p?p.a.length:0,n=p?Math.max(1,Math.round(tot*(1-tier/6))):1;return '<div class="krow"><span>'+(k+1)+'. '+esc(a.q)+'</span><b>'+a.pts+'</b><small>'+n+' of '+tot+' other accepted answers (modelled estimate) · '+(p?p.a.slice(0,4).map(x=>esc(x[0])).join(" · "):"")+'</small></div>'}).join("");
  return '<div class="card narrow end ksheet"><p class="kscheme">STRIKE #'+(ST.kg||1)+' SCHEME · SQUAD PLAYER</p>'
   +'<div class="ktotal">'+total+'<small>/ 700</small></div>'
   +'<div class="kgrid">'+g.map((x,k)=>'<span class="ktile'+(x>=85?" rare":x>=30?" mid":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join("")+'</div>'
@@ -811,7 +822,7 @@ function krFull(K){
   +'<h4>THE VERDICT</h4><p class="who"><b>'+verdict+'</b></p>'
    +'<h4>YOUR BALL KNOWLEDGE</h4><div class="kknowbar" role="img" aria-label="'+(Math.round(total/700*100))+' percent of 700 points"><i style="width:'+Math.round(total/700*100)+'%"></i><b>'+Math.round(total/700*100)+'%</b></div><p class="who">Your score as a share of the 700 points available — not a comparison with other players.</p>'
    +'<h4>YOUR SEVEN SHOTS</h4><div class="kspread">'+g.map((x,k)=>'<i style="height:'+Math.max(5,Math.round(x/100*44))+'px" title="prompt '+(k+1)+': '+x+'"></i>').join("")+'</div><p class="who">Your seven tier scores — fixed editorial tiers, not player percentages.</p>'
-  +'<h4>THE ODA SCORE · WHAT OTHERS PICKED</h4><div class="klog">'+others+'</div></div>';
+  +'<h4>ANSWER MIX · MODELLED ESTIMATE</h4><p class="who">Simulated from the tier table — not a player survey.</p><div class="klog">'+others+'</div></div>';
 }
 function krRender(){
  const K=S&&S.kr;if(!K)return;
@@ -868,12 +879,12 @@ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%">
  $("knx").onclick=krNext;
    if($("kmini"))$("kmini").onclick=()=>addShot(krStoryImg(K.total,K.ans.map(a=>a.pts)));
   }
-  $("kstats").onclick=()=>{krStop();clearInterval(kcdIv);S={ph:"st"};enter=true;draw()};
-  $("ktheme").onclick=()=>{const r=document.documentElement,d=r.dataset.theme!=="light";r.dataset.theme=d?"light":"dark";cfg.light=d;save()};
+  $("kstats").onclick=()=>{krStop();clearInterval(kcdIv);BACK=S;S={ph:"st"};enter=true;draw()};
+  $("ktheme").onclick=()=>setTheme(document.documentElement.dataset.theme!=="light");
   $("ksnd").onclick=()=>{cfg.snd=!cfg.snd;save();$("ksnd").textContent="Sound "+(cfg.snd?"on":"off")};
-   $("kcb").onclick=()=>{cfg.cb=!cfg.cb;save();const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;$("kcb").textContent="CB "+(cfg.cb?"on":"off")};
-   $("klow").onclick=()=>{cfg.low=!cfg.low;save();if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low;$("klow").textContent="FX "+(cfg.low?"low":"full")};
- if(K.phase==="preview")$("kstart").onclick=()=>{krStop();K.phase="answer";K.tl=KANSWER;K.tries=0;K.typed="";krRender();krTimer()};
+   $("kcb").onclick=()=>{cfg.cb=!cfg.cb;save();applyOpts();$("kcb").textContent="CB "+(cfg.cb?"on":"off")};
+   $("klow").onclick=()=>{cfg.low=!cfg.low;save();applyOpts();$("klow").textContent="FX "+(cfg.low?"low":"full")};
+ if(K.phase==="preview")$("kstart").onclick=()=>{krStop();K.phase="answer";K.tl=KANSWER;K.tries=0;K.typed="";krSave();krRender();krTimer()};
  if(K.phase==="answer"){
    wirePicks(i=>{const pick=K.picks?K.picks[i]:-1,typed=K.typed;K.picks=[];if(pick>=0)krResolve(pick,typed)});
    if($("ky"))$("ky").onclick=()=>{const c=K.confirm;K.confirm=null;krResolve(c.i,c.typed)};
@@ -890,7 +901,8 @@ let cells="";for(let i=0;i<first;i++)cells+='<span class="cd"></span>';
 for(let d=1;d<=days;d++){const k=dkey(new Date(y,m,d)),pl=ST.daily[k],cls=d===today?" today":"";
   if(pl)cells+='<span class="cd ok'+cls+'" title="Played, '+pl.s+' pts">'+d+'</span>';else if(d<today)cells+='<span class="cd no'+cls+'">'+d+'</span>';else cells+='<span class="cd'+cls+'">'+d+'</span>'}
 const box=document.createElement("div");box.className="dcal";box.innerHTML='<h3 style="margin:26px 0 12px">'+now.toLocaleDateString(undefined,{month:"long",year:"numeric"})+'</h3><div class="cdh"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cgrid">'+cells+'</div><p class="who">Daily streak: <b>'+streak()+'</b>. Green days are played.</p>';card.appendChild(box)}
-function streak(){const has=k=>!!(ST.daily[k]||(ST.wd&&ST.wd[k]));let d=new Date();if(!has(dkey(d)))d=new Date(Date.now()-864e5);let n=0;while(has(dkey(d))){n++;d=new Date(d-864e5)}return n}
+const dailyCount=()=>{const s=new Set();[ST.daily,ST.wd,ST.kdaily].forEach(o=>Object.keys(o||{}).forEach(k=>s.add(k)));return s.size};
+function streak(){const has=k=>!!((ST.daily&&ST.daily[k])||(ST.wd&&ST.wd[k])||(ST.kdaily&&ST.kdaily[k]));let d=new Date();if(!has(dkey(d)))d=new Date(Date.now()-864e5);let n=0;while(has(dkey(d))){n++;d=new Date(d-864e5)}return n}
 /* guess distribution: rounds solved at clue 1..5, per clue-based mode. One increment per solved
    round (called once on the correct-guess path); a replay of a played Daily never reaches play,
    so it cannot double count. Online counts your own correct round only. */
@@ -940,7 +952,7 @@ function wrapTxt(x,txt,maxw){const out=[];let cur="";txt.split(" ").forEach(w=>{
 const profileText=()=>"YouKnowBall ⚽ my profile\nPlayers solved "+(ST.solved||0)+" · Games played "+(ST.g||0)+" · Best streak "+(ST.best||0)+"\nBadges "+achEarnedCount()+"/"+ACH.length+": "+(ACH.filter(a=>achOn(a[0])).map(a=>a[1]).join(", ")||"none yet")+"\n"+location.origin+location.pathname;
 function profileImg(){const earned=ACH.filter(a=>achOn(a[0]));
  return cardImg("Player profile",(ST.solved||0)+" players solved · "+(ST.g||0)+" games played",x=>{
-  const rows=[["Games played",ST.g||0],["Players solved",ST.solved||0],["Best streak in a game",ST.best||0],["Fastest solve",ST.fast?(ST.fast/1000).toFixed(1)+"s":"—"],["Daily streak",streak()],["Dailies played",Object.keys(ST.daily||{}).length]];
+  const rows=[["Games played",ST.g||0],["Players solved",ST.solved||0],["Best streak in a game",ST.best||0],["Fastest solve",ST.fast?(ST.fast/1000).toFixed(1)+"s":"—"],["Daily streak",streak()],["Dailies played",dailyCount()]];
   x.font="600 38px "+CFONT;
   rows.forEach((r,i)=>{const y=432+i*84;x.fillStyle=CPAL.mut;x.fillText(r[0],70,y);x.fillStyle=CPAL.ink;x.textAlign="right";x.fillText(String(r[1]),1010,y);x.textAlign="left"});
   x.fillStyle=CPAL.accent;x.font="800 48px "+CFONT;x.fillText("BADGES "+earned.length+"/"+ACH.length,70,1046);
@@ -964,19 +976,20 @@ function aboutData(){if(!DATA_DATE)return"";
    without a crash. Online is deliberately not resumable: the host owns the room's state. */
 function rgSave(){try{
  if(!S||S.ph!=="play"||S.sim||RGM.indexOf(S.mode)<0||!S.deck||!S.deck.length||!S.pl||!S.pl.length)return;
- ST.rg={v:RGV,m:S.mode,dk:S.dk||null,deck:S.deck.map(p=>p.n),i:S.i,sh:S.sh,t:S.t,
+ ST.rg={v:RGV,m:S.mode,dk:S.dk||null,deck:S.deck.map(p=>p.n),i:S.i,sh:S.sh,t:S.t,done:!!S.done,msg:S.msg||"",
   names:S.pl.map(x=>x.n),pl:S.pl.map(x=>x.s),cs:S.cs||null,res:S.res.slice(),run:S.run,last:S.last,hl:!!S.hl,
   pen:!!S.pen,ac:!!S.ac,teams:!!S.teams,T:S.T||0,solo:S.solo?{miss:S.solo.miss,endless:!!S.solo.endless}:null,
   seed:typeof seed==="number"?seed:null,ch:CH?CH.code:null,el:S.t0?Date.now()-S.t0:0};
  sv()}catch(e){}}
 function rgClear(){try{if(ST.rg){ST.rg=null;sv()}}catch(e){}}
-function rgQuit(){if(S&&RGM.indexOf(S.mode)>=0)rgClear()} /* quitting a resumable game abandons it */
+function rgQuit(){if(S&&RGM.indexOf(S.mode)>=0)rgClear();wsClear();ggClear();if(ST.rgk){ST.rgk=null;sv()}} /* quitting a resumable game abandons it */
 function rgGet(){try{const r=ST.rg;
  if(!r||typeof r!=="object"){rgClear();return null}
  const ok=r.v===RGV&&RGM.indexOf(r.m)>=0&&Array.isArray(r.deck)&&r.deck.length>0&&
   Array.isArray(r.names)&&r.names.length>0&&Array.isArray(r.pl)&&r.pl.length===r.names.length&&
   r.pl.every(n=>typeof n==="number"&&isFinite(n))&&Array.isArray(r.res)&&r.res.every(x=>typeof x==="number")&&
   (r.cs==null||(Array.isArray(r.cs)&&r.cs.length===5&&r.cs.every(x=>typeof x==="string")))&&
+  (r.done===undefined||typeof r.done==="boolean")&&(r.msg===undefined||typeof r.msg==="string")&&
   (r.solo==null||(typeof r.solo==="object"&&Number.isInteger(r.solo.miss)))&&
   Number.isInteger(r.i)&&r.i>=0&&r.i<r.deck.length&&Number.isInteger(r.sh)&&r.sh>=1&&r.sh<=5;
  if(!ok){rgClear();return null}
@@ -984,9 +997,37 @@ function rgGet(){try{const r=ST.rg;
  if(!r.deck.every(n=>by[n])){rgClear();return null}
  return Object.assign({},r,{by:by});
  }catch(e){rgClear();return null}}
-function rgBanner(){const r=rgGet();if(!r)return"";
- const top=Math.max.apply(null,r.pl.concat([0]));
- return '<section class="rgban" aria-label="Saved game"><span class="rg-t">Game in progress</span><b>'+esc(rgLab(r.m))+'</b><span class="rg-s">Round '+(r.i+1)+' of '+r.deck.length+' · '+(r.pl.length>1?"top ":"")+top+' pts</span><button class="btn" id="rgr" type="button">Resume</button><button class="gh" id="rgd" type="button">Discard</button></section>'}
+function wsSave(){try{if(WS&&!WS.done){ST.rgw={v:1,key:WS.key||null,t:WS.t.n,g:WS.g.map(r=>r.p.n),won:!!WS.won};sv()}else if(ST.rgw){ST.rgw=null;sv()}}catch(e){}}
+function wsClear(){if(ST.rgw){ST.rgw=null;sv()}}
+function ggSave(){try{if(GS&&!GS.done){ST.rgg={v:1,rows:GS.rows,cols:GS.cols,f:GS.f.map(x=>x?x.n:null),used:GS.used.slice(),miss:GS.miss,d:GS.d,max:GS.max,hint:!!GS.hint,hl:GS.hl,hm:GS.hm};sv()}else if(ST.rgg){ST.rgg=null;sv()}}catch(e){}}
+function ggClear(){if(ST.rgg){ST.rgg=null;sv()}}
+function wsResume(){const r=ST.rgw,t=r&&r.v===1&&P.find(p=>p.n===r.t);if(!t){wsClear();enter=true;draw();return}
+ WS={key:r.key,t,g:[],pick:null,pickRaw:null,done:false,won:!!r.won,res:null};
+ if(r.g!=null&&!Array.isArray(r.g)){wsClear();enter=true;draw();return}
+ for(const n of r.g||[]){const p=P.find(x=>x.n===n);if(!p||WS.g.length>=6){wsClear();enter=true;draw();return}WS.g.push({p,c:wcmp(p,t)})}
+ S={ph:"wd"};enter=true;draw()}
+function ggResume(){const r=ST.rgg,by={};P.forEach(p=>by[p.n]=p);
+ const isStr=x=>typeof x==="string";
+ if(!r||r.v!==1||!Array.isArray(r.rows)||r.rows.length!==3||!r.rows.every(isStr)||!Array.isArray(r.cols)||r.cols.length!==3||!r.cols.every(isStr)||!Array.isArray(r.f)||r.f.length!==9||!r.f.every(n=>n==null||by[n])||(r.used!=null&&(!Array.isArray(r.used)||!r.used.every(isStr)))){ggClear();enter=true;draw();return}
+ GS={rows:r.rows,cols:r.cols,f:r.f.map(n=>n?by[n]:null),used:Array.isArray(r.used)?r.used:[],pick:null,pickRaw:null,miss:r.miss||0,done:false,msg:"",d:r.d||"m",max:r.max||3,hint:!!r.hint,hl:r.hl||0,hm:r.hm||0};
+ S={ph:"grid"};enter=true;draw()}
+function krResume(){const r=ST.rgk,K=r&&r.kr,ph=["preview","answer","result"];
+ const ok=r&&r.v===1&&K&&typeof K==="object"&&Array.isArray(K.deck)&&K.deck.length===7&&
+  K.deck.every(p=>p&&typeof p.id==="string"&&typeof p.q==="string"&&Array.isArray(p.a)&&p.a.length)&&
+  Number.isInteger(K.i)&&K.i>=0&&K.i<7&&ph.includes(K.phase)&&Array.isArray(K.ans)&&K.ans.length===K.i+(K.phase==="result"?1:0)&&
+  K.ans.every(a=>a&&typeof a==="object"&&typeof a.pts==="number")&&
+  (!K.daily||K.dk===dkey(new Date()));
+ if(!ok){if(ST.rgk){ST.rgk=null;sv()}enter=true;draw();return}
+ if(!Array.isArray(K.picks))K.picks=[];K.tries=K.tries||0;K.typed=K.typed||"";K.total=K.total||0;K.confirm=null;
+ S={ph:"kr",kr:K};enter=true;draw();if(["preview","answer"].includes(K.phase))krTimer()}
+function rgBanner(){const parts=[],r=rgGet();
+ if(r){const top=Math.max.apply(null,r.pl.concat([0]));
+  parts.push('<section class="rgban" aria-label="Saved game"><span class="rg-t">Game in progress</span><b>'+esc(rgLab(r.m))+'</b><span class="rg-s">Round '+(r.i+1)+' of '+r.deck.length+' · '+(r.pl.length>1?"top ":"")+top+' pts</span><button class="btn" id="rgr" type="button">Resume</button><button class="gh" id="rgd" type="button">Discard</button></section>')}
+ if(ST.rgw)parts.push('<section class="rgban" aria-label="Saved Wordle"><span class="rg-t">Game in progress</span><b>Wordle</b><span class="rg-s">'+(ST.rgw.key?"Daily "+esc(ST.rgw.key):"Random puzzle")+' · '+((ST.rgw.g||[]).length)+' guesses</span><button class="btn" id="rgrw" type="button">Resume</button><button class="gh" id="rgdw" type="button">Discard</button></section>');
+ if(ST.rgg)parts.push('<section class="rgban" aria-label="Saved Grid"><span class="rg-t">Game in progress</span><b>Grid</b><span class="rg-s">'+(ST.rgg.f||[]).filter(Boolean).length+'/9 boxes</span><button class="btn" id="rgrg" type="button">Resume</button><button class="gh" id="rgdg" type="button">Discard</button></section>');
+ const K=ST.rgk&&ST.rgk.v===1&&ST.rgk.kr;
+ if(K&&typeof K==="object"&&Array.isArray(K.deck)&&K.deck.length===7&&Number.isInteger(K.i)&&K.i>=0&&K.i<7&&(!K.daily||K.dk===dkey(new Date())))parts.push('<section class="rgban" aria-label="Saved Krillion"><span class="rg-t">Game in progress</span><b>Krillion</b><span class="rg-s">'+(K.daily?"Daily "+esc(K.dk):"Practice")+' · prompt '+(K.i+1)+' of 7</span><button class="btn" id="rgrk" type="button">Resume</button><button class="gh" id="rgdk" type="button">Discard</button></section>');
+ return parts.join("")}
 /* Resume restarts the current round's countdown but keeps the elapsed time, so a paused round
    cannot set a fake "fastest solve". Rounds, scores, turn, clue index and the current round's
    five clues come from the snapshot; a seeded game also continues its own clue order. */
@@ -994,7 +1035,7 @@ function rgResume(){const r=rgGet();if(!r){enter=true;draw();return}
  if(r.ch)CH={code:r.ch};
  seed=typeof r.seed==="number"?r.seed:null;
  S={ph:"play",mode:r.m,dk:r.dk,pl:r.names.map((n,k)=>({n:n,s:r.pl[k]})),deck:r.deck.map(n=>r.by[n]),
-  i:r.i,sh:r.sh,t:r.t,done:false,msg:"",err:"",last:typeof r.last==="number"?r.last:-1,hl:!!r.hl,
+  i:r.i,sh:r.sh,t:r.t,done:!!r.done,msg:r.msg||"",err:"",last:typeof r.last==="number"?r.last:-1,hl:!!r.hl,
   cs:r.cs,res:r.res.slice(),run:r.run||0,t0:Date.now()-(r.el||0),pen:!!r.pen,ac:!!r.ac,teams:!!r.teams,
   T:r.T||0,solo:r.solo||null};
  enter=true;draw()}
@@ -1015,15 +1056,15 @@ function addShot(c){const card=$("app").querySelector(".card");if(!c||!card)retu
   box.innerHTML='<p class="who">Your result card</p><img alt="Result card" src="'+url+'"><div class="r"><button class="gh" id="shr" type="button">Share</button></div>';card.appendChild(box);
   $("shr").onclick=()=>c.toBlob(b=>{const f=new File([b],"youknowball.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"YouKnowBall"}).catch(()=>{});else toast("Long-press the image to save it")})}
 function wcmp(g,t){const sh=g.cl.split(", ").some(c=>t.cl.split(", ").includes(c));const d=(+t.yr)-(+g.yr),a=Math.abs(d);return[{l:LGL[g.lg]||g.lg,k:g.lg,s:g.lg===t.lg?"ok":"no"},{l:g.nat,s:g.nat===t.nat?"ok":"no"},{l:g.pos,s:g.pos===t.pos?"ok":"no"},{l:sh?"Shared club":"No club",s:sh?"ok":"no"},{l:g.yr+(d===0?"":d>0?" ↑":" ↓"),s:a===0?"ok":a<=3?"mid":"no"}]}
-function wordleStart(dk,rand){ST.wd=ST.wd||{};
+function wordleStart(dk,rand){ST.wd=ST.wd||{};wsClear();
  const key=rand?null:(dk||dkey(new Date()));
  /* seeded target: daily/archived = the date (offline-reproducible); a random puzzle while a challenge is armed = the challenge seed; else random */
  const sd=key?hs(String(key)+"w"):CH?hs(chSeedCode()):null;seed=sd;const tgt=shuf(P)[0];seed=null;
- const played=key&&ST.wd[key];WS={key,t:tgt,g:[],pick:null,pickRaw:null,done:!!played,won:!!(played&&played.w>0),res:played||null};S={ph:"wd"};enter=true;draw()}
-function wordlePlay(p){if(WS.g.some(r=>r.p===p)){setErr("er","You already tried them");return}WS.g.push({p,c:wcmp(p,WS.t)});if(p===WS.t){WS.won=true;WS.done=true;buzz(VIB.solve)}else if(WS.g.length>=6){WS.done=true}if(WS.done){wordleEnd()}else{draw()}}
+ const played=key&&ST.wd[key];WS={key,t:tgt,g:[],pick:null,pickRaw:null,done:!!played,won:!!(played&&played.w>0),res:played||null};S={ph:"wd"};if(!WS.done)wsSave();enter=true;draw()}
+function wordlePlay(p){if(WS.g.some(r=>r.p===p)){setErr("er","You already tried them");return}WS.g.push({p,c:wcmp(p,WS.t)});if(p===WS.t){WS.won=true;WS.done=true;buzz(VIB.solve)}else if(WS.g.length>=6){WS.done=true}if(WS.done){wordleEnd()}else{wsSave();draw()}}
 function wordleGuess(){const v=norm($("wg").value);if(!v){setErr("er","Type a player first");return}const ms=matchPlayers(v);if(!ms.length){setErr("er","Not in the player list");return}if(ms.length>1){WS.pickRaw=ms;WS.pick=ms.map(asPick);draw();return}wordlePlay(ms[0])}
 
-function wordleRender(){if(WS.done){wordleEnd();return}const rows=WS.g.map((r,i)=>'<div class="wr'+(i===WS.g.length-1?" nw":"")+'"><span class="wn">'+esc(r.p.n)+'</span>'+r.c.map(x=>'<span class="wc '+x.s+'">'+(x.h||esc(String(x.l)))+'</span>').join("")+'</div>').join("")+Array(6-WS.g.length).fill('<div class="wr empty"><span class="wn"></span>'+'<span class="wc"></span>'.repeat(5)+'</div>').join("");const left=6-WS.g.length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>'+(WS.key?"Daily "+WS.key:"Random puzzle")+'</span><span>'+left+' tries left</span></div><div class="wh"><span></span><span>League</span><span>Nation</span><span>Position</span><span>Club</span><span>Born</span></div>'+rows+'<input id="wg" spellcheck="false" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" style="margin-top:12px"><div class="err" aria-live="polite" id="er"></div>'+(WS.pick?pickHtml(WS.pick):"")+'<div class="r"><button class="btn" id="wgb" type="button">Guess</button><button class="gh" id="wgq" type="button">Give up</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("wgb").onclick=wordleGuess;$("wgq").onclick=()=>{WS.done=true;wordleEnd()};$("wg").onkeydown=e=>{if(e.key==="Enter")wordleGuess()};$("wg").focus({preventScroll:true});wirePicks(i=>{const p=WS.pickRaw[i];WS.pick=null;WS.pickRaw=null;wordlePlay(p)});}
+function wordleRender(){if(WS.done){wordleEnd();return}const rows=WS.g.map((r,i)=>'<div class="wr'+(i===WS.g.length-1?" nw":"")+'"><span class="wn">'+esc(r.p.n)+'</span>'+r.c.map(x=>'<span class="wc '+x.s+'">'+(x.h||esc(String(x.l)))+'</span>').join("")+'</div>').join("")+Array(6-WS.g.length).fill('<div class="wr empty"><span class="wn"></span>'+'<span class="wc"></span>'.repeat(5)+'</div>').join("");const left=6-WS.g.length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>'+(WS.key?"Daily "+WS.key:"Random puzzle")+'</span><span>'+left+' tries left</span></div><div class="wh"><span></span><span>League</span><span>Nation</span><span>Position</span><span>Club</span><span>Born</span></div>'+rows+'<input id="wg" spellcheck="false" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" style="margin-top:12px"><div class="err" aria-live="polite" id="er"></div>'+(WS.pick?pickHtml(WS.pick):"")+'<div class="r" style="margin-top:12px"><button class="btn" id="wgb" type="button">Guess</button><button class="gh" id="wgq" type="button">Give up</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("wgb").onclick=wordleGuess;$("wgq").onclick=()=>{WS.done=true;wordleEnd()};$("wg").onkeydown=e=>{if(e.key==="Enter")wordleGuess()};$("wg").focus({preventScroll:true});wirePicks(i=>{const p=WS.pickRaw[i];WS.pick=null;WS.pickRaw=null;wordlePlay(p)});}
 function wordleImg(){const cols={ok:CPAL.ok,mid:CPAL.mid,no:CPAL.soft},lab=["League","Nation","Position","Club","Born"];
   return cardImg(WS.key?"Daily "+WS.key:"Random puzzle",WS.won?"Got it in "+WS.g.length+(WS.g.length===1?" try":" tries"):"Out of tries",x=>{
     const top=400,cw=180,gap=12,left=70;lab.forEach((l,i)=>{x.fillStyle=CPAL.mut;x.font="700 26px "+CFONT;x.fillText(l.toUpperCase(),left+i*(cw+gap)+8,top)});
@@ -1031,8 +1072,8 @@ function wordleImg(){const cols={ok:CPAL.ok,mid:CPAL.mid,no:CPAL.soft},lab=["Lea
       if(g){x.fillStyle=CPAL.ink;x.font="700 34px "+CFONT;x.fillText(g.p.n.toUpperCase().slice(0,30),left,y)}
       for(let c=0;c<5;c++){const st=g?g.c[c].s:"",xx=left+c*(cw+gap),yy=y+20;x.fillStyle=g?cols[st]:CPAL.soft;x.fillRect(xx,yy,cw,76);
         if(g){x.fillStyle=st==="mid"?CPAL.midInk:st==="ok"?CPAL.okInk:CPAL.ink;x.font="700 26px "+CFONT;x.textAlign="center";x.fillText(String(g.c[c].k||g.c[c].l).slice(0,12),xx+cw/2,yy+48);x.textAlign="left"}}}})}
-function wordleEnd(){const t=WS.t,n=WS.res?WS.res.w:WS.g.length,won=WS.res?WS.res.w>0:WS.won;const grid=WS.res?WS.res.g:WS.g.map(r=>r.c.map(x=>x.s==="ok"?"🟩":x.s==="mid"?"🟨":"⬛").join("")).join("\n");if(won&&n===1)ST.w1=1;if(WS.key&&!WS.res){ST.wd=ST.wd||{};ST.wd[WS.key]={w:won?n:0,g:grid};ST.ls=Math.max(ST.ls||0,streak());sv()}achCheck()
-$("app").innerHTML='<div class="card narrow"><div class="rev"><div class="rv-main"><small>'+(won?"Got it in "+n+(n===1?" try":" tries"):"Out of tries")+'</small><h2 data-fit>'+spl(t.n)+'</h2><p>'+esc(t.nat)+', '+esc(t.pos)+', '+esc(t.cl)+'</p></div></div>'+pcard(t)+'<pre class="gridp">'+esc(grid)+'</pre>'+reportBtn("Wordle","Who is this player?",WS.g.length?WS.g[WS.g.length-1].p.n:"")+'<div class="r"><button class="btn" id="cpw" type="button">Share result</button><button class="gh" id="bkw" type="button">Back</button></div></div>';addShot(wordleImg());post();$("cpw").onclick=()=>share("YouKnowBall ⚽ Wordle — "+(won?n:"X")+"/6 "+(WS.key?"daily "+WS.key:"random puzzle")+"\n"+grid+"\n"+(WS.key?location.origin+location.pathname+"?d="+WS.key:rematchLink("w")),$("cpw"));$("bkw").onclick=()=>{S={ph:"setup"};enter=true;draw()}}
+function wordleEnd(){wsClear();if(!WS.res&&!WS.counted){WS.counted=1;ST.g=(ST.g||0)+1}const t=WS.t,n=WS.res?WS.res.w:WS.g.length,won=WS.res?WS.res.w>0:WS.won;const grid=WS.res?WS.res.g:WS.g.map(r=>r.c.map(x=>x.s==="ok"?"🟩":x.s==="mid"?"🟨":"⬛").join("")).join("\n");if(won&&n===1)ST.w1=1;if(WS.key&&!WS.res){ST.wd=ST.wd||{};ST.wd[WS.key]={w:won?n:0,g:grid};ST.ls=Math.max(ST.ls||0,streak());sv()}achCheck()
+$("app").innerHTML='<div class="card narrow"><div class="rev"><div class="rv-main"><small>'+(won?"Got it in "+n+(n===1?" try":" tries"):"Out of tries")+'</small><h2 data-fit>'+spl(t.n)+'</h2><p>'+esc(t.nat)+', '+esc(t.pos)+', '+esc(t.cl)+'</p></div></div>'+pcard(t)+'<pre class="gridp">'+esc(grid)+'</pre>'+reportBtn("Wordle","Who is this player?",WS.g.length?WS.g[WS.g.length-1].p.n:"")+'<div class="r"><button class="btn" id="cpw" type="button">Share result</button><button class="gh" id="bkw" type="button">Back</button></div></div>';addShot(wordleImg());post();$("cpw").onclick=()=>share("YouKnowBall ⚽ Wordle — "+(won?n:"X")+"/6 "+(WS.key?"daily "+WS.key:"random puzzle")+"\n"+grid+"\n"+(WS.key?location.origin+location.pathname+"?m=w&d="+WS.key:rematchLink("w")),$("cpw"));$("bkw").onclick=()=>{hubOpen=true;S={ph:"setup"};enter=true;draw()}}
 const GDIFF={e:{minClub:15,min:3,one:0},m:{minClub:8,min:2,one:0},h:{minClub:4,min:1,one:3}},LOOSE={minClub:4,min:1,one:0};
 function gridGen(d,pool){
   const lv=GDIFF[d]||GDIFF.m,cnt={},cc={},gc={};
@@ -1048,7 +1089,7 @@ function gridGen(d,pool){
   let g=tryLv(lv);if(g)return g;
   for(const l of d==="e"?[GDIFF.m,LOOSE]:[LOOSE]){g=tryLv(l);if(g){g.relaxed=true;return g}}
   return null}
-function gridStart(){seed=CH?hs(chSeedCode()):null;const g=gridGen(cfg.gd,cfg.pool);seed=null;if(!g){S={ph:"setup"};draw();setErr("er","No grid fits this difficulty and pool. Try Medium or Everyone.");return}GS={rows:g.rows,cols:g.cols,f:Array(9).fill(null),used:[],pick:null,pickRaw:null,miss:0,done:false,msg:g.relaxed?"Not enough players for that difficulty and pool, so this grid is a little easier.":"",d:cfg.gd||"m",max:cfg.gs||3,hint:!!cfg.gh,hl:({e:5,m:3,h:2})[cfg.gd||"m"],hm:0};S={ph:"grid"};enter=true;draw()}
+function gridStart(){ggClear();seed=CH?hs(chSeedCode()):null;const g=gridGen(cfg.gd,cfg.pool);seed=null;if(!g){S={ph:"setup"};draw();setErr("er","No grid fits this difficulty and pool. Try Medium or Everyone.");return}GS={rows:g.rows,cols:g.cols,f:Array(9).fill(null),used:[],pick:null,pickRaw:null,miss:0,done:false,msg:g.relaxed?"Not enough players for that difficulty and pool, so this grid is a little easier.":"",d:cfg.gd||"m",max:cfg.gs||3,hint:!!cfg.gh,hl:({e:5,m:3,h:2})[cfg.gd||"m"],hm:0};S={ph:"grid"};enter=true;draw()}
 function gridSetup(h){const d=cfg.gd||"m";
 h+='<div class="r">'+opt("gd","Difficulty",[["e","Easy"],["m","Medium"],["h","Hard"]],d)+opt("gs","Strikes",[[3,"3 strikes"],[5,"5 strikes"],[99,"No strikes (practice)"]],cfg.gs||3)+opt("gp","Players",[["x","Everyone"],["0","Current stars"],["1","Legends"]],["x","0","1"].includes(cfg.pool)?cfg.pool:"x")+'</div><p class="who" id="gdesc">'+GDD[d]+'</p><div class="opts"><label><input type="checkbox" id="o_gh"'+(cfg.gh?" checked":"")+'>Show how many players fit each box</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div><div class="step"><i>03</i>Kick off</div><div class="r"><button class="btn" id="go" type="button">Start grid</button><button class="gh" id="gbst" type="button" style="flex:0 0 auto">Best: '+gbest(d)+'/9</button></div><div class="err" aria-live="polite" id="er"></div></div>';
 $("app").innerHTML=h;
@@ -1057,7 +1098,7 @@ document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.da
 $("gd").onchange=()=>{const v=$("gd").value;$("gdesc").textContent=GDD[v];$("gbst").textContent="Best: "+gbest(v)+"/9"};
 $("go").onclick=()=>{cfg.gd=$("gd").value;cfg.gs=+$("gs").value;cfg.pool=$("gp").value;cfg.gh=$("o_gh").checked;if($("o_hap"))cfg.hap=$("o_hap").checked;save();start("g")}}
 
-function gridRender(){if(GS.done){gridEnd();return}const fit=i=>P.filter(p=>p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]).length;const cell=i=>GS.f[i]?'<div class="gc on">'+esc(GS.f[i].n.split(" ").pop())+'</div>':'<div class="gc">'+(GS.hint?'<span>?</span><small>'+fit(i)+' fit</small>':'?')+'</div>';let rows='<div class="gh3"><span></span>'+GS.cols.map(c=>'<span class="gl" data-fit>'+esc(c)+'</span>').join("")+'</div>';for(let r=0;r<3;r++)rows+='<div class="gh3"><span class="gl" data-fit>'+esc(GS.rows[r])+'</span>'+[0,1,2].map(c=>cell(r*3+c)).join("")+'</div>';const n=GS.f.filter(Boolean).length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>Boxes <b>'+n+'</b>/9 <span class="badge'+(GS.d==="h"?" h":"")+'">'+GDN[GS.d||"m"]+'</span></span><span class="stk">'+(GS.max>=99?"Practice, no strikes":'<b>'+(GS.max-GS.miss)+'</b> strikes left')+'</span></div>'+rows+'<p class="who" style="font-size:13px">Name a player who fits a box. They fill the first open box they match.</p><input id="gq" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="err'+(GS.hm?" okm":"")+'" aria-live="polite" id="er">'+esc(GS.msg||"")+'</div>'+(GS.pick?pickHtml(GS.pick):"")+'<div class="r"><button class="btn" id="gqb" type="button">Place</button><button class="gh" id="ghint" type="button"'+(GS.max<99&&GS.hl<=0?" disabled":"")+'>Hint ('+(GS.max>=99?"&infin;":GS.hl)+')</button><button class="gh" id="gnew" type="button">New grid</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("gqb").onclick=gridGuess;$("gq").onkeydown=e=>{if(e.key==="Enter")gridGuess()};$("gnew").onclick=()=>gridStart();$("ghint").onclick=gridHint;$("gq").focus({preventScroll:true});wirePicks(i=>{const p=GS.pickRaw[i];GS.pick=null;GS.pickRaw=null;gridPlay(p)});}
+function gridRender(){if(GS.done){gridEnd();return}ggSave();const fit=i=>P.filter(p=>p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]).length;const cell=i=>GS.f[i]?'<div class="gc on">'+esc(GS.f[i].n.split(" ").pop())+'</div>':'<div class="gc">'+(GS.hint?'<span>?</span><small>'+fit(i)+' fit</small>':'?')+'</div>';let rows='<div class="gh3"><span></span>'+GS.cols.map(c=>'<span class="gl" data-fit>'+esc(c)+'</span>').join("")+'</div>';for(let r=0;r<3;r++)rows+='<div class="gh3"><span class="gl" data-fit>'+esc(GS.rows[r])+'</span>'+[0,1,2].map(c=>cell(r*3+c)).join("")+'</div>';const n=GS.f.filter(Boolean).length;$("app").innerHTML='<div class="card mid">'+chBanner()+'<div class="hd"><span>Boxes <b>'+n+'</b>/9 <span class="badge'+(GS.d==="h"?" h":"")+'">'+GDN[GS.d||"m"]+'</span></span><span class="stk">'+(GS.max>=99?"Practice, no strikes":'<b>'+(GS.max-GS.miss)+'</b> strikes left')+'</span></div>'+rows+'<p class="who" style="font-size:13px">Name a player who fits a box. They fill the first open box they match.</p><input id="gq" placeholder="Type a player" aria-label="Your guess" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:12px"><div class="err'+(GS.hm?" okm":"")+'" aria-live="polite" id="er">'+esc(GS.msg||"")+'</div>'+(GS.pick?pickHtml(GS.pick):"")+'<div class="r" style="margin-top:12px"><button class="btn" id="gqb" type="button">Place</button><button class="gh" id="ghint" type="button"'+(GS.max<99&&GS.hl<=0?" disabled":"")+'>Hint ('+(GS.max>=99?"&infin;":GS.hl)+')</button><button class="gh" id="gnew" type="button">New grid</button><button class="gh qt" type="button">Quit</button></div></div>';post();$("gqb").onclick=gridGuess;$("gq").onkeydown=e=>{if(e.key==="Enter")gridGuess()};$("gnew").onclick=()=>gridStart();$("ghint").onclick=gridHint;$("gq").focus({preventScroll:true});wirePicks(i=>{const p=GS.pickRaw[i];GS.pick=null;GS.pickRaw=null;gridPlay(p)});}
 function gridHint(){if(GS.max<99&&GS.hl<=0)return;
   const opts=[];for(let i=0;i<9;i++){if(GS.f[i])continue;const ps=P.filter(p=>!GS.used.includes(p.n)&&p.cl.split(", ").includes(GS.rows[Math.floor(i/3)])&&p.nat===GS.cols[i%3]);if(ps.length)opts.push([i,ps])}
   GS.hm=1;
@@ -1073,16 +1114,22 @@ function gridImg(){return cardImg("Grid","Boxes "+GS.f.filter(Boolean).length+"/
   for(let r=0;r<3;r++){const y=top+60+r*(cs+gap);x.fillStyle=CPAL.mut;x.font="700 32px "+CFONT;x.textAlign="right";x.fillText(GS.rows[r].replace(/^Borussia /,"").toUpperCase().slice(0,14),left-24,y+cs/2+14);x.textAlign="left";
     for(let c=0;c<3;c++){const i=r*3+c,p=GS.f[i];x.fillStyle=p?CPAL.ok:CPAL.soft;x.fillRect(left+c*(cs+gap),y,cs,cs);
       if(p){x.fillStyle=CPAL.okInk;x.font="700 30px "+CFONT;x.textAlign="center";x.fillText(p.n.split(" ").pop().toUpperCase().slice(0,12),left+c*(cs+gap)+cs/2,y+cs/2+16);x.textAlign="left"}}}})}
-function gridEnd(){const n=GS.f.filter(Boolean).length,d=GS.d||"m";
-if(!GS.rec){GS.rec=1;ST.gg=(ST.gg||0)+1;if(GS.max<99){ST.gb=Math.max(ST.gb||0,n);ST.gbd=ST.gbd||{};ST.gbd[d]=Math.max(ST.gbd[d]||0,n)}sv()}
+function gridEnd(){ggClear();const n=GS.f.filter(Boolean).length,d=GS.d||"m";
+if(!GS.rec){GS.rec=1;ST.gg=(ST.gg||0)+1;ST.g=(ST.g||0)+1;if(GS.max<99){ST.gb=Math.max(ST.gb||0,n);ST.gbd=ST.gbd||{};ST.gbd[d]=Math.max(ST.gbd[d]||0,n)}sv()}
 let ms="";GS.f.forEach((x,i)=>{if(x)return;const r=GS.rows[Math.floor(i/3)],c=GS.cols[i%3],a=P.filter(p=>p.cl.split(", ").includes(r)&&p.nat===c).slice(0,3).map(p=>p.n);ms+='<div class="row"><span>'+esc(r)+' + '+esc(c)+'</span><b class="ans">'+esc(a.join(", "))+'</b></div>'});
-$("app").innerHTML='<div class="card narrow"><h3>Grid finished</h3><div class="stat"><div><b>'+n+'/9</b><span>Boxes filled</span></div><div><b>'+(GS.max<99?gbest(d)+"/9":"-")+'</b><span>'+(GS.max<99?"Best on "+GDN[d]:"Practice run")+'</span></div></div>'+(ms?'<p class="who">Boxes you missed, and who fits</p>'+ms:"")+reportBtn("Grid",GS.rows.join(" / ")+" x "+GS.cols.join(" / "),GS.used[GS.used.length-1]||"")+'<div class="r"><button class="btn" id="gan" type="button">New grid</button><button class="gh" id="gsh" type="button">Share result</button><button class="gh" id="gbk" type="button">Back</button></div></div>';addShot(gridImg());post();$("gan").onclick=()=>gridStart();$("gsh").onclick=()=>share("YouKnowBall ⚽ Grid — "+n+"/9 boxes on "+GDN[d]+"\n"+rematchLink("g"),$("gsh"));$("gbk").onclick=()=>{S={ph:"setup"};enter=true;draw()}}
+$("app").innerHTML='<div class="card narrow"><h3>Grid finished</h3><div class="stat"><div><b>'+n+'/9</b><span>Boxes filled</span></div><div><b>'+(GS.max<99?gbest(d)+"/9":"-")+'</b><span>'+(GS.max<99?"Best on "+GDN[d]:"Practice run")+'</span></div></div>'+(ms?'<p class="who">Boxes you missed, and who fits</p>'+ms:"")+reportBtn("Grid",GS.rows.join(" / ")+" x "+GS.cols.join(" / "),GS.used[GS.used.length-1]||"")+'<div class="r"><button class="btn" id="gan" type="button">New grid</button><button class="gh" id="gsh" type="button">Share result</button><button class="gh" id="gbk" type="button">Back</button></div></div>';addShot(gridImg());post();$("gan").onclick=()=>gridStart();$("gsh").onclick=()=>share("YouKnowBall ⚽ Grid — "+n+"/9 boxes on "+GDN[d]+"\n"+rematchLink("g"),$("gsh"));$("gbk").onclick=()=>{hubOpen=true;S={ph:"setup"};enter=true;draw()}}
 
-document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>{
- if(b.dataset.t==="stats"){clearInterval(homeIv);S={ph:"st"};enter=true;draw();return}
- if(b.dataset.t==="how"){let d=$("howbox");if(!document.querySelector("#app .hub")){clearInterval(homeIv);hubOpen=true;S={ph:"setup"};enter=false;draw();d=$("howbox")}if(d){d.open=true;d.scrollIntoView({block:"center",behavior:"smooth"})}return}
- clearInterval(homeIv);CH=null;hubOpen=true;cfg.mode="k";save();S={ph:"setup"};enter=true;draw();
-});
+let BACK=null;
+function stopAll(){clearInterval(homeIv);stopT();krStop();clearInterval(kcdIv)}
+function restoreBack(){if(BACK){S=BACK;BACK=null;enter=true;draw();if(S.ph==="kr"&&S.kr&&["preview","answer"].includes(S.kr.phase))krTimer()}else{S={ph:"setup"};enter=true;draw()}}
+function openTab(t){
+ clearInterval(homeIv);
+ if(OL||R){olLeave();return}
+ stopT();krStop();clearInterval(kcdIv);
+ if(t==="stats"||t==="how"){if(S.ph!=="st"&&S.ph!=="how"&&S.ph!=="setup")BACK=S;S={ph:t==="stats"?"st":"how"};enter=true;draw();return}
+ CH=null;BACK=null;hubOpen=true;enter=true;S={ph:"setup"};draw();
+}
+document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>openTab(b.dataset.t));
 
 /* Build badge: read ?v= from app.js itself so the number always matches the served build. */
 (function(){const e=$("ver");if(!e)return;const s=Array.from(document.querySelectorAll("script[src]")).find(x=>/app\.js/.test(x.src));const vm=s&&/(?:^|[?&])v=(\d+)/.exec(s.src);if(vm)e.textContent="v"+vm[1]})();
@@ -1091,19 +1138,26 @@ setup();post();
    A challenge that is already in progress is NOT restarted: Home shows the Resume banner instead. */
 const rgs=rgGet();
 if(CH){if(!rgs||rgs.ch!==SEEDQ){if(cfg.mode==="w")start("w",null,true);else start(cfg.mode)}}
-else if(DAILYOK){if(cfg.mode==="k")krStart(true,DAILYQ);else start("d",DAILYQ)}
+else if(DAILYOK){if(MODEQ==="w")start("w",DAILYQ);else if(MODEQ==="k")krStart(true,DAILYQ);else start("d",DAILYQ)}
 /* clear the challenge from anywhere without touching the params in history */
 document.addEventListener("click",e=>{
  if(!e.target.closest)return;
  if(e.target.closest("#rgr")){rgResume();return}
  if(e.target.closest("#rgd")){rgDiscard();return}
+ if(e.target.closest("#rgrw")){wsResume();return}
+ if(e.target.closest("#rgdw")){wsClear();enter=true;draw();return}
+ if(e.target.closest("#rgrg")){ggResume();return}
+ if(e.target.closest("#rgdg")){ggClear();enter=true;draw();return}
+ if(e.target.closest("#rgrk")){krResume();return}
+ if(e.target.closest("#rgdk")){if(ST.rgk){ST.rgk=null;sv()}enter=true;draw();return}
  if(e.target.closest("#pclr")){cfg.pool="x";save();enter=true;S={ph:"setup"};draw();return}
- if(e.target.closest("#hmback")){hubOpen=true;cfg.mode="k";save();enter=true;S={ph:"setup"};draw();return}
+ if(e.target.closest("#hmback")){CH=null;hubOpen=true;enter=true;S={ph:"setup"};draw();return}
  if(!e.target.closest("#cown"))return;
  CH=null;enter=true;S={ph:"setup"};draw();
 });
 (function(){const el=$("intro");if(!el)return;
-if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.remove();return}
+if(matchMedia("(prefers-reduced-motion: reduce)").matches||CH||DAILYOK||MODEOPEN||invOk||rgs||(function(){try{return sessionStorage.getItem("ykbintro")}catch(e){return 1}})()){el.remove();return}
+try{sessionStorage.setItem("ykbintro","1")}catch(e){}
 $("it").innerHTML=spl("YouKnowBall",650);$("ik").textContent=P.length+" players on the team sheet";
 let gone=false;const go=()=>{if(gone)return;gone=true;el.classList.add("out");setTimeout(()=>el.remove(),340)};
 el.addEventListener("click",go);addEventListener("keydown",go,{once:true});setTimeout(go,2100)})();
