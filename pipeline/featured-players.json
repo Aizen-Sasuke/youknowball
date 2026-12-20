@@ -1,0 +1,2237 @@
+{
+ "Q100144350": {
+  "data": "Nicolas Jackson",
+  "n": "Nicolas Jackson",
+  "nat": "Senegal",
+  "pos": "striker",
+  "sl": 45,
+  "stints": [
+   [
+    "Casa Sports",
+    2018,
+    2019
+   ],
+   [
+    "Villarreal CF B",
+    2019,
+    2022
+   ],
+   [
+    "CD Mirandés",
+    2020,
+    2021
+   ],
+   [
+    "Villarreal CF",
+    2021,
+    2023
+   ],
+   [
+    "Chelsea F.C.",
+    2023,
+    2026
+   ],
+   [
+    "FC Bayern Munich",
+    2025,
+    2026
+   ],
+   [
+    "Aston Villa F.C.",
+    2026,
+    null
+   ]
+  ],
+  "yr": 2001
+ },
+ "Q105681392": {
+  "data": "Alejandro Balde",
+  "n": "Alejandro Balde",
+  "nat": "Spain",
+  "pos": "defender",
+  "sl": 48,
+  "stints": [
+   [
+    "FC Barcelona",
+    2011,
+    2021
+   ],
+   [
+    "RCD Espanyol de Barcelona",
+    2010,
+    2011
+   ],
+   [
+    "CE Sant Gabriel",
+    2009,
+    2010
+   ],
+   [
+    "FC Barcelona",
+    2021,
+    null
+   ],
+   [
+    "FC Barcelona Atlètic",
+    2020,
+    2022
+   ]
+  ],
+  "yr": 2003
+ },
+ "Q111280241": {
+  "data": "Warren Zaire-Emery",
+  "n": "Warren Zaïre-Emery",
+  "nat": "France",
+  "pos": "midfielder",
+  "sl": 46,
+  "stints": [
+   [
+    "Paris Saint-Germain FC",
+    2022,
+    null
+   ]
+  ],
+  "yr": 2006
+ },
+ "Q111336539": {
+  "data": "Nico Paz",
+  "n": "Nico Paz",
+  "nat": "Argentina",
+  "pos": "midfielder",
+  "sl": 49,
+  "stints": [
+   [
+    "Real Madrid Club de Fútbol",
+    2023,
+    2024
+   ],
+   [
+    "Real Madrid Castilla",
+    2022,
+    2024
+   ],
+   [
+    "Como 1907",
+    2024,
+    null
+   ]
+  ],
+  "yr": 2004
+ },
+ "Q111366053": {
+  "data": "Alejandro Garnacho",
+  "n": "Alejandro Garnacho",
+  "nat": "Argentina",
+  "pos": "winger",
+  "sl": 46,
+  "stints": [
+   [
+    "Manchester United F.C.",
+    2022,
+    2025
+   ],
+   [
+    "Chelsea F.C.",
+    2025,
+    2026
+   ],
+   [
+    "Aston Villa F.C.",
+    2026,
+    null
+   ]
+  ],
+  "yr": 2004
+ },
+ "Q113184832": {
+  "data": "Kenan Yildiz",
+  "n": "Kenan Yıldız",
+  "nat": "Turkey",
+  "pos": "winger",
+  "sl": 47,
+  "stints": [
+   [
+    "Juventus F.C. Next Gen",
+    2022,
+    2023
+   ],
+   [
+    "Juventus FC",
+    2023,
+    null
+   ]
+  ],
+  "yr": 2005
+ },
+ "Q113551733": {
+  "data": "Joao Neves",
+  "n": "João Neves",
+  "nat": "Portugal",
+  "pos": "midfielder",
+  "sl": 50,
+  "stints": [
+   [
+    "S.L. Benfica B",
+    2022,
+    2022
+   ],
+   [
+    "S.L. Benfica",
+    2022,
+    2024
+   ],
+   [
+    "Paris Saint-Germain FC",
+    2024,
+    null
+   ]
+  ],
+  "yr": 2004
+ },
+ "Q114703020": {
+  "data": "Kobbie Mainoo",
+  "n": "Kobbie Mainoo",
+  "nat": "England",
+  "pos": "midfielder",
+  "sl": 52,
+  "stints": [
+   [
+    "Manchester United F.C.",
+    2022,
+    null
+   ]
+  ],
+  "yr": 2005
+ },
+ "Q123289726": {
+  "data": "Franco Mastantuono",
+  "n": "Franco Mastantuono",
+  "nat": "Argentina",
+  "pos": "midfielder",
+  "sl": 38,
+  "stints": [
+   [
+    "Club Atlético River Plate",
+    2024,
+    2025
+   ],
+   [
+    "Real Madrid Club de Fútbol",
+    2025,
+    null
+   ],
+   [
+    "ACF Fiorentina",
+    2026,
+    null
+   ]
+  ],
+  "yr": 2007
+ },
+ "Q15963873": {
+  "data": "Thomas Partey",
+  "n": "Thomas Partey",
+  "nat": "Ghana",
+  "pos": "midfielder",
+  "sl": 50,
+  "stints": [
+   [
+    "RCD Mallorca",
+    2013,
+    2014
+   ],
+   [
+    "Atlético Madrid B",
+    2012,
+    2013
+   ],
+   [
+    "Unión Deportiva Almería",
+    2014,
+    2015
+   ],
+   [
+    "Atlético Madrid",
+    2013,
+    2020
+   ],
+   [
+    "Arsenal F.C.",
+    2020,
+    2025
+   ],
+   [
+    "Villarreal CF",
+    2025,
+    2026
+   ],
+   [
+    "Al-Shabab Football Club",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1993
+ },
+ "Q16174734": {
+  "data": "Lee Kang-in",
+  "n": "Lee Kang-in",
+  "nat": "South Korea",
+  "pos": "midfielder",
+  "sl": 42,
+  "stints": [
+   [
+    "Valencia CF",
+    2019,
+    2021
+   ],
+   [
+    "Valencia CF Mestalla",
+    2017,
+    2019
+   ],
+   [
+    "RCD Mallorca",
+    2021,
+    2023
+   ],
+   [
+    "Paris Saint-Germain FC",
+    2023,
+    2026
+   ],
+   [
+    "Valencian Community autonomous football team",
+    2012,
+    2018
+   ],
+   [
+    "Atlético Madrid",
+    2026,
+    null
+   ]
+  ],
+  "yr": 2001
+ },
+ "Q165772": {
+  "data": "Harry Maguire",
+  "n": "Harry Maguire",
+  "nat": "England",
+  "pos": "defender",
+  "sl": 73,
+  "stints": [
+   [
+    "Sheffield United F.C.",
+    2011,
+    2014
+   ],
+   [
+    "Hull City A.F.C.",
+    2014,
+    2017
+   ],
+   [
+    "Wigan Athletic F.C.",
+    2015,
+    2015
+   ],
+   [
+    "Manchester United F.C.",
+    2019,
+    null
+   ],
+   [
+    "Leicester City F.C.",
+    2017,
+    2019
+   ]
+  ],
+  "yr": 1993
+ },
+ "Q16911979": {
+  "data": "Ollie Watkins",
+  "n": "Ollie Watkins",
+  "nat": "England",
+  "pos": "striker",
+  "sl": 51,
+  "stints": [
+   [
+    "Exeter City F.C.",
+    2014,
+    2017
+   ],
+   [
+    "Weston-super-Mare A.F.C.",
+    2014,
+    2015
+   ],
+   [
+    "Brentford F.C.",
+    2017,
+    2020
+   ],
+   [
+    "Aston Villa F.C.",
+    2020,
+    2026
+   ],
+   [
+    "Al Hilal SFC",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1995
+ },
+ "Q17274709": {
+  "data": "Mike Maignan",
+  "n": "Mike Maignan",
+  "nat": "France",
+  "pos": "goalkeeper",
+  "sl": 51,
+  "stints": [
+   [
+    "Paris Saint-Germain FC Youth Academy",
+    2012,
+    2015
+   ],
+   [
+    "Lille OSC",
+    2015,
+    2021
+   ],
+   [
+    "AC Milan",
+    2021,
+    null
+   ]
+  ],
+  "yr": 1995
+ },
+ "Q17486599": {
+  "data": "Ruben Neves",
+  "n": "Rúben Neves",
+  "nat": "Portugal",
+  "pos": "midfielder",
+  "sl": 42,
+  "stints": [
+   [
+    "FC Porto",
+    2014,
+    2017
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q17633812": {
+  "data": "Hirving Lozano",
+  "n": "Hirving Lozano",
+  "nat": "Mexico",
+  "pos": "winger",
+  "sl": 47,
+  "stints": [
+   [
+    "CF Pachuca",
+    2014,
+    2017
+   ],
+   [
+    "PSV Eindhoven",
+    2017,
+    2019
+   ],
+   [
+    "SSC Napoli",
+    2019,
+    2023
+   ],
+   [
+    "PSV Eindhoven",
+    2023,
+    2024
+   ],
+   [
+    "San Diego FC",
+    2025,
+    2025
+   ],
+   [
+    "LA Galaxy",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1995
+ },
+ "Q19509544": {
+  "data": "Federico Valverde",
+  "n": "Federico Valverde",
+  "nat": "Uruguay",
+  "pos": "midfielder",
+  "sl": 67,
+  "stints": [
+   [
+    "Real Madrid Club de Fútbol",
+    2018,
+    null
+   ],
+   [
+    "Real Madrid Castilla",
+    2016,
+    2017
+   ],
+   [
+    "Club Atlético Peñarol",
+    2015,
+    2016
+   ],
+   [
+    "Deportivo de A Coruña",
+    2017,
+    2018
+   ]
+  ],
+  "yr": 1998
+ },
+ "Q19773058": {
+  "data": "Lorenzo Pellegrini",
+  "n": "Lorenzo Pellegrini",
+  "nat": "Italy",
+  "pos": "midfielder",
+  "sl": 43,
+  "stints": [
+   [
+    "US Sassuolo Calcio",
+    2015,
+    2017
+   ],
+   [
+    "AS Roma",
+    2014,
+    2015
+   ],
+   [
+    "AS Roma",
+    2017,
+    null
+   ]
+  ],
+  "yr": 1996
+ },
+ "Q19882816": {
+  "data": "Denzel Dumfries",
+  "n": "Denzel Dumfries",
+  "nat": "Netherlands",
+  "pos": "defender",
+  "sl": 53,
+  "stints": [
+   [
+    "Sparta Rotterdam",
+    2014,
+    2017
+   ],
+   [
+    "SC Heerenveen",
+    2017,
+    2018
+   ],
+   [
+    "PSV Eindhoven",
+    2018,
+    2021
+   ],
+   [
+    "Inter Milan",
+    2021,
+    2026
+   ],
+   [
+    "Real Madrid Club de Fútbol",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1996
+ },
+ "Q19903718": {
+  "data": "Marcus Thuram",
+  "n": "Marcus Thuram",
+  "nat": "France",
+  "pos": "striker",
+  "sl": 51,
+  "stints": [
+   [
+    "FC Sochaux-Montbéliard",
+    2015,
+    2017
+   ],
+   [
+    "En Avant de Guingamp",
+    2017,
+    2019
+   ],
+   [
+    "Borussia Mönchengladbach",
+    2019,
+    2023
+   ],
+   [
+    "Inter Milan",
+    2023,
+    null
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q20090225": {
+  "data": "Nicolo Barella",
+  "n": "Nicolò Barella",
+  "nat": "Italy",
+  "pos": "midfielder",
+  "sl": 53,
+  "stints": [
+   [
+    "Como 1907",
+    2016,
+    2016
+   ],
+   [
+    "Inter Milan",
+    2019,
+    2020
+   ],
+   [
+    "Cagliari Calcio",
+    2014,
+    2020
+   ],
+   [
+    "Inter Milan",
+    2020,
+    null
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q20204829": {
+  "data": "Federico Dimarco",
+  "n": "Federico Dimarco",
+  "nat": "Italy",
+  "pos": "defender",
+  "sl": 43,
+  "stints": [
+   [
+    "Ascoli Calcio 1898 FC",
+    2016,
+    2016
+   ],
+   [
+    "Inter Milan",
+    2014,
+    2017
+   ],
+   [
+    "Empoli FC",
+    2016,
+    2017
+   ],
+   [
+    "FC Sion",
+    2017,
+    2018
+   ],
+   [
+    "Inter Milan",
+    2018,
+    null
+   ],
+   [
+    "Parma Calcio 1913",
+    2018,
+    2019
+   ],
+   [
+    "Hellas Verona FC",
+    2020,
+    2021
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q20723878": {
+  "data": "Dayot Upamecano",
+  "n": "Dayot Upamecano",
+  "nat": "France",
+  "pos": "defender",
+  "sl": 52,
+  "stints": [
+   [
+    "FC Red Bull Salzburg",
+    2015,
+    2017
+   ],
+   [
+    "FC Liefering",
+    2015,
+    2016
+   ],
+   [
+    "RB Leipzig",
+    2017,
+    2021
+   ],
+   [
+    "FC Bayern Munich",
+    2021,
+    null
+   ]
+  ],
+  "yr": 1998
+ },
+ "Q210083": {
+  "data": "Enzo Francescoli",
+  "n": "Enzo Francescoli",
+  "nat": "Uruguay",
+  "pos": "midfielder",
+  "sl": 50,
+  "stints": [
+   [
+    "Cagliari Calcio",
+    1990,
+    1993
+   ],
+   [
+    "Olympique de Marseille",
+    1989,
+    1990
+   ],
+   [
+    "Club Atlético River Plate",
+    1983,
+    1986
+   ],
+   [
+    "Racing Club de France Football",
+    1986,
+    1989
+   ],
+   [
+    "Torino FC",
+    1993,
+    1994
+   ],
+   [
+    "Montevideo Wanderers Fútbol Club",
+    1980,
+    1982
+   ],
+   [
+    "Club Atlético River Plate",
+    1994,
+    1997
+   ]
+  ],
+  "yr": 1961
+ },
+ "Q210102": {
+  "data": "Jairzinho",
+  "n": "Jairzinho",
+  "nat": "Brazil",
+  "pos": "winger",
+  "sl": 52,
+  "stints": [
+   [
+    "Botafogo F.R.",
+    1962,
+    1974
+   ],
+   [
+    "Portuguesa FC",
+    1977,
+    1978
+   ],
+   [
+    "Nacional Fast Clube",
+    1979,
+    1980
+   ],
+   [
+    "Olympique de Marseille",
+    1974,
+    1975
+   ],
+   [
+    "Club 9 de Octubre",
+    1982,
+    1983
+   ],
+   [
+    "Cruzeiro E.C.",
+    1975,
+    1977
+   ],
+   [
+    "C.D. Jorge Wilstermann",
+    1980,
+    1981
+   ],
+   [
+    "Esporte Clube Noroeste",
+    1978,
+    1979
+   ],
+   [
+    "Kaizer Chiefs F.C.",
+    1975,
+    1975
+   ],
+   [
+    "Botafogo F.R.",
+    1981,
+    1982
+   ],
+   [
+    "Botafogo F.R.",
+    1959,
+    1974
+   ],
+   [
+    "Portuguesa FC",
+    1977,
+    1977
+   ],
+   [
+    "Nacional Fast Clube",
+    1979,
+    1979
+   ],
+   [
+    "Club 9 de Octubre",
+    1982,
+    1982
+   ],
+   [
+    "Associação Portuguesa de Desportos",
+    1977,
+    1977
+   ]
+  ],
+  "yr": 1944
+ },
+ "Q21621168": {
+  "data": "Ruben Dias",
+  "n": "Rúben Dias",
+  "nat": "Portugal",
+  "pos": "defender",
+  "sl": 53,
+  "stints": [
+   [
+    "S.L. Benfica B",
+    2015,
+    2017
+   ],
+   [
+    "S.L. Benfica",
+    2017,
+    2020
+   ],
+   [
+    "Manchester City F.C.",
+    2020,
+    null
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q218165": {
+  "data": "Pauleta",
+  "n": "Pauleta",
+  "nat": "Portugal",
+  "pos": "forward",
+  "sl": 48,
+  "stints": [
+   [
+    "C.D. Santa Clara",
+    1990,
+    1992
+   ],
+   [
+    "UD Salamanca",
+    1996,
+    1998
+   ],
+   [
+    "CU Micaelense",
+    1995,
+    1995
+   ],
+   [
+    "G.D. Estoril Praia",
+    1995,
+    1996
+   ],
+   [
+    "Deportivo de A Coruña",
+    1998,
+    2000
+   ],
+   [
+    "FC Girondins de Bordeaux",
+    2000,
+    2003
+   ],
+   [
+    "Paris Saint-Germain FC",
+    2003,
+    2008
+   ],
+   [
+    "CD Operário",
+    1992,
+    1994
+   ]
+  ],
+  "yr": 1973
+ },
+ "Q23703372": {
+  "data": "Theo Hernandez",
+  "n": "Théo Hernandez",
+  "nat": "France",
+  "pos": "defender",
+  "sl": 53,
+  "stints": [
+   [
+    "Deportivo Alavés",
+    2016,
+    2017
+   ],
+   [
+    "Atlético Madrid B",
+    2015,
+    2017
+   ],
+   [
+    "Real Madrid Club de Fútbol",
+    2017,
+    2019
+   ],
+   [
+    "Real Sociedad",
+    2018,
+    2019
+   ],
+   [
+    "AC Milan",
+    2019,
+    2025
+   ],
+   [
+    "Al Hilal SFC",
+    2025,
+    null
+   ],
+   [
+    "Atlético Madrid",
+    2016,
+    2016
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q25175970": {
+  "data": "Gabriel Magalhaes",
+  "n": "Gabriel Magalhães",
+  "nat": "Brazil",
+  "pos": "defender",
+  "sl": 46,
+  "stints": [
+   [
+    "Arsenal F.C.",
+    2020,
+    null
+   ],
+   [
+    "Avaí Futebol Clube",
+    2016,
+    2017
+   ],
+   [
+    "Lille OSC",
+    2017,
+    2020
+   ],
+   [
+    "ES Troyes AC",
+    2017,
+    2018
+   ],
+   [
+    "GNK Dinamo Zagreb",
+    2018,
+    2018
+   ],
+   [
+    "Avaí Futebol Clube",
+    2011,
+    2016
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q26262219": {
+  "data": "Youssef En-Nesyri",
+  "n": "Youssef En-Nesyri",
+  "nat": "Morocco",
+  "pos": "striker",
+  "sl": 46,
+  "stints": [
+   [
+    "CD Leganés",
+    2018,
+    2020
+   ],
+   [
+    "Atlético Malagueño",
+    2016,
+    2017
+   ],
+   [
+    "Málaga CF",
+    2016,
+    2018
+   ],
+   [
+    "Sevilla FC",
+    2020,
+    2024
+   ],
+   [
+    "Fenerbahçe Istanbul",
+    2024,
+    2026
+   ],
+   [
+    "Al Ittihad FC",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q27736107": {
+  "data": "Edouard Mendy",
+  "n": "Édouard Mendy",
+  "nat": "Senegal",
+  "pos": "goalkeeper",
+  "sl": 47,
+  "stints": [
+   [
+    "Chelsea F.C.",
+    2020,
+    2023
+   ],
+   [
+    "Stade Rennais F.C.",
+    2019,
+    2020
+   ],
+   [
+    "Stade de Reims",
+    2016,
+    2019
+   ],
+   [
+    "Olympique de Marseille II",
+    2015,
+    2016
+   ],
+   [
+    "AS Cherbourg Football",
+    2011,
+    2014
+   ],
+   [
+    "Al Ahli FC",
+    2023,
+    null
+   ]
+  ],
+  "yr": 1992
+ },
+ "Q28445512": {
+  "data": "Eberechi Eze",
+  "n": "Eberechi Eze",
+  "nat": "England",
+  "pos": "midfielder",
+  "sl": 50,
+  "stints": [
+   [
+    "Queens Park Rangers F.C.",
+    2016,
+    2020
+   ],
+   [
+    "Wycombe Wanderers F.C.",
+    2017,
+    2018
+   ],
+   [
+    "Crystal Palace F.C.",
+    2020,
+    2025
+   ],
+   [
+    "Arsenal F.C.",
+    2025,
+    null
+   ]
+  ],
+  "yr": 1998
+ },
+ "Q28561068": {
+  "data": "Alessandro Bastoni",
+  "n": "Alessandro Bastoni",
+  "nat": "Italy",
+  "pos": "defender",
+  "sl": 45,
+  "stints": [
+   [
+    "Atalanta BC",
+    2016,
+    2017
+   ],
+   [
+    "Inter Milan",
+    2017,
+    null
+   ],
+   [
+    "Parma Calcio 1913",
+    2018,
+    2019
+   ],
+   [
+    "Atalanta BC",
+    2017,
+    2018
+   ]
+  ],
+  "yr": 1999
+ },
+ "Q30036972": {
+  "data": "Pedro Neto",
+  "n": "Pedro Neto",
+  "nat": "Portugal",
+  "pos": "winger",
+  "sl": 45,
+  "stints": [
+   [
+    "S.C. Braga",
+    2017,
+    2019
+   ],
+   [
+    "SS Lazio",
+    2017,
+    2019
+   ],
+   [
+    "Wolverhampton Wanderers F.C.",
+    2019,
+    2024
+   ],
+   [
+    "Chelsea F.C.",
+    2024,
+    null
+   ]
+  ],
+  "yr": 2000
+ },
+ "Q30089624": {
+  "data": "Lucas Paqueta",
+  "n": "Lucas Paquetá",
+  "nat": "Brazil",
+  "pos": "midfielder",
+  "sl": 49,
+  "stints": [
+   [
+    "AC Milan",
+    2019,
+    2020
+   ],
+   [
+    "Clube de Regatas do Flamengo",
+    2016,
+    2019
+   ],
+   [
+    "Olympique Lyonnais",
+    2020,
+    2022
+   ],
+   [
+    "West Ham United F.C.",
+    2022,
+    2026
+   ],
+   [
+    "Clube de Regatas do Flamengo",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q311403": {
+  "data": "Teofilo Cubillas",
+  "n": "Teófilo Cubillas",
+  "nat": "Peru",
+  "pos": "midfielder",
+  "sl": 46,
+  "stints": [
+   [
+    "FC Basel",
+    1973,
+    1973
+   ],
+   [
+    "Fort Lauderdale Sun",
+    1984,
+    null
+   ],
+   [
+    "FC Porto",
+    1974,
+    1977
+   ],
+   [
+    "Club Alianza Lima",
+    1966,
+    1972
+   ],
+   [
+    "Fort Lauderdale Strikers",
+    1979,
+    1983
+   ],
+   [
+    "Miami Freedom",
+    1989,
+    1989
+   ],
+   [
+    "Club Alianza Lima",
+    1977,
+    1978
+   ],
+   [
+    "Fort Lauderdale Strikers",
+    1983,
+    1983
+   ],
+   [
+    "Club Alianza Lima",
+    1984,
+    1984
+   ],
+   [
+    "Club Alianza Lima",
+    1987,
+    1988
+   ],
+   [
+    "Fort Lauderdale Strikers",
+    1988,
+    1988
+   ],
+   [
+    "Fort Lauderdale Strikers",
+    1988,
+    1988
+   ]
+  ],
+  "yr": 1949
+ },
+ "Q326159": {
+  "data": "Niclas Fullkrug",
+  "n": "Niclas Füllkrug",
+  "nat": "Germany",
+  "pos": "forward",
+  "sl": 52,
+  "stints": [
+   [
+    "1. FC Nürnberg",
+    2014,
+    2016
+   ],
+   [
+    "SV Werder Bremen II",
+    2011,
+    2014
+   ],
+   [
+    "SV Werder Bremen",
+    2012,
+    2014
+   ],
+   [
+    "SpVgg Greuther Fürth",
+    2013,
+    2014
+   ],
+   [
+    "Hannover 96",
+    2016,
+    2019
+   ],
+   [
+    "SV Werder Bremen",
+    2019,
+    2023
+   ],
+   [
+    "Borussia Dortmund",
+    2023,
+    2024
+   ],
+   [
+    "West Ham United F.C.",
+    2024,
+    null
+   ],
+   [
+    "AC Milan",
+    2026,
+    2026
+   ],
+   [
+    "SV Werder Bremen",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1993
+ },
+ "Q336916": {
+  "data": "Abedi Pele",
+  "n": "Abedi Pele",
+  "nat": "Ghana",
+  "pos": "midfielder",
+  "sl": 48,
+  "stints": [
+   [
+    "Olympique Lyonnais",
+    1993,
+    1994
+   ],
+   [
+    "Lille OSC",
+    1988,
+    1990
+   ],
+   [
+    "Al Ain FC",
+    1998,
+    2000
+   ],
+   [
+    "FC Mulhouse",
+    1987,
+    1987
+   ],
+   [
+    "Real Tamale United",
+    1980,
+    1982
+   ],
+   [
+    "FC Zürich",
+    1983,
+    1984
+   ],
+   [
+    "AS Dragons FC de l'Ouémé",
+    1984,
+    1984
+   ],
+   [
+    "Torino FC",
+    1994,
+    1996
+   ],
+   [
+    "Chamois Niortais F.C.",
+    1986,
+    1987
+   ],
+   [
+    "Real Tamale United",
+    1985,
+    1985
+   ],
+   [
+    "Olympique de Marseille",
+    1988,
+    1993
+   ],
+   [
+    "TSV 1860 München",
+    1996,
+    1998
+   ],
+   [
+    "Al Sadd Sports Club",
+    1983,
+    1983
+   ]
+  ],
+  "yr": 1964
+ },
+ "Q36386": {
+  "data": "Lothar Matthaus",
+  "n": "Lothar Matthäus",
+  "nat": "Germany",
+  "pos": "midfielder",
+  "sl": 85,
+  "stints": [
+   [
+    "Borussia Mönchengladbach",
+    1979,
+    1984
+   ],
+   [
+    "FC Bayern Munich",
+    1984,
+    1988
+   ],
+   [
+    "Inter Milan",
+    1988,
+    1992
+   ],
+   [
+    "FC Bayern Munich",
+    1992,
+    2000
+   ],
+   [
+    "Red Bull New York",
+    2000,
+    2000
+   ]
+  ],
+  "yr": 1961
+ },
+ "Q42601": {
+  "data": "David Ginola",
+  "n": "David Ginola",
+  "nat": "France",
+  "pos": "winger",
+  "sl": 41,
+  "stints": [
+   [
+    "Sporting Toulon Var",
+    1984,
+    1988
+   ],
+   [
+    "Tottenham Hotspur F.C.",
+    1997,
+    2000
+   ],
+   [
+    "Paris Saint-Germain FC",
+    1992,
+    1995
+   ],
+   [
+    "Newcastle United F.C.",
+    1995,
+    1997
+   ],
+   [
+    "Aston Villa F.C.",
+    2000,
+    2002
+   ],
+   [
+    "Stade Brestois 29",
+    1990,
+    1992
+   ],
+   [
+    "Everton F.C.",
+    2002,
+    2002
+   ],
+   [
+    "Racing Club de France Football",
+    1988,
+    1990
+   ],
+   [
+    "OGC Nice",
+    1983,
+    1984
+   ]
+  ],
+  "yr": 1967
+ },
+ "Q43402334": {
+  "data": "Sandro Tonali",
+  "n": "Sandro Tonali",
+  "nat": "Italy",
+  "pos": "midfielder",
+  "sl": 43,
+  "stints": [
+   [
+    "Brescia Calcio",
+    2016,
+    2021
+   ],
+   [
+    "AC Milan",
+    2020,
+    2021
+   ],
+   [
+    "AC Milan",
+    2021,
+    2023
+   ],
+   [
+    "Newcastle United F.C.",
+    2023,
+    2026
+   ],
+   [
+    "Tottenham Hotspur F.C.",
+    2026,
+    null
+   ]
+  ],
+  "yr": 2000
+ },
+ "Q44395063": {
+  "data": "Kaoru Mitoma",
+  "n": "Kaoru Mitoma",
+  "nat": "Japan",
+  "pos": "winger",
+  "sl": 43,
+  "stints": [
+   [
+    "University of Tsukuba Football Club",
+    2016,
+    2019
+   ],
+   [
+    "Kawasaki Frontale",
+    2020,
+    2021
+   ],
+   [
+    "Brighton & Hove Albion F.C.",
+    2021,
+    null
+   ],
+   [
+    "Royale Union Saint-Gilloise",
+    2021,
+    2022
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q483309": {
+  "data": "Sergio Ramos",
+  "n": "Sergio Ramos",
+  "nat": "Spain",
+  "pos": "defender",
+  "sl": 90,
+  "stints": [
+   [
+    "Sevilla FC",
+    2004,
+    2005
+   ],
+   [
+    "Real Madrid Club de Fútbol",
+    2005,
+    2021
+   ],
+   [
+    "Paris Saint-Germain FC",
+    2021,
+    2023
+   ],
+   [
+    "Sevilla FC",
+    2023,
+    2024
+   ],
+   [
+    "Club de Fútbol Monterrey",
+    2025,
+    2025
+   ]
+  ],
+  "yr": 1986
+ },
+ "Q56085180": {
+  "data": "Jonathan David",
+  "n": "Jonathan David",
+  "nat": "Canada",
+  "pos": "forward",
+  "sl": 43,
+  "stints": [
+   [
+    "KAA Gent",
+    2018,
+    2020
+   ],
+   [
+    "Lille OSC",
+    2020,
+    2025
+   ],
+   [
+    "Juventus FC",
+    2025,
+    null
+   ],
+   [
+    "Atlético Madrid",
+    2026,
+    null
+   ]
+  ],
+  "yr": 2000
+ },
+ "Q56332606": {
+  "data": "Ronald Araujo",
+  "n": "Ronald Araújo",
+  "nat": "Uruguay",
+  "pos": "defender",
+  "sl": 52,
+  "stints": [
+   [
+    "C.A. Rentistas",
+    2016,
+    2017
+   ],
+   [
+    "Boston River",
+    2017,
+    2018
+   ],
+   [
+    "FC Barcelona",
+    2019,
+    null
+   ],
+   [
+    "FC Barcelona Atlètic",
+    2018,
+    2020
+   ],
+   [
+    "Liverpool F.C.",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1999
+ },
+ "Q56868118": {
+  "data": "William Saliba",
+  "n": "William Saliba",
+  "nat": "France",
+  "pos": "defender",
+  "sl": 52,
+  "stints": [
+   [
+    "AS Saint-Étienne",
+    2018,
+    2019
+   ],
+   [
+    "Arsenal F.C.",
+    2019,
+    null
+   ],
+   [
+    "AS Saint-Étienne",
+    2019,
+    2020
+   ],
+   [
+    "Olympique de Marseille",
+    2021,
+    2022
+   ],
+   [
+    "OGC Nice",
+    2021,
+    2021
+   ]
+  ],
+  "yr": 2001
+ },
+ "Q58323172": {
+  "data": "Bruno Guimaraes",
+  "n": "Bruno Guimarães",
+  "nat": "Brazil",
+  "pos": "midfielder",
+  "sl": 49,
+  "stints": [
+   [
+    "Club Athletico Paranaense",
+    2017,
+    2020
+   ],
+   [
+    "Olympique Lyonnais",
+    2020,
+    2022
+   ],
+   [
+    "Grêmio Osasco Audax",
+    2015,
+    2017
+   ],
+   [
+    "Newcastle United F.C.",
+    2022,
+    2026
+   ],
+   [
+    "Arsenal F.C.",
+    2026,
+    null
+   ],
+   [
+    "Audax São Paulo Esporte Clube",
+    2017,
+    2017
+   ]
+  ],
+  "yr": 1997
+ },
+ "Q59205608": {
+  "data": "Antony",
+  "n": "Antony",
+  "nat": "Brazil",
+  "pos": "winger",
+  "sl": 48,
+  "stints": [
+   [
+    "São Paulo FC",
+    2018,
+    2020
+   ],
+   [
+    "AFC Ajax",
+    2020,
+    2022
+   ],
+   [
+    "Manchester United F.C.",
+    2022,
+    2025
+   ],
+   [
+    "Real Betis Balompié",
+    2025,
+    2025
+   ],
+   [
+    "Real Betis Balompié",
+    2025,
+    null
+   ]
+  ],
+  "yr": 2000
+ },
+ "Q59209505": {
+  "data": "Jeremy Doku",
+  "n": "Jérémy Doku",
+  "nat": "Belgium",
+  "pos": "winger",
+  "sl": 50,
+  "stints": [
+   [
+    "R.S.C. Anderlecht",
+    2019,
+    2020
+   ],
+   [
+    "Stade Rennais F.C.",
+    2020,
+    2023
+   ],
+   [
+    "Manchester City F.C.",
+    2023,
+    null
+   ]
+  ],
+  "yr": 2002
+ },
+ "Q59655998": {
+  "data": "Randal Kolo Muani",
+  "n": "Randal Kolo Muani",
+  "nat": "France",
+  "pos": "forward",
+  "sl": 49,
+  "stints": [
+   [
+    "FC Nantes",
+    2018,
+    2022
+   ],
+   [
+    "US Boulogne",
+    2019,
+    2020
+   ],
+   [
+    "Eintracht Frankfurt",
+    2022,
+    2023
+   ],
+   [
+    "Paris Saint-Germain FC",
+    2023,
+    2026
+   ],
+   [
+    "Juventus FC",
+    2025,
+    2025
+   ],
+   [
+    "Tottenham Hotspur F.C.",
+    2025,
+    2026
+   ],
+   [
+    "Juventus FC",
+    2026,
+    null
+   ]
+  ],
+  "yr": 1998
+ },
+ "Q59914139": {
+  "data": "Dejan Kulusevski",
+  "n": "Dejan Kulusevski",
+  "nat": "Sweden",
+  "pos": "forward",
+  "sl": 43,
+  "stints": [
+   [
+    "Juventus FC",
+    2020,
+    2023
+   ],
+   [
+    "Tottenham Hotspur F.C.",
+    2022,
+    2023
+   ],
+   [
+    "Atalanta BC",
+    2019,
+    2020
+   ],
+   [
+    "Parma Calcio 1913",
+    2019,
+    2020
+   ],
+   [
+    "Parma Calcio 1913",
+    2020,
+    2020
+   ],
+   [
+    "Tottenham Hotspur F.C.",
+    2023,
+    null
+   ]
+  ],
+  "yr": 2000
+ },
+ "Q605817": {
+  "data": "Jay-Jay Okocha",
+  "n": "Jay-Jay Okocha",
+  "nat": "Nigeria",
+  "pos": "midfielder",
+  "sl": 51,
+  "stints": [
+   [
+    "Bolton Wanderers F.C.",
+    2002,
+    2006
+   ],
+   [
+    "Hull City A.F.C.",
+    2007,
+    2008
+   ],
+   [
+    "Borussia Neunkirchen",
+    1991,
+    1991
+   ],
+   [
+    "Paris Saint-Germain FC",
+    1998,
+    2002
+   ],
+   [
+    "Qatar SC",
+    2006,
+    2007
+   ],
+   [
+    "Eintracht Frankfurt",
+    1992,
+    1996
+   ],
+   [
+    "Fenerbahçe Istanbul",
+    1996,
+    1998
+   ]
+  ],
+  "yr": 1973
+ },
+ "Q63384759": {
+  "data": "Martin Zubimendi",
+  "n": "Martín Zubimendi",
+  "nat": "Spain",
+  "pos": "midfielder",
+  "sl": 48,
+  "stints": [
+   [
+    "Real Sociedad",
+    2019,
+    2025
+   ],
+   [
+    "CD Berio FT",
+    2016,
+    2018
+   ],
+   [
+    "Real Sociedad B",
+    2016,
+    2020
+   ],
+   [
+    "Real Sociedad",
+    2011,
+    2016
+   ],
+   [
+    "Antiguoko",
+    2006,
+    2011
+   ],
+   [
+    "Antiguoko",
+    2011,
+    2013
+   ],
+   [
+    "Arsenal F.C.",
+    2025,
+    null
+   ]
+  ],
+  "yr": 1999
+ },
+ "Q65950315": {
+  "data": "Benjamin Sesko",
+  "n": "Benjamin Sesko",
+  "nat": "Slovenia",
+  "pos": "striker",
+  "sl": 48,
+  "stints": [
+   [
+    "FC Liefering",
+    2019,
+    2021
+   ],
+   [
+    "FC Red Bull Salzburg",
+    2019,
+    2023
+   ],
+   [
+    "RB Leipzig",
+    2023,
+    2025
+   ],
+   [
+    "Manchester United F.C.",
+    2025,
+    null
+   ]
+  ],
+  "yr": 2003
+ },
+ "Q66818509": {
+  "data": "Vitinha",
+  "n": "Vitinha",
+  "nat": "Portugal",
+  "pos": "midfielder",
+  "sl": 52,
+  "stints": [
+   [
+    "FC Porto B",
+    2019,
+    2020
+   ],
+   [
+    "FC Porto",
+    2020,
+    2022
+   ],
+   [
+    "Wolverhampton Wanderers F.C.",
+    2020,
+    2021
+   ],
+   [
+    "Paris Saint-Germain FC",
+    2022,
+    null
+   ]
+  ],
+  "yr": 2000
+ },
+ "Q67198835": {
+  "data": "Jeremie Frimpong",
+  "n": "Jeremie Frimpong",
+  "nat": "Netherlands",
+  "pos": "defender",
+  "sl": 44,
+  "stints": [
+   [
+    "Celtic F.C.",
+    2019,
+    2021
+   ],
+   [
+    "Bayer 04 Leverkusen",
+    2021,
+    2025
+   ],
+   [
+    "Liverpool F.C.",
+    2025,
+    null
+   ]
+  ],
+  "yr": 2000
+ },
+ "Q713711": {
+  "data": "Wilfried Zaha",
+  "n": "Wilfried Zaha",
+  "nat": "Ivory Coast",
+  "pos": "winger",
+  "sl": 46,
+  "stints": [
+   [
+    "Crystal Palace F.C.",
+    2010,
+    2013
+   ],
+   [
+    "Manchester United F.C.",
+    2013,
+    2015
+   ],
+   [
+    "Crystal Palace F.C.",
+    2013,
+    2013
+   ],
+   [
+    "Crystal Palace F.C.",
+    2014,
+    2015
+   ],
+   [
+    "Crystal Palace F.C.",
+    2015,
+    2023
+   ],
+   [
+    "Cardiff City F.C.",
+    2014,
+    2014
+   ],
+   [
+    "Galatasaray S.K.",
+    2023,
+    2026
+   ],
+   [
+    "Olympique Lyonnais",
+    2024,
+    2025
+   ],
+   [
+    "Charlotte FC",
+    2025,
+    2026
+   ]
+  ],
+  "yr": 1992
+ },
+ "Q73400656": {
+  "data": "Josko Gvardiol",
+  "n": "Joško Gvardiol",
+  "nat": "Croatia",
+  "pos": "defender",
+  "sl": 50,
+  "stints": [
+   [
+    "GNK Dinamo Zagreb",
+    2019,
+    2020
+   ],
+   [
+    "RB Leipzig",
+    2020,
+    2023
+   ],
+   [
+    "GNK Dinamo Zagreb",
+    2020,
+    2021
+   ],
+   [
+    "Manchester City F.C.",
+    2023,
+    null
+   ]
+  ],
+  "yr": 2002
+ },
+ "Q87715532": {
+  "data": "Moises Caicedo",
+  "n": "Moisés Caicedo",
+  "nat": "Ecuador",
+  "pos": "midfielder",
+  "sl": 47,
+  "stints": [
+   [
+    "Independiente del Valle",
+    2019,
+    2021
+   ],
+   [
+    "Brighton & Hove Albion F.C.",
+    2021,
+    2023
+   ],
+   [
+    "Beerschot A.C.",
+    2021,
+    2022
+   ],
+   [
+    "Chelsea F.C.",
+    2023,
+    null
+   ]
+  ],
+  "yr": 2001
+ },
+ "Q97999586": {
+  "data": "Riccardo Calafiori",
+  "n": "Riccardo Calafiori",
+  "nat": "Italy",
+  "pos": "defender",
+  "sl": 45,
+  "stints": [
+   [
+    "Genoa CFC",
+    2022,
+    2022
+   ],
+   [
+    "FC Basel",
+    2022,
+    2023
+   ],
+   [
+    "Bologna F.C. 1909",
+    2023,
+    2024
+   ],
+   [
+    "Arsenal F.C.",
+    2024,
+    null
+   ],
+   [
+    "AS Roma",
+    2020,
+    2022
+   ]
+  ],
+  "yr": 2002
+ },
+ "Q99485542": {
+  "data": "Savinho",
+  "n": "Savinho",
+  "nat": "Brazil",
+  "pos": "winger",
+  "sl": 32,
+  "stints": [
+   [
+    "Clube Atlético Mineiro",
+    2020,
+    2022
+   ],
+   [
+    "ES Troyes AC",
+    2022,
+    2024
+   ],
+   [
+    "PSV Eindhoven",
+    2022,
+    2023
+   ],
+   [
+    "Jong PSV",
+    2022,
+    2023
+   ],
+   [
+    "Girona FC",
+    2023,
+    2024
+   ],
+   [
+    "Manchester City F.C.",
+    2024,
+    2026
+   ],
+   [
+    "Tottenham Hotspur F.C.",
+    2026,
+    null
+   ]
+  ],
+  "yr": 2004
+ }
+}

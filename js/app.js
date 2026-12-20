@@ -107,6 +107,7 @@ function setTheme(light,persist){
  const r=document.documentElement;r.dataset.theme=light?"light":"dark";
  if(persist!==false){cfg.light=!!light;save()}
  const t=$("tg");if(t)t.setAttribute("aria-pressed",String(!!light));
+ const tl=$("tgl");if(tl)tl.textContent=light?"Dark":"Light";
  const m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.content=light?"#F3E7CF":"#0A1120"}
 function applyOpts(){const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low}
 setTheme(cfg.light!==false,false);applyOpts();
@@ -204,21 +205,30 @@ function poolCtl(cur){return '<div><label class="lab" for="pl">Players</label><s
  +'<optgroup label="Era">'+ERAS.map(poolOpt(cur)).join("")+'</optgroup></select></div>'}
 function poolExtra(cur){if(cur==="x")return"";const n=P.filter(p=>inPool(p,cur)).length,thin=n<3;
  return '<div class="poolbar'+(thin?" thin":"")+'" role="status"><span class="poollab">Filter: <b>'+esc(POOLNAME(cur))+'</b> · '+n+' player'+(n===1?"":"s")+(thin?" — short round set":"")+'</span><button class="gh" id="pclr" type="button">Clear filter</button></div>'}
-const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Rare answers, 700 points","07"],["o","Online","Race friends live","08"]];
+const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Practice & replay","07"],["o","Online","Race friends live","08"]];
 let homeIv=null,hubOpen=!(MODEOPEN||DAILYOK||SEEDOK||invOk);
 const showHub=()=>hubOpen&&!CH;
 const krDay=()=>{const d=new Date(),e=new Date(d.getFullYear(),0,1);return Math.max(1,Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-e)/864e5)+1)};
 const krStreak=()=>{let n=0,d=new Date();if(!ST.kdaily||!ST.kdaily[dkey(d)])d.setDate(d.getDate()-1);while(ST.kdaily&&ST.kdaily[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n};
+const MODEICON={
+ c:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+ s:'<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M9.5 2h5M18.5 4.5L20 6"/>',
+ w:'<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
+ g:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+ p:'<circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h5a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h8"/>',
+ d:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 14h.01M12 17h.01"/>',
+ k:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
+ o:'<circle cx="8" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M14.5 20a4.5 4.5 0 0 1 7 0"/>'};
 function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),s=krStreak();
- return '<div class="hub">'+rgBanner()+'<div class="cover"><div class="covermain">'
-  +'<div class="covertop"><span class="hubday">Krillion &middot; Dive #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'
-  +'<h2>'+(done?"Today's Krillion dive is in the bag":"Today's Krillion dive")+'</h2>'
-  +'<p class="who">Seven prompts · 25 seconds each · rarer answers score more, up to 700.</p>'
+ return '<div class="hub">'+rgBanner()+'<section class="cover" aria-labelledby="covertitle"><div class="covermain">'
+  +'<div class="covertop"><span class="hubday">Krillion daily &middot; Dive #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'
+  +'<h2 id="covertitle">'+(done?"Today's dive is in the bag":"Today's Krillion dive")+'</h2>'
+  +'<p class="who">Seven prompts, 25 seconds each. Rarer answers score more.</p>'
   +'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p>'
   +'<div class="r"><button class="btn" id="hgo" type="button">'+(done?'See Krillion result':'Play Krillion dive')+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':'')+'<button class="gh" id="hlog" type="button">Dive logbook</button></div>'
-  +'</div><div class="coverart" aria-hidden="true"><span class="sticker"><b>7</b><i>prompts</i></span><small>700 points up for grabs</small></div></div>'
+  +'</div><div class="coverstub" aria-hidden="true"><span class="stubk">7</span><span class="stubw">prompts</span><span class="stubsub">700 pts</span></div></section>'
   +(cfg.onb?'':'<div class="onb"><div class="onbtop"><h3>Start here</h3><span class="onbmark">New</span></div><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily Krillion dive for one fixed set of prompts, or practise any time.</li></ol><button class="gh" id="ongot" type="button">Got it</button></div>')
-  +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'"><i>'+a[3]+'</i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div></div>'}
+  +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[a[0]]||"")+'</svg></i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div></div>'}
 
 function wireHub(){
  if($("hgo"))$("hgo").onclick=()=>krStart(true);
@@ -831,7 +841,7 @@ function krRender(){
    const g=(K.saved&&K.saved.g)||[],total=(K.saved&&typeof K.saved.s==="number")?K.saved.s:(K.total||0);
    const link=location.origin+location.pathname+(K.daily?"?m=k&d="+K.dk:"?m=k");
    const txt="YouKnowBall Krillion · "+(K.daily?"Daily "+K.dk:"Practice")+"\n"+total+"/700\n"+g.map(x=>x>=60?"▓":x>0?"▒":"░").join("")+"\n"+link;
-   $("app").innerHTML=krScene()+'<div class="kwrap">'+krFull(K)+'</div>';
+   $("app").innerHTML=krScene()+'<div class="kwrap kdone">'+krFull(K)+'</div>';
    $("ksh").onclick=()=>share(txt,$("ksh"));
    $("kstory").onclick=()=>addShot(krStoryImg(total,g));
     $("klog2").onclick=()=>{clearInterval(kcdIv);S={ph:"klog"};enter=true;draw()};
@@ -843,8 +853,8 @@ function krRender(){
  document.body.dataset.ktier=(result&&last&&last.ok)?String(last.pts):"";
  const kden=K.phase==="preview"?KPREVIEW:KANSWER,kw=K.phase==="result"?0:Math.max(0,K.tl/kden*100);
  const tier=last&&last.ok?KD.tiers.indexOf(last.pts):-1;
- const topnav='<div class="ktopnav"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button">Theme</button><button class="gh" id="kcb" type="button">CB '+(cfg.cb?"on":"off")+'</button><button class="gh" id="klow" type="button">FX '+(cfg.low?"low":"full")+'</button><button class="gh" id="ksnd" type="button">Sound '+(cfg.snd?"on":"off")+'</button></div>';
- let h=krScene()+'<div class="kwrap">'+topnav+krHud(K)+'<div class="kboard'+(result?" res":"")+'"'+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
+ const topnav='<div class="ktopnav" role="group" aria-label="Krillion settings"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button">Theme</button><button class="gh" id="kcb" type="button">CB '+(cfg.cb?"on":"off")+'</button><button class="gh" id="klow" type="button">FX '+(cfg.low?"low":"full")+'</button><button class="gh" id="ksnd" type="button">Sound '+(cfg.snd?"on":"off")+'</button></div>';
+ let h=krScene()+'<div class="kwrap kgame">'+topnav+krHud(K)+'<div class="kboard'+(result?" res":"")+'"'+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
    +'<div class="kprompt">'+esc(p.q)+'</div><p class="kscope">'+esc(krScope(p))+'</p>';
  if(result){
   if(last.ok){
@@ -1142,6 +1152,7 @@ else if(DAILYOK){if(MODEQ==="w")start("w",DAILYQ);else if(MODEQ==="k")krStart(tr
 /* clear the challenge from anywhere without touching the params in history */
 document.addEventListener("click",e=>{
  if(!e.target.closest)return;
+ if(e.target.closest("#brand")){openTab("play");return}
  if(e.target.closest("#rgr")){rgResume();return}
  if(e.target.closest("#rgd")){rgDiscard();return}
  if(e.target.closest("#rgrw")){wsResume();return}
