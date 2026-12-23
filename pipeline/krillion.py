@@ -55,6 +55,11 @@ FEATURED = {
 # Curated supplement fetched from Wikidata: footballers in js/data.js whose sitelink
 # count is too low for the main query. Each entry carries their dated club stints.
 FEATURED_FILE = ROOT / "pipeline" / "featured-players.json"
+# Known damaged Wikidata labels (homoglyphs / stray words) in the cached snapshot.
+NAME_FIX = {
+    "Q22082505": "Marc Cucurella",
+    "Q108159340": "Arda Güler",
+}
 
 
 def add_featured(players, memberships, stints):
@@ -346,6 +351,9 @@ def build(players, memberships, club_prom, stints):
             base += "-" + hashlib.md5((name + extra).encode("utf-8")).hexdigest()[:4]
         used_ids.add(base)
         return base
+    for p in players:
+        if p["q"] in NAME_FIX:
+            p["n"] = NAME_FIX[p["q"]]
     deck = deck_aliases()
     prompts = []
     byclub = {}
@@ -436,6 +444,20 @@ def main():
     players, memberships, clubs, stints = fetch(args.offline)
     players, memberships, stints = add_featured(players, memberships, stints)
     data = build(players, memberships, clubs, stints)
+    used = set()
+    for p in data["prompts"]:
+        if p["id"].startswith("fc-"):
+            used.add(norm(p["q"][len("Name a club "):-len(" has played for")]))
+        elif p["id"].startswith("pc-"):
+            for a in p["a"]:
+                used.add(norm(a[0]))
+    for qid, obj in FEATURED.items():
+        if norm(obj["n"]) not in used:
+            print("warning: featured player not in bank:", qid, obj["n"])
+    if FEATURED_FILE.exists():
+        for qid, obj in json.loads(FEATURED_FILE.read_text(encoding="utf-8")).items():
+            if norm(obj["n"]) not in used:
+                print("warning: featured player not in bank:", qid, obj["n"])
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     header = (
         "/* Krillion answer bank — GENERATED FILE, do not hand-edit.\n"

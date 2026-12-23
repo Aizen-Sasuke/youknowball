@@ -94,31 +94,6 @@
   ],
   "yr": 2006
  },
- "Q111336539": {
-  "data": "Nico Paz",
-  "n": "Nico Paz",
-  "nat": "Argentina",
-  "pos": "midfielder",
-  "sl": 49,
-  "stints": [
-   [
-    "Real Madrid Club de Fútbol",
-    2023,
-    2024
-   ],
-   [
-    "Real Madrid Castilla",
-    2022,
-    2024
-   ],
-   [
-    "Como 1907",
-    2024,
-    null
-   ]
-  ],
-  "yr": 2004
- },
  "Q111366053": {
   "data": "Alejandro Garnacho",
   "n": "Alejandro Garnacho",
@@ -1513,36 +1488,6 @@
    ]
   ],
   "yr": 2000
- },
- "Q44395063": {
-  "data": "Kaoru Mitoma",
-  "n": "Kaoru Mitoma",
-  "nat": "Japan",
-  "pos": "winger",
-  "sl": 43,
-  "stints": [
-   [
-    "University of Tsukuba Football Club",
-    2016,
-    2019
-   ],
-   [
-    "Kawasaki Frontale",
-    2020,
-    2021
-   ],
-   [
-    "Brighton & Hove Albion F.C.",
-    2021,
-    null
-   ],
-   [
-    "Royale Union Saint-Gilloise",
-    2021,
-    2022
-   ]
-  ],
-  "yr": 1997
  },
  "Q483309": {
   "data": "Sergio Ramos",

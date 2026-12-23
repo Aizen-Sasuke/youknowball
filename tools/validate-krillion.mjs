@@ -73,6 +73,24 @@ ok(tierGap === 0, "each prompt spans at least three tiers", tierGap + " thin pro
 ok(noHundred === 0, "each prompt has a 100-point answer", noHundred + " missing");
 ok(factLeak === 0, "answer bank makes no current-club claims", factLeak + " suspicious");
 ok(answerCount >= 1500, "answer bank has enough answers to play", answerCount + " answers");
+// Guessed names and the curated supplement must actually survive the build.
+const allNames = new Set(), playerNames = new Set();
+for (const p of D.prompts) {
+  if (p.id.startsWith("fc-")) {
+    const m = /^Name a club (.+) has played for$/.exec(p.q);
+    if (m) { allNames.add(m[1]); playerNames.add(m[1]); }
+  } else if (p.id.startsWith("pc-")) {
+    for (const a of p.a) { allNames.add(a[0]); playerNames.add(a[0]); }
+  } else {
+    for (const a of p.a) allNames.add(a[0]);
+  }
+}
+const badScript = [...allNames].filter(n => /[\u0370-\u03ff\u0400-\u04ff]/.test(n));
+ok(badScript.length === 0, "no Greek/Cyrillic homoglyphs in generated names", badScript.join(", "));
+const feat = JSON.parse(fs.readFileSync(path.join(root, "pipeline", "featured-players.json"), "utf8"));
+const seenPlayers = new Set([...playerNames].map(norm));
+const deadFeat = Object.entries(feat).filter(([, o]) => !seenPlayers.has(norm(o.n)) && !seenPlayers.has(norm(o.data || ""))).map(([, o]) => o.n);
+ok(deadFeat.length === 0, "every featured player appears in the generated bank", deadFeat.join(", "));
 const payload = raw.slice(raw.indexOf("window.KDATA=") + 13);
 ok(!/\bCURRENT\b|DATA_UPDATED/.test(payload), "generated data never touches the current-data block");
 

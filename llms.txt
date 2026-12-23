@@ -5,7 +5,7 @@
 - Site: https://aizen-sasuke.github.io/youknowball/
 - Source: https://github.com/Aizen-Sasuke/youknowball
 - Modes: Classic, Solo, Wordle, Grid, Career path, Daily, Krillion, Online
-- Data: 306 players from Wikidata; 223 Krillion prompts / 2,919 accepted answers from CC0 Wikidata club histories
+- Data: 306 players from Wikidata; 228 Krillion prompts / 3,062 accepted answers from CC0 Wikidata club histories
 - No accounts, no ads, no backend. All player-choice odds shown in Krillion are simulated display values.
 
 ## Docs
