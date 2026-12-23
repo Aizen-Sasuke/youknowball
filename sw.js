@@ -1,7 +1,7 @@
-﻿/* YouKnowBall service worker Ã¢â‚¬â€ cache the app shell for offline play.
+/* YouKnowBall service worker - cache the app shell for offline play.
    Small on purpose: no routing tricks, only GET, always fall back to network. */
-const VER = "ykb-v48";
-const XV = "48";
+const VER = "ykb-v49";
+const XV = "49";
 const SHELL = [
   "./",
   "index.html",
@@ -34,7 +34,12 @@ const SHELL = [
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VER).then(c => Promise.allSettled(SHELL.map(u => c.add(u))))).then(() => self.skipWaiting());
+  e.waitUntil(caches.open(VER)
+    .then(c => Promise.allSettled(SHELL.map(u => c.add(u))))
+    .then(rs => {
+      rs.forEach(r => { if (r.status === "rejected") console.warn("Precache failed", r.reason); });
+      return self.skipWaiting();
+    }));
 });
 
 self.addEventListener("activate", e => {
@@ -70,7 +75,7 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // Cross-origin (Google Fonts, PeerJS CDN): stale-while-revalidate.
+  // Cross-origin (PeerJS CDN): stale-while-revalidate.
   e.respondWith(
     caches.match(req).then(hit => {
       const net = fetch(req).then(res => {
