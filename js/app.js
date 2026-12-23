@@ -69,6 +69,13 @@ const $=id=>document.getElementById(id);
 const say=m=>{const e=$("live");if(e){e.textContent="";setTimeout(()=>{e.textContent=m},60)}};
 const spl=(s,b)=>{let i=0;return s.split(" ").map(w=>'<span class="wd">'+w.split("").map(c=>'<span class="lt" style="animation-delay:'+((b||0)+Math.min(i++*18,340))+'ms">'+c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</span>").join("")+"</span>").join(" ")};
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* Optional online scripts stay off the boot path: PeerJS only when Online is opened, the QR
+   encoder only for a lobby invite. The ?v= matches app.js so the service-worker cache still matches. */
+const VQ=(()=>{const s=Array.from(document.querySelectorAll("script[src]")).find(x=>/app\.js/.test(x.src));const m=s&&/[?&]v=(\d+)/.exec(s.src);return m?"?v="+m[1]:""})();
+const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.async=true;s.onload=()=>res(true);s.onerror=()=>{s.remove();rej(new Error("load failed"))};document.head.appendChild(s)});
+let qrP=null,peerP=null;
+const qrReady=()=>typeof qrcode==="function"?Promise.resolve(true):(qrP||(qrP=loadJs("js/qrcode.js"+VQ).then(()=>true,()=>{qrP=null;return false})));
+const peerReady=()=>window.Peer?Promise.resolve(true):(peerP||(peerP=loadJs("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js").then(()=>true,()=>{peerP=null;return false})));
 let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
 let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[]};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem("ykb")||"{}"));Object.assign(ST,JSON.parse(localStorage.getItem("ykbs")||"{}"))}catch(e){}
@@ -133,7 +140,7 @@ function confetti(){/* decorative fall is hidden by CSS (.cf{display:none}); sin
    every solve no longer builds 36 DOM nodes that nobody sees. To re-enable, delete this line. */
 if(HIDE_CONFETTI)return;const c=document.createElement("div");c.className="cf";const k=["var(--vl)","var(--ice)","var(--hot)","var(--ink)"];for(let i=0;i<36;i++){const e=document.createElement("i");e.style.left=Math.random()*100+"%";e.style.background=k[i%4];e.style.animationDelay=Math.random()*.4+"s";e.style.animationDuration=1+Math.random()+"s";c.appendChild(e)}document.body.appendChild(c);setTimeout(()=>c.remove(),2600)}
 const stopT=()=>{clearInterval(iv);iv=null};
-function runT(ex){stopT();if(!S.T)return;left=S.T;iv=setInterval(()=>{left-=.1;const b=$("tb"),l=$("tl");if(b){b.style.width=Math.max(0,left/S.T*100)+"%";b.parentNode.classList.toggle("lo",left<=5)}if(l){l.textContent=Math.ceil(Math.max(0,left))+"s";l.classList.toggle("lo",left<=5)}if(left<=5&&Math.abs(left-Math.round(left))<.05&&left>0.2)cue("tick");if(left<=0){stopT();ex?ex():guess(true)}},100)}
+function runT(ex){stopT();if(!S.T)return;if(!S.dl)S.dl=Date.now()+S.T*1000;iv=setInterval(()=>{left=Math.max(0,(S.dl-Date.now())/1000);const b=$("tb"),l=$("tl");if(b){b.style.width=Math.max(0,left/S.T*100)+"%";b.parentNode.classList.toggle("lo",left<=5)}if(l){l.textContent=Math.ceil(left)+"s";l.classList.toggle("lo",left<=5)}if(left<=5&&Math.abs(left-Math.round(left))<.05&&left>0.2)cue("tick");if(left<=0){stopT();S.dl=0;ex?ex():guess(true)}},100)}
 function clues(p){
 if(S.mode==="p"){const c=p.cl.split(", "),o=[];for(let k=1;k<=4;k++)o.push("Career so far: "+c.slice(0,k).join(", then "));o.push("Initials: "+p.ini);return o}
 const cl=p.cl.split(", "),C="Clubs: "+p.cl,F=p.fl+": "+p.ft,SPc=p.sp?p.sp[0]+": "+p.sp[1]:null;
@@ -274,7 +281,7 @@ if(mode==="w"){wordleStart(dk,rand);return}if(mode==="g"){gridStart();return}
 const key=dk||dkey(new Date());let pool,names,R=cfg.R,pen=cfg.pen,ac=cfg.ac,teams=cfg.teams,T=cfg.T;
 if(mode==="d"){if(ST.daily[key]){S={ph:"dd",dk:key};draw();return}seed=hs(key);pool=P;names=["You"];R=5;pen=true;ac=false;teams=false;T=0}
 else{seed=CH?hs(chSeedCode()):null;pool=P.filter(p=>inPool(p,cfg.pool)&&(mode!=="p"||p.cl.split(", ").length>=4));names=mode==="s"?["You"]:cfg.names;if(mode==="s"){R=cfg.sr||10;pen=false;ac=false;teams=false}}
-S={ph:"play",mode,dk:key,pl:names.map(n=>({n,s:0})),deck:shuf(pool).slice(0,Math.min(R,pool.length)),i:0,sh:1,t:0,done:false,msg:"",err:"",last:-1,hl:false,cs:null,res:[],run:0,t0:0,pen,ac,teams,T,solo:mode==="s"?{miss:0,endless:R>=99}:null};if(mode==="c"&&cfg.gmo==="sim"){S.sim=true;S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}enter=true;
+S={ph:"play",mode,dk:key,pl:names.map(n=>({n,s:0})),deck:shuf(pool).slice(0,Math.min(R,pool.length)),i:0,sh:1,t:0,done:false,msg:"",err:"",last:-1,hl:false,cs:null,res:[],run:0,t0:0,dl:0,pen,ac,teams,T,solo:mode==="s"?{miss:0,endless:R>=99}:null};if(mode==="c"&&cfg.gmo==="sim"){S.sim=true;S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}enter=true;
 if(!S.deck.length){/* never let an empty pool start a round; go back and say why */
 S={ph:"setup"};enter=true;draw();setErr("er","No players match "+POOLNAME(cfg.pool)+(mode==="p"?" with a career path of 4+ clubs":"")+". Pick another filter (or Everyone).");return}
 draw()}
@@ -282,8 +289,8 @@ function classicGoal(){
 const p=S.deck[S.i],me=S.pl[S.t];stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);sv();achCheck();cue("goal",q);buzz(VIB.solve);confetti();S.fx="glow";draw()}
 function classicMiss(skip,pn){
 const me=S.pl[S.t];
-if(S.sh<5){S.sh++;S.t=(S.t+1)%S.pl.length;S.err=(skip?"Skipped. ":"Not quite"+(pn?", minus 1. ":". "))+"Clue "+S.sh+" goes to "+S.pl[S.t].n+"."}
-else{stopT();S.done=true;S.last=-1;S.run=0;S.res.push(0);S.msg="Nobody got that one";S.err="";if(S.solo)S.solo.miss++}
+if(S.sh<5){S.sh++;S.t=(S.t+1)%S.pl.length;S.dl=0;S.err=(skip?"Skipped. ":"Not quite"+(pn?", minus 1. ":". "))+"Clue "+S.sh+" goes to "+S.pl[S.t].n+"."}
+else{stopT();S.dl=0;S.done=true;S.last=-1;S.run=0;S.res.push(0);S.msg="Nobody got that one";S.err="";if(S.solo)S.solo.miss++}
 draw()}
 function guess(skip){
 const p=S.deck[S.i],me=S.pl[S.t];let pn=false;
@@ -294,7 +301,7 @@ if(!skip){const v=norm($("g").value);S.typed=v;if(!v){setErr("er","Type a name f
  cue("miss");buzz(VIB.bad);S.fx="shake";if(S.pen){me.s=Math.max(0,me.s-1);pn=true}}
 classicMiss(skip,pn)}
 
-function next(){S.i++;if(S.i>=S.deck.length||(S.solo&&S.solo.miss>=3)){finish();return}S.sh=1;S.hl=false;S.cs=null;S.t0=0;S.done=false;S.msg="";S.typed="";S.pick=null;S.pickRaw=null;S.err="";if(S.sim){S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}else S.t=(S.t+1)%S.pl.length;enter=true;draw()}
+function next(){S.i++;if(S.i>=S.deck.length||(S.solo&&S.solo.miss>=3)){finish();return}S.sh=1;S.hl=false;S.cs=null;S.t0=0;S.dl=0;S.done=false;S.msg="";S.typed="";S.pick=null;S.pickRaw=null;S.err="";if(S.sim){S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}else S.t=(S.t+1)%S.pl.length;enter=true;draw()}
 /* ---- Item 1: simultaneous guessing (Classic, pass-the-phone) ----
    Everyone sees the same clue and seals one guess per clue step. No turn order, no instant
    feedback, no per-player "skip": the group resolves together. Between players the screen is
@@ -305,7 +312,7 @@ function simSeal(rec){ /* seal one player's guess for this step, then pass or re
   S.gs[S.pend]=rec;S.pend++;stopT();
   if(S.pend<S.pl.length){S.step="gate";S.err="";S.hl=false;enter=true;draw();return}
   simResolve()}
-function simStart(){S.step="input";S.err="";enter=true;draw()}
+function simStart(){S.step="input";S.err="";S.dl=0;enter=true;draw()}
 function simLock(){const p=S.deck[S.i],raw=($("g").value||"").trim();
   if(!raw){setErr("er","Type a name first");$("g").focus();return}
   simSeal({t:raw.slice(0,40),ok:hit(norm(raw),p),hl:!!S.hl})}
@@ -313,7 +320,7 @@ function simPass(){simSeal(null)} /* "no guess" is per player and never advances
 function simTimeout(){simSeal(null)}
 function simResolve(){ /* the single, shared reveal for this clue step */
   const p=S.deck[S.i],sh=S.sh,solvers=[];
-  S.gs.forEach((g,k)=>{if(!g)return;if(g.ok){const tot=Math.max(1,6-sh-(g.hl?1:0))+tier(p);S.pl[k].s+=tot;g.pts=tot;solvers.push(k)}else g.pts=0});
+  S.gs.forEach((g,k)=>{if(!g)return;if(g.ok){const tot=Math.max(1,6-sh-(g.hl?1:0))+tier(p);S.pl[k].s+=tot;g.pts=tot;solvers.push(k)}else{g.pts=0;if(S.pen)S.pl[k].s=Math.max(0,S.pl[k].s-1)}});
   S.done=solvers.length>0||sh>=5;
   if(solvers.length){ /* one stats bump per solved round, exactly like the turn-based path */
     S.res.push(sh);S.msg=S.pl.filter((_,k)=>solvers.indexOf(k)>=0).map(x=>x.n).join(", ")+" solved it on clue "+sh;
@@ -359,7 +366,7 @@ function simRender(){
   if(!S.done&&S.step==="gate"){$("simg").onclick=simStart}
   else if(!S.done&&S.step==="input"){
     $("gb").onclick=simLock;$("sk").onclick=simPass;
-    if($("hl"))$("hl").onclick=()=>{const k=left;S.hl=true;draw();left=k};
+    if($("hl"))$("hl").onclick=()=>{S.hl=true;draw()};
     $("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")simLock()};
     $("g").focus({preventScroll:true});runT(simTimeout)}
   else{$("nx").onclick=simAdvance}
@@ -407,7 +414,7 @@ const stxt="YouKnowBall ⚽ "+(S.teams?lab+" — Team A "+a+" – "+b+" Team B":
 $("cp").onclick=()=>share(stxt,$("cp"));$("chf").onclick=()=>challenge($("chf"));return}
 if(S.sim){simRender();return}
 const p=S.deck[S.i],N=S.deck.length,cs=S.cs||(S.cs=clues(p)),tr=tier(p);
-if(!S.t0)S.t0=Date.now();
+if(!S.t0)S.t0=Date.now();if(S.T&&!S.dl&&!S.done)S.dl=Date.now()+S.T*1000;
 const fresh=S.nk!==S.i+":"+S.sh;S.nk=S.i+":"+S.sh;
 const sk=S.last===S.t&&S.run>0?S.run:0,skNew=sk&&S.sk!==sk;S.sk=sk;
 const nPrev=S.done?S.sh:S.sh-1;
@@ -429,7 +436,7 @@ $("app").innerHTML=h;
 rgSave();
 say(S.done?S.msg+". The answer was "+p.n:"Clue "+S.sh+". "+cs[S.sh-1]);
 if(S.pick)wirePicks(i=>{const chosen=S.pickRaw[i];S.pick=null;S.pickRaw=null;if(chosen===S.deck[S.i])classicGoal();else{const pn=!!S.pen;if(pn)S.pl[S.t].s=Math.max(0,S.pl[S.t].s-1);classicMiss(false,pn);if(!S.done){S.err="That is "+chosen.n+", not this round's player. "+S.err;draw()}}});
-if(S.done){$("nx").onclick=next}else{$("gb").onclick=()=>guess(false);$("sk").onclick=()=>guess(true);if($("hl"))$("hl").onclick=()=>{const k=left;S.hl=true;draw();left=k};$("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")guess(false)};$("g").focus({preventScroll:true});runT()}}
+if(S.done){$("nx").onclick=next}else{$("gb").onclick=()=>guess(false);$("sk").onclick=()=>guess(true);if($("hl"))$("hl").onclick=()=>{S.hl=true;draw()};$("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")guess(false)};$("g").focus({preventScroll:true});runT()}}
 $("tg").onclick=()=>setTheme(document.documentElement.dataset.theme!=="light");
 
 let RM=null,R=null,OL=null,HS=null,olCounted="";
@@ -466,30 +473,43 @@ else{pr=new Peer(undefined,ice);
 pr.on("open",id=>{myid=id;mem[id]={};hc=pr.connect(NS+name,{reliable:true});hc.on("open",()=>{done=true;res(api)});hc.on("data",d=>{if(d&&d.t==="s"){mem=d.m;fire()}if(d&&d.t==="x"){if(OL)OL.gone=1;olFail(d.m)}});hc.on("close",()=>{mem={};fire();olRetry()});setTimeout(()=>{if(!done)rej({code:"not_found"})},15000)});
 pr.on("error",e=>{if(!done)rej({code:e.type==="peer-unavailable"?"not_found":"upstream_error"})})}
 })}}
-(async()=>{try{RM=window.claude?await window.claude.use("room"):null;RSRC=RM?"claude":""}catch(e){RM=null}if(!RM&&window.Peer){RM=peerRoom();RSRC="peer"}if(S.ph==="setup"){setup();setTimeout(invGo,0)}})();
+(async()=>{try{RM=window.claude?await window.claude.use("room"):null;RSRC=RM?"claude":""}catch(e){RM=null}if(S.ph==="setup"){setup();setTimeout(invGo,0)}})();
 const CODE="abcdefghjkmnpqrstuvwxyz23456789",genCode=()=>Array.from({length:6},()=>CODE[Math.floor(Math.random()*CODE.length)]).join("");
 const NOROOM="Online play is not available right now. Check your connection and reload.";
+function olLoad(){
+ const p=RM?Promise.resolve(true):peerReady().then(ok=>{if(ok&&!RM){RM=peerRoom();RSRC="peer"}return !!RM});
+ if(RSRC!=="claude")qrReady();
+ return p.then(ok=>{
+  if(S.ph==="setup"&&cfg.mode==="o"){
+   const e=$("er");
+   if(e){if(ok&&e.textContent===NOROOM)e.textContent="";if(!ok&&!e.textContent)e.textContent=NOROOM}
+  }
+  if(ok)invGo();
+  return ok
+ })
+}
 function olSetup(h){
-h+='<h3>Your name</h3><input id="on" maxlength="14" autocomplete="off" placeholder="Name" aria-label="Your name" value="'+esc(cfg.on||"")+'"><div class="r" style="margin-top:12px">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"]],[5,10,15].includes(cfg.R)?cfg.R:10)+opt("sp","New clue every",[[10,"10 seconds"],[15,"15 seconds"],[20,"20 seconds"]],cfg.sp||15)+opt("og","Guessing",[["live","Live race"],["sim","Simultaneous"]],cfg.og||"live")+poolCtl(cfg.pool)+'<div style="flex:1 1 100%"><label class="lab" for="ors">Room seed, optional</label><input id="ors" maxlength="10" placeholder="Empty = random" style="margin-top:6px" autocomplete="off" aria-label="Room seed, optional" value="'+esc(cfg.rs||"")+'"></div>'+poolExtra(cfg.pool)+'</div><div class="opts"><label><input type="checkbox" id="o_otm"'+(cfg.otm?" checked":"")+'>Teams, A vs B</label><label><input type="checkbox" id="o_pen"'+(cfg.pen?" checked":"")+'>Wrong guess costs 1</label><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div><div class="step"><i>03</i>Open the room</div><button class="btn" id="hs" type="button" style="width:100%">Host a room</button><h3 style="margin:22px 0 10px">Or join a friend</h3><div class="r"><input id="jc" maxlength="6" autocomplete="off" autocapitalize="off" placeholder="Room code" aria-label="Room code"><button class="gh" id="jn" type="button" style="flex:0 0 auto">Join room</button></div><div class="err" aria-live="polite" id="er">'+(RM?"":NOROOM)+'</div><p class="who" style="font-size:13px">'+(RSRC==="claude"?"Everyone playing must open this page while signed in to claude.ai with access to it. People on a public link can not join a room.":"Share the code with friends anywhere. Everyone opens this page and taps Join room.")+'</p></div>';
+h+='<h3>Your name</h3><input id="on" maxlength="14" autocomplete="off" placeholder="Name" aria-label="Your name" value="'+esc(cfg.on||"")+'"><div class="r" style="margin-top:12px">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"]],[5,10,15].includes(cfg.R)?cfg.R:10)+opt("sp","New clue every",[[10,"10 seconds"],[15,"15 seconds"],[20,"20 seconds"]],cfg.sp||15)+opt("og","Guessing",[["live","Live race"],["sim","Simultaneous"]],cfg.og||"live")+poolCtl(cfg.pool)+'<div style="flex:1 1 100%"><label class="lab" for="ors">Room seed, optional</label><input id="ors" maxlength="10" placeholder="Empty = random" style="margin-top:6px" autocomplete="off" aria-label="Room seed, optional" value="'+esc(cfg.rs||"")+'"></div>'+poolExtra(cfg.pool)+'</div><div class="opts"><label><input type="checkbox" id="o_otm"'+(cfg.otm?" checked":"")+'>Teams, A vs B</label><label><input type="checkbox" id="o_pen"'+(cfg.pen?" checked":"")+'>Wrong guess costs 1</label><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div><div class="step"><i>03</i>Open the room</div><button class="btn" id="hs" type="button" style="width:100%">Host a room</button><h3 style="margin:22px 0 10px">Or join a friend</h3><div class="r"><input id="jc" maxlength="6" autocomplete="off" autocapitalize="off" placeholder="Room code" aria-label="Room code"><button class="gh" id="jn" type="button" style="flex:0 0 auto">Join room</button></div><div class="err" aria-live="polite" id="er"></div><p class="who" style="font-size:13px">'+(RSRC==="claude"?"Everyone playing must open this page while signed in to claude.ai with access to it. People on a public link can not join a room.":"Share the code with friends anywhere. Everyone opens this page and taps Join room.")+'</p></div>';
 $("app").innerHTML=h;
  wireHub();
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;save();enter=true;setup();post()});
 document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
-const go=host=>{const nm=$("on").value.trim(),code=host?genCode():$("jc").value.trim().toLowerCase();if(!RM){setErr("er",NOROOM);return}if(!nm){setErr("er","Add your name first");return}if(!host&&!/^[a-z0-9]{6}$/.test(code)){setErr("er","Enter the 6 character room code");return}cfg.on=nm;if(host){cfg.R=+$("rd").value;cfg.sp=+$("sp").value;cfg.og=$("og").value;cfg.otm=$("o_otm").checked;cfg.pool=$("pl").value;if($("ors"))cfg.rs=$("ors").value.trim().toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,10)}save();olStart(host,nm,code)};
-$("hs").onclick=()=>go(true);$("jn").onclick=()=>go(false);$("on").onkeydown=e=>{if(e.key==="Enter"&&$("jc").value.trim())$("jn").click()}}
+const go=async host=>{const nm=$("on").value.trim(),code=host?genCode():$("jc").value.trim().toLowerCase();if(!nm){setErr("er","Add your name first");return}if(!host&&!/^[a-z0-9]{6}$/.test(code)){setErr("er","Enter the 6 character room code");return}if(!RM){if(!await olLoad()){setErr("er",NOROOM);return}if(S.ph!=="setup"||!$("on"))return}setErr("er","");cfg.on=nm;if(host){cfg.R=+$("rd").value;cfg.sp=+$("sp").value;cfg.og=$("og").value;cfg.otm=$("o_otm").checked;cfg.pool=$("pl").value;if($("ors"))cfg.rs=$("ors").value.trim().toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,10)}save();olStart(host,nm,code)};
+$("hs").onclick=()=>go(true);$("jn").onclick=()=>go(false);$("on").onkeydown=e=>{if(e.key==="Enter"&&$("jc").value.trim())$("jn").click()};olLoad().catch(()=>{})}
 const olCard=(h,c)=>{$("app").innerHTML='<div class="card '+(c||"narrow")+'">'+h+'<p id="ost" class="who ost" role="status" aria-live="polite"></p></div>';post()};
 const oclHtml=(cl,fin)=>cl.map((c,i)=>!fin&&i===cl.length-1?'<div class="cl slab nw"><em class="cn">Clue '+(i+1)+' of 5</em><span class="ct" data-fit>'+esc(c)+'</span></div>':'<div class="cl tk'+(!fin&&i===cl.length-2?" dr":"")+'" style="--age:'+((fin?cl.length:cl.length-1)-i)+'"><em>'+(i+1)+'</em><span>'+esc(c)+'</span></div>').join("");
 /* room settings, shown in the lobby before the host starts (identical for every player) */
 const osetHtml=s=>{const t=(s&&s.set)||{},r=Number(t.r),sp=Number(t.sp);return '<p class="who oset" role="note">Room settings: <b>'+(isFinite(r)&&r>0?r:"")+'</b> rounds · new clue every <b>'+(isFinite(sp)&&sp>0?sp:"")+'s</b> · Teams <b>'+(t.teams?"on":"off")+'</b> · Guessing <b>'+(t.gmode==="sim"?"Simultaneous":"Live race")+'</b> · Wrong guess <b>'+(t.pen?"costs 1":"free")+'</b></p>'};
 /* Client-side join QR (Item 3): the vendored MIT qrcode-generator (js/qrcode.js, global
-   `qrcode`) renders the invite link to an inline SVG. If the library is missing or throws,
-   qrSvg returns null and the lobby keeps just the code + copy link (graceful degradation). */
+   `qrcode`) is loaded on demand and renders the invite link to an inline SVG. If the library
+   is missing or throws, qrSvg returns null and the lobby keeps just the code + copy link. */
 function qrSvg(text){
  try{ if(typeof qrcode!=="function"||!text)return null;
   const q=qrcode(0,"M");q.addData(text);q.make();
   return q.createSvgTag({cellSize:4,margin:4,scalable:true,alt:"QR code for the room invite link",title:"Room invite"});
  }catch(e){return null}
 }
+function olQr(iu){const e=$("oqr");if(!e)return;const svg=qrSvg(iu);e.innerHTML=svg?'<p class="who">Scan to join</p>'+svg:"";e.hidden=!svg}
 function olStatus(m){const e=$("ost");if(e)e.textContent=m||""}
 let rejoins=0,WL=null;
 function olRetry(){if(!OL||OL.host||OL.gone||OL.hgone||S.ph!=="ol")return;rejoins++;if(rejoins>3){olHostEnd("Lost the connection to the host.");return}olStatus("Connection lost. Rejoining ("+rejoins+"/3)...");const n=OL.nm,c=OL.code;setTimeout(()=>{if(OL&&!OL.host&&!OL.gone&&S.ph==="ol")olStart(false,n,c)},2000)}
@@ -579,7 +599,7 @@ if(sig!==OL.sig){OL.sig=sig;OL.nc=0;OL.rv=0;OL.cf=0;OL.fk=0;OL.simc=0;OL.hold=nu
 olUpd(s)}
 function olBuild(s){
 const lv='<button class="gh" id="lv" type="button">Leave room</button>';
-if(s.ph==="lobby"){const iu=location.origin+location.pathname+"?room="+OL.code;olCard('<h3>Room code</h3><div class="code" data-fit>'+esc(OL.code.toUpperCase())+'</div><p class="who" style="margin-top:0">Friends open this page, tap Online, and join with this code.</p>'+osetHtml(s)+'<div class="chips" id="opl"></div>'+(RSRC==="peer"?'<button class="gh" id="inv" type="button" style="margin-bottom:14px">Copy invite link</button><div class="oqr" id="oqr"></div>':"")+(OL.host?'<div class="r"><button class="btn" id="st2" type="button">Start game</button>'+lv+'</div>':'<p class="who">Waiting for the host to start.</p>'+lv));$("lv").onclick=olLeave;if(OL.host)$("st2").onclick=hostStart;if($("inv"))$("inv").onclick=()=>{if(navigator.share)navigator.share({title:"YouKnowBall",text:"Join my room",url:iu}).catch(()=>{});else cp($("inv"),iu)};if($("oqr")){const svg=qrSvg(iu);$("oqr").innerHTML=svg?'<p class="who">Scan to join</p>'+svg:"";$("oqr").hidden=!svg}return}
+if(s.ph==="lobby"){const iu=location.origin+location.pathname+"?room="+OL.code;olCard('<h3>Room code</h3><div class="code" data-fit>'+esc(OL.code.toUpperCase())+'</div><p class="who" style="margin-top:0">Friends open this page, tap Online, and join with this code.</p>'+osetHtml(s)+'<div class="chips" id="opl"></div>'+(RSRC==="peer"?'<button class="gh" id="inv" type="button" style="margin-bottom:14px">Copy invite link</button><div class="oqr" id="oqr"></div>':"")+(OL.host?'<div class="r"><button class="btn" id="st2" type="button">Start game</button>'+lv+'</div>':'<p class="who">Waiting for the host to start.</p>'+lv));$("lv").onclick=olLeave;if(OL.host)$("st2").onclick=hostStart;if($("inv"))$("inv").onclick=()=>{if(navigator.share)navigator.share({title:"YouKnowBall",text:"Join my room",url:iu}).catch(()=>{});else cp($("inv"),iu)};if($("oqr")){const oc=OL.code;olQr(iu);qrReady().then(ok=>{if(ok&&OL&&OL.code===oc&&$("oqr")&&$("oqr").hidden)olQr(iu)})}return}
 if(s.ph==="end"){if(OL&&!OL.ec){OL.ec=1;ST.g=(ST.g||0)+1;sv()}const teams=!!(s.set&&s.set.teams),L=s.sc.slice().sort((a,b)=>b[1]-a[1]);let ta=0,tb=0;if(teams)L.forEach(x=>{if(x[3]===0)ta+=x[1];else if(x[3]===1)tb+=x[1]});olCard('<h3>Full time</h3>'+L.map((x,k)=>'<div class="row'+(k?"":" top1")+'" style="animation-delay:'+k*40+'ms"><span><i class="rk">'+(k+1)+'</i>'+esc(x[0])+(x[2]===me()?" (you)":"")+'</span><b data-to="'+x[1]+'" data-from="0">'+x[1]+'</b></div>').join("")+(teams?'<p class="who">Team A <b>'+ta+'</b> and Team B <b>'+tb+'</b>'+(ta===tb?" \u2014 the teams tie.":". Team "+(ta>tb?"A":"B")+" wins.")+'</p>':"")+'<p class="who"><b>'+esc(L.length&&L[0][1]>0?L[0][0]:"Nobody")+'</b> takes it.</p><div class="r">'+(OL.host?'<button class="btn" id="ag2" type="button">Back to lobby</button>':"")+lv+'</div>');if(L.length&&L[0][1]>0)confetti();$("lv").onclick=olLeave;if(OL.host)$("ag2").onclick=()=>{HS.ph="lobby";hostPub();olRender();try{R.lock(false)}catch(e){}};return}
 const sim=s.gmode==="sim";
 olCard('<div class="hd bug"><span class="rd">Round <b id="orn"></b></span><span class="wp">Worth <b id="ow"></b></span>'+(sim?'<span class="osub" id="osub" role="status"></span>':"")+'<span id="ot" class="tn"></span></div><div class="stack" id="ocl"></div><div class="bar"><i id="otb"></i></div><div id="orv"></div><input id="og" aria-label="Your guess" placeholder="Type a name" autocomplete="off" autocapitalize="off"><div class="err" id="ofb"></div><div class="r"><button class="btn" id="ogb" type="button">'+(sim?"Lock in guess":"Guess")+'</button>'+lv+'</div><div class="strip" id="obw"><span class="strip-l">Live scores</span><div id="obd"></div></div>',"play olp");
@@ -655,11 +675,14 @@ function krPrompts(daily,dk){
  seed=null;return deck;
 }
 function krStart(daily,dk){
- clearInterval(kcdIv);
  if(!KD){setErr("er","Krillion data is missing. Reload the page.");return}
  const key=daily?(dk||dkey(new Date())):"";
  if(daily&&ST.kdaily&&ST.kdaily[key]){S={ph:"kr",kr:{daily:true,dk:key,phase:"done",saved:ST.kdaily[key]}};enter=true;draw();return}
- if(ST.rgk){ST.rgk=null;sv()}
+ if(ST.rgk){
+  if(!confirm("A Krillion dive is in progress. Start a new dive and discard the saved one?"))return;
+  ST.rgk=null;sv()
+ }
+ clearInterval(kcdIv);
  const deck=krPrompts(daily,key);
  if(deck.length<7){setErr("er","Not enough Krillion prompts in the answer bank.");return}
  S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,end:Date.now()+KPREVIEW*1000,tries:0,typed:"",picks:[],confirm:null,ans:[],total:0,msg:""}};
@@ -992,7 +1015,7 @@ function rgSave(){try{
  ST.rg={v:RGV,m:S.mode,dk:S.dk||null,deck:S.deck.map(p=>p.n),i:S.i,sh:S.sh,t:S.t,done:!!S.done,msg:S.msg||"",
   names:S.pl.map(x=>x.n),pl:S.pl.map(x=>x.s),cs:S.cs||null,res:S.res.slice(),run:S.run,last:S.last,hl:!!S.hl,
   pen:!!S.pen,ac:!!S.ac,teams:!!S.teams,T:S.T||0,solo:S.solo?{miss:S.solo.miss,endless:!!S.solo.endless}:null,
-  seed:typeof seed==="number"?seed:null,ch:CH?CH.code:null,el:S.t0?Date.now()-S.t0:0};
+  seed:typeof seed==="number"?seed:null,ch:CH?CH.code:null,el:S.t0?Date.now()-S.t0:0,dl:S.dl||0};
  sv()}catch(e){}}
 function rgClear(){try{if(ST.rg){ST.rg=null;sv()}}catch(e){}}
 function rgQuit(){if(S&&RGM.indexOf(S.mode)>=0)rgClear();wsClear();ggClear();if(ST.rgk){ST.rgk=null;sv()}} /* quitting a resumable game abandons it */
@@ -1057,7 +1080,7 @@ function rgResume(){const r=rgGet();if(!r){enter=true;draw();return}
  S={ph:"play",mode:r.m,dk:r.dk,pl:r.names.map((n,k)=>({n:n,s:r.pl[k]})),deck:r.deck.map(n=>r.by[n]),
   i:r.i,sh:r.sh,t:r.t,done:!!r.done,msg:r.msg||"",err:"",last:typeof r.last==="number"?r.last:-1,hl:!!r.hl,
   cs:r.cs,res:r.res.slice(),run:r.run||0,t0:Date.now()-(r.el||0),pen:!!r.pen,ac:!!r.ac,teams:!!r.teams,
-  T:r.T||0,solo:r.solo||null};
+  T:r.T||0,dl:(r.T&&Number.isFinite(r.dl)&&r.dl>0)?r.dl:0,solo:r.solo||null};
  enter=true;draw()}
 function rgDiscard(){rgClear();enter=true;draw()}
 function addArchive(){const card=$("app").querySelector(".card");if(!card)return;const box=document.createElement("div");box.className="arch";box.innerHTML='<h3 style="margin:18px 0 8px">Previous days</h3><div class="chips" id="ar" style="margin:0"></div>';card.appendChild(box);const w=$("ar");for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d),done=ST.daily[k];const b=document.createElement("button");b.type="button";b.className="gh";b.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+(done?" ✓":"");b.onclick=()=>start("d",k);w.appendChild(b)}}
