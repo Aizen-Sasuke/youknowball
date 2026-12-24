@@ -468,10 +468,10 @@ b.pop{display:inline-block;animation:pp .3s var(--ease)}
 /* ---------- Krillion: floodlit night pitch ---------- */
 body:has(.kstage) .top,body:has(.kstage) .hero,body:has(.kstage) .how,body:has(.kstage) .foot{display:none}
 .w:has(.kstage){max-width:none;padding:0 0 10px}
-.kstage{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(80% 55% at 50% 0%,#1A3EA8 0%,transparent 62%),linear-gradient(180deg,var(--kbg) 0%,var(--kturf) 100%)}
+.kstage{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(rgba(4,9,21,.42),rgba(4,9,21,.55)),url("../media/krillion/krillion-bg.webp") center/cover no-repeat #040915}
 .kcrowd,.kflood,.kburst{display:none}
 .kscene{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;aspect-ratio:2/1;opacity:.92}
-.kturf{fill:var(--kturf)}
+.kturf{fill:transparent}
 .kplines{fill:none;stroke:var(--kline);stroke-width:1.4}
 .kgoal rect{fill:var(--kgoal);stroke:var(--kline-strong);stroke-width:2.4}
 .knet{stroke:var(--knet);stroke-width:.9;fill:none;transform-origin:200px 72px}
