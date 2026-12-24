@@ -76,7 +76,7 @@ Some strict networks block direct connections. If a friend cannot join, add a TU
 
 - `index.html`: markup shell · `manifest.webmanifest` + icons: installable app
 - `sw.js`: offline service worker · `404.html`: friendly 404 (Pages + Vercel)
-- `css/main.css`: the whole visual layer (Matchday Paper) · `css/fonts/`: vendored Anton, Bricolage Grotesque and Atkinson Hyperlegible with OFL licences · `media/krillion/`: six 1080p60 finish reels in WebM + MP4 plus the Krillion stadium backdrop, precached for offline play
+- `css/main.css`: the whole visual layer (Matchday Paper) · `css/fonts/`: vendored Anton, Bricolage Grotesque and Atkinson Hyperlegible with OFL licences · `media/krillion/`: six 1080p60 finish reels in WebM + MP4 plus the Krillion stadium backdrop, precached for offline play · `media/menu-bg.webp`: default site menu backdrop
 - `js/data.js`: player data · `js/krillion-data.js`: generated CC0 Krillion answer bank · `js/fx.js`: presentation helpers (fit, FLIP, pulse, tween) · `js/qrcode.js`: vendored QR encoder (qrcode-generator v1.4.4, MIT — see the header in the file) · `js/app.js`: game logic and screens
 - `pipeline/krillion.py`: offline CC0 answer-bank build · `tools/validate-krillion.mjs`: CI check for that bank
 - See `REDESIGN.md` for changelog, test checklist and fragile-code notes.

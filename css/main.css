@@ -61,13 +61,14 @@
 }
 
 /* ---------- base ---------- */
-html{background:var(--bg);scroll-padding-top:12px;-webkit-text-size-adjust:100%}
+html{background:#040915;scroll-padding-top:12px;-webkit-text-size-adjust:100%}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100svh;padding-top:env(safe-area-inset-top,0px);border-top:5px solid var(--accent);background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--fb);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
-  radial-gradient(58% 42% at 92% -8%,var(--glow1),transparent 68%),
-  radial-gradient(46% 34% at 0% 2%,var(--glow2),transparent 72%),
-  radial-gradient(var(--grid) 1px,transparent 1.4px) 0 0/22px 22px}
+body{margin:0;min-height:100vh;min-height:100svh;padding-top:env(safe-area-inset-top,0px);border-top:5px solid var(--accent);background:transparent;color:var(--ink);font:400 17px/1.55 var(--fb);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:#040915 url("../media/menu-bg.webp") center/cover no-repeat}
+:root[data-theme="light"] .brand,:root[data-theme="light"] .hero h1,:root[data-theme="light"] .modeshead h3,:root[data-theme="light"] .how summary,:root[data-theme="light"] .foot{color:#FFF9EA}
+:root[data-theme="light"] .tag,:root[data-theme="light"] .modeshead p,:root[data-theme="light"] .foot{color:#D9E1FF}
+:root[data-theme="light"] .top{border-color:rgba(255,249,234,.32)}
+:root[data-theme="light"] .foot a{color:#FFD666}
 ::selection{background:var(--pop);color:var(--pop-ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [hidden]{display:none!important}

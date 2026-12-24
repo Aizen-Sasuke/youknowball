@@ -304,3 +304,7 @@ v45 was clean but too plain and still hid Krillion in the mode menu. v46 keeps v
 ## v54
 - **Krillion backdrop only.** Removed the inline SVG player/keeper/goal/ball scene and its shot, net, jump and dive animations from the Krillion stage (`krScene()` and the associated CSS rules/keyframes); the floodlit stadium artwork is now the whole backdrop.
 - **Shell.** Cache is `ykb-v54` and asset links are `?v=54`.
+
+## v55
+- **Site menu backdrop.** The default home/menu background is now the supplied deep-blue underwater artwork (`media/menu-bg.webp`, 14 KB WebP) fixed behind the page in both themes, on every non-Krillion screen. In the light theme the handful of page-level labels (brand, section heading, footer) flip to cream/soft-blue so they stay readable on the dark backdrop; cards, buttons and controls are unchanged.
+- **Shell.** Cache is `ykb-v55` and asset links are `?v=55`. The backdrop is precached for offline play.
