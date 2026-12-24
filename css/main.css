@@ -551,8 +551,36 @@ body[data-ktier] .kscene .kball,body[data-ktier] .kscene .kballmark,body[data-kt
 .kall .krow b{flex:none;font:800 14px/1.4 var(--fd)}
 .kall .krow span{min-width:0;overflow-wrap:anywhere}
 .kthumb{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 0;padding:5px 6px 5px 12px;background:var(--field);border:2px solid var(--line-strong);border-radius:12px;font:800 12px/1.3 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.kthumb{flex-wrap:wrap}
 .kthumb .gh{min-height:44px;padding:0 12px;font-size:12px;box-shadow:none}
+.kthumb-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto}
 
+
+/* ---------- Krillion finish reels (v51) ---------- */
+body:has(.kreel){overflow:hidden}
+body:has(.kreel) .top,body:has(.kreel) .hero,body:has(.kreel) .how,body:has(.kreel) .foot,body:has(.kreel) .tabbar{display:none}
+.kreel{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;isolation:isolate;padding:calc(14px + env(safe-area-inset-top,0px)) clamp(14px,3vw,30px) calc(16px + env(safe-area-inset-bottom,0px));color:var(--cover-ink);
+  background:repeating-linear-gradient(135deg,transparent 0 24px,rgba(255,249,234,.035) 24px 26px),radial-gradient(75% 58% at 50% 0%,rgba(255,201,60,.18),transparent 62%),linear-gradient(180deg,#0A1430 0%,#040915 100%);
+  animation:kreelIn .22s ease both;cursor:pointer;touch-action:manipulation}
+.kreel-v{position:absolute;inset:0;z-index:-2;display:block;width:100%;height:100%;object-fit:contain;background:transparent;pointer-events:none;opacity:0;transition:opacity .16s ease}
+.kreel-v.on{opacity:1}
+.kreel-top,.kreel-foot{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kreel-top{pointer-events:none}
+.kreel-brand{padding:4px 10px;font:800 12px/1.2 var(--fd);letter-spacing:.12em;text-transform:uppercase;color:var(--pop-ink);background:var(--pop);border:1.5px solid #040915;border-radius:6px;box-shadow:2px 2px 0 rgba(0,0,0,.45)}
+.kreel-finish{display:inline-flex;align-items:center;gap:8px;min-width:0;padding:5px 6px 5px 12px;color:var(--cover-ink);background:rgba(7,14,34,.72);border:1.5px solid rgba(255,249,234,.55);border-radius:999px;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.kreel-finish b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 13px/1.1 var(--fd);letter-spacing:.08em;text-transform:uppercase}
+.kreel-finish i{flex:none;padding:2px 9px;font:400 19px/1 var(--fp);font-style:normal;letter-spacing:.02em;color:var(--pop-ink);background:var(--pop);border-radius:999px}
+.kreel-foot{flex-direction:column;gap:8px;text-align:center}
+.kreel-skip{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;color:var(--cover-ink);background:rgba(7,14,34,.74);border:2px solid rgba(255,249,234,.72);border-radius:999px;font:800 13px/1 var(--fd);letter-spacing:.08em;text-transform:uppercase;box-shadow:3px 3px 0 rgba(0,0,0,.4);cursor:pointer}
+.kreel-skip:hover{background:rgba(255,249,234,.16);border-color:var(--cover-ink)}
+.kreel-skip:focus-visible{outline:3px solid var(--pop);outline-offset:3px}
+.kreel-hint{margin:0;font:700 12px/1.3 var(--fd);letter-spacing:.05em;text-transform:uppercase;color:var(--cover-sub);text-shadow:0 1px 4px rgba(0,0,0,.8)}
+@keyframes kreelIn{from{opacity:0}to{opacity:1}}
+/* After a reel, the stage stays as a settled finish instead of replaying the old inline shot. */
+body[data-kv="1"] .kscene .kball,body[data-kv="1"] .kscene .kballmark{animation:none!important;transform:translate(var(--tx),var(--ty)) rotate(540deg);opacity:1}
+body[data-kv="1"] .kscene .kshot-trail{animation:none!important;stroke-dashoffset:0;opacity:.35}
+body[data-kv="1"] .kscene .knet{animation:none!important;transform:scaleX(1)}
+body[data-kv="1"] .kscene .kkeeper>*,body[data-kv="1"] .kscene .kstriker{animation:none!important;transform:none}
 
 /* ---------- Krillion result sheet + logbook ---------- */
 .ksheet{width:100%;margin:0}

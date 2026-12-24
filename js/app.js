@@ -641,9 +641,23 @@ flipList($("obd"),s.sc.slice().sort((a,b)=>b[1]-a[1]).map(x=>'<div class="row" d
    fresh set and skips recently seen prompts. Answers come from the dated CC0 bank in
    js/krillion-data.js. Current-club facts are never read from that bank. */
 const KPREVIEW=3,KANSWER=25,KMAX=700,KTL=["Tap-in","Close finish","Free kick","Panenka","Screamer","One in a krillion"];
-let kriv=null;
+let kriv=null,krReel=null,krReelTm=null,krReelFocus=false;
 const krStop=()=>{clearInterval(kriv);kriv=null};
+/* Full-screen finish reels: five shots plus Miss; Tap-in is shared by the 10 and 15 point tiers. */
+const KREEL={10:"tap-in",15:"tap-in",30:"off-the-post",60:"screamer",85:"panenka",100:"top-bins"};
+const krReelName=last=>"youknowball-"+(last&&last.ok?(KREEL[last.pts]||"tap-in"):"miss");
+const krReelAllowed=()=>!cfg.low&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
 function krSave(){try{const K=S&&S.kr;if(K&&K.phase!=="done"&&K.phase!=="all"){ST.rgk={v:1,kr:K}}else if(ST.rgk){ST.rgk=null}sv()}catch(e){}}
+function krReelStop(){if(krReelTm){clearTimeout(krReelTm);krReelTm=null}const v=$("kvid");if(v){try{v.pause()}catch(e){}}}
+function krReelSet(last){
+ const ok=!!(last&&last.ok),t=ok?KD.tiers.indexOf(last.pts):-1;
+ krReel={ok,pts:ok?last.pts:0,name:ok?(KFIN[t]||"FINISH"):"MISS",file:krReelName(last)};
+ krReelFocus=false;
+}
+function krReelDone(){
+ if(!krReel)return;
+ krReelStop();krReel=null;krReelFocus=true;krRender();
+}
 const krMeter=pts=>{const i=KD?KD.tiers.indexOf(pts):-1;return '<span class="kmeter">'+KD.tiers.map((t,k)=>'<i'+(k<=i?' class="on"':"")+'></i>').join("")+'</span>'};
 /* The persistent pitch: one SVG scene behind every Krillion screen. */
 const KFIN=["TAP-IN","TAP-IN","OFF THE POST","SCREAMER","PANENKA","TOP BINS"];
@@ -661,6 +675,24 @@ function krScene(){
   +'<g class="kburst"><path d="M270 60l14-18M270 60l20-3M270 60l9 15M270 60l-3-20"/></g>'
   +'</svg></div>';
 }
+function krReelRender(){
+ krReelStop();
+ const r=krReel,base="media/krillion/"+r.file,V=VQ,sayTxt=r.ok?r.name+" finish. "+r.pts+" points.":"Miss. 0 points.";
+ const label=r.ok?r.name+" finish, "+r.pts+" points":"Miss, 0 points";
+ $("app").innerHTML='<div class="kreel" role="dialog" aria-modal="true" aria-label="'+esc(label)+'">'
+  +'<video id="kvid" class="kreel-v" muted playsinline preload="auto" autoplay aria-hidden="true">'
+  +'<source src="'+base+'.webm'+V+'" type="video/webm"><source src="'+base+'.mp4'+V+'" type="video/mp4"></video>'
+  +'<div class="kreel-top" aria-hidden="true"><span class="kreel-brand">Krillion finish</span><strong class="kreel-finish"><b>'+esc(r.name)+'</b><i>'+(r.ok?"+"+r.pts:"0")+'</i></strong></div>'
+  +'<div class="kreel-foot"><button class="kreel-skip" id="kskip" type="button">Skip finish</button><p class="kreel-hint">Tap anywhere, Enter or Space to skip</p></div></div>';
+ const el=document.querySelector(".kreel"),v=$("kvid");
+ el.onclick=krReelDone;
+ v.onloadeddata=()=>{if(!krReel)return;v.classList.add("on");const p=v.play();if(p&&p.catch)p.catch(()=>krReelDone())};
+ v.onended=krReelDone;v.onerror=krReelDone;
+ v.querySelectorAll("source").forEach(s=>s.addEventListener("error",()=>setTimeout(()=>{if(krReel&&v.networkState===3)krReelDone()},0)));
+ krReelTm=setTimeout(krReelDone,8000);
+ say(sayTxt);
+ $("kskip").focus({preventScroll:true});
+}
 function krHud(K){const done=K.ans.length;return '<div class="khud"><span><small>GOALS</small><b>'+K.ans.filter(a=>a.ok).length+'</b></span><span class="kprog"><small>PROMPT '+(K.i+1)+' OF 7</small><i>'+Array.from({length:7},(_,k)=>'<em class="'+(k<done?"on":"")+'"></em>').join("")+'</i></span><span><small>SCORE</small><b>'+K.total+'</b></span></div>'}
 function krScope(p){return "Wikidata snapshot "+KD.snapshot+" · senior club career · fixed editorial tiers"}
 const KODDS=[3,8,20,60,250,1000];
@@ -676,6 +708,7 @@ function krPrompts(daily,dk){
 }
 function krStart(daily,dk){
  if(!KD){setErr("er","Krillion data is missing. Reload the page.");return}
+ if(krReel){krReelStop();krReel=null}krReelFocus=false;
  const key=daily?(dk||dkey(new Date())):"";
  if(daily&&ST.kdaily&&ST.kdaily[key]){S={ph:"kr",kr:{daily:true,dk:key,phase:"done",saved:ST.kdaily[key]}};enter=true;draw();return}
  if(ST.rgk){
@@ -790,10 +823,12 @@ function krResolve(i,typed){
  K.msg=a?"+"+pts+" points · "+(KTL[KD.tiers.indexOf(pts)]||""):"0 points";
   K.resultAt=Date.now();
  if(a){beep(660,.15);buzz(VIB.solve);ST.kb=Math.max(ST.kb||0,K.total);sv()}
+ if(krReelAllowed())krReelSet(K.ans[K.ans.length-1]);else krReel=null;
  krSave();krRender();
 }
 function krNext(){
  const K=S&&S.kr;if(!K)return;
+ krReelFocus=false;
  (ST.krseen=Array.isArray(ST.krseen)?ST.krseen:[]).push(K.seenId||K.deck[K.i].id);
  if(ST.krseen.length>80)ST.krseen=ST.krseen.slice(-80);sv();
  K.i++;K.typed="";K.tries=0;K.msg="";K.picks=[];K.confirm=null;
@@ -860,10 +895,14 @@ function krFull(K){
    +'<h4>YOUR SEVEN SHOTS</h4><div class="kspread">'+g.map((x,k)=>'<i style="height:'+Math.max(5,Math.round(x/100*44))+'px" title="prompt '+(k+1)+': '+x+'"></i>').join("")+'</div><p class="who">Your seven tier scores — fixed editorial tiers, not player percentages.</p>'
   +'<h4>ANSWER MIX · MODELLED ESTIMATE</h4><p class="who">Simulated from the tier table — not a player survey.</p><div class="klog">'+others+'</div></div>';
 }
+function krReplayRow(share){
+ return '<div class="kthumb"><span>REPLAY</span><span class="kthumb-btns"><button class="gh" id="kreplay" type="button">Replay finish</button>'+(share?'<button class="gh" id="kmini" type="button">Share card</button>':"")+'</span></div>';
+}
 function krRender(){
  const K=S&&S.kr;if(!K)return;
+ if(krReel&&K.phase!=="result"){krReelStop();krReel=null}
   if(K.phase==="done"){
-   document.body.dataset.ktier="";
+   document.body.dataset.ktier="";delete document.body.dataset.kv;
    const g=(K.saved&&K.saved.g)||[],total=(K.saved&&typeof K.saved.s==="number")?K.saved.s:(K.total||0);
    const link=location.origin+location.pathname+(K.daily?"?m=k&d="+K.dk:"?m=k");
    const txt="YouKnowBall Krillion · "+(K.daily?"Daily "+K.dk:"Practice")+"\n"+total+"/700\n"+g.map(x=>x>=60?"▓":x>0?"▒":"░").join("")+"\n"+link;
@@ -875,23 +914,29 @@ function krRender(){
    clearInterval(kcdIv);kcdIv=setInterval(()=>{const e=$("kcd");if(e)e.textContent=krClock()},1000);
    say("Full time. "+total+" of 700 points.");return
   }
+ if(krReel){
+  document.body.dataset.ktier="";delete document.body.dataset.kv;
+  krReelRender();return
+ }
  const p=K.deck[K.i],result=K.phase==="result",last=result&&K.ans.length?K.ans[K.ans.length-1]:null;
+ delete document.body.dataset.kv;
  document.body.dataset.ktier=(result&&last&&last.ok)?String(last.pts):"";
  const kden=K.phase==="preview"?KPREVIEW:KANSWER,kw=K.phase==="result"?0:Math.max(0,K.tl/kden*100);
  const tier=last&&last.ok?KD.tiers.indexOf(last.pts):-1;
  const topnav='<div class="ktopnav" role="group" aria-label="Krillion settings"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button">Theme</button><button class="gh" id="kcb" type="button">CB '+(cfg.cb?"on":"off")+'</button><button class="gh" id="klow" type="button">FX '+(cfg.low?"low":"full")+'</button><button class="gh" id="ksnd" type="button">Sound '+(cfg.snd?"on":"off")+'</button></div>';
- let h=krScene()+'<div class="kwrap kgame">'+topnav+krHud(K)+'<div class="kboard'+(result?" res":"")+'"'+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
+ let h=krScene()+'<div class="kwrap kgame">'+topnav+krHud(K)+'<div class="kboard'+(result?" res":"")+'"'+(result?' tabindex="-1"':"")+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
    +'<div class="kprompt">'+esc(p.q)+'</div><p class="kscope">'+esc(krScope(p))+'</p>';
  if(result){
   if(last.ok){
    h+='<div class="kbig"><b>'+KFIN[tier]+'</b><span>+'+last.pts+'</span><em>'+KTAG[tier]+'</em></div>'
     +'<div class="kans">'+esc(last.name)+'</div>'+krRarity(last.pts,p)
-    +'<div class="kthumb"><span>MINI REPLAY</span><button class="gh" id="kmini" type="button">Share card</button></div>'
+    +krReplayRow(true)
     +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'+'<a class="gh rpt" href="'+reportHref("Krillion",p.q,last.typed)+'">Answer should count?</a>'
     +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
   }else{
    h+='<div class="kbig miss"><b>MISS</b><span>0</span><em>wrong answer</em></div>'
     +'<div class="kans">'+esc(last.typed||"no answer")+'</div><p class="who">A fitting answer: <b>'+esc(p.a[0][0])+'</b>.</p>'
+    +krReplayRow(false)
     +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'+'<a class="gh rpt" href="'+reportHref("Krillion",p.q,last.typed)+'">Answer should count?</a>'
     +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
   }
@@ -913,8 +958,10 @@ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%">
  if($("kback"))$("kback").onclick=()=>{K.phase="result";krRender()};
  if(result){
  $("knx").onclick=krNext;
+   if($("kreplay"))$("kreplay").onclick=()=>{const last=K.ans[K.ans.length-1];if(!last)return;krReelSet(last);krRender()};
    if($("kmini"))$("kmini").onclick=()=>addShot(krStoryImg(K.total,K.ans.map(a=>a.pts)));
-  }
+   if(krReelFocus){document.body.dataset.kv="1";const bd=document.querySelector(".kboard.res");if(bd){try{bd.focus({preventScroll:true})}catch(e){bd.focus()}}krReelFocus=false}
+  }else if(krReelFocus)krReelFocus=false;
   $("kstats").onclick=()=>{krStop();clearInterval(kcdIv);BACK=S;S={ph:"st"};enter=true;draw()};
   $("ktheme").onclick=()=>setTheme(document.documentElement.dataset.theme!=="light");
   $("ksnd").onclick=()=>{cfg.snd=!cfg.snd;save();$("ksnd").textContent="Sound "+(cfg.snd?"on":"off")};
@@ -926,11 +973,16 @@ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%">
    if($("ky"))$("ky").onclick=()=>{const c=K.confirm;K.confirm=null;krResolve(c.i,c.typed)};
    if($("kn"))$("kn").onclick=()=>{K.confirm=null;K.typed="";K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");krRender()};
   $("kgo").onclick=krShoot;$("kpass").onclick=krPass;
-  $("kg").onkeydown=e=>{if(e.key==="Enter")krShoot()};$("kg").focus({preventScroll:true});
+  $("kg").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();krShoot()}};$("kg").focus({preventScroll:true});
  }
  if(K.phase!=="result")say(p.q);
 }
-document.addEventListener("keydown",e=>{const K=S&&S.kr;if(e.key==="Enter"&&!e.repeat&&K&&K.phase==="result"&&Date.now()-(K.resultAt||0)>600&&!(e.target.closest&&e.target.closest("a,button,input,select,textarea"))){e.preventDefault();krNext()}});
+document.addEventListener("keydown",e=>{
+ if(krReel){
+  if(e.key==="Enter"||e.key===" "||e.key==="Spacebar"||e.key==="Escape"){e.preventDefault();if(!e.repeat)krReelDone()}
+  return;
+ }
+ const K=S&&S.kr;if(e.key==="Enter"&&!e.repeat&&K&&K.phase==="result"&&Date.now()-(K.resultAt||0)>600&&!(e.target.closest&&e.target.closest("a,button,input,select,textarea"))){e.preventDefault();krNext()}});
 function setup(){setup0();if(cfg.mode==="d"){dailyCal();addArchive()}}
 function dailyCal(){const card=$("app").querySelector(".card");if(!card)return;const now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=now.getDate();
 let cells="";for(let i=0;i<first;i++)cells+='<span class="cd"></span>';

@@ -1,7 +1,7 @@
 /* YouKnowBall service worker - cache the app shell for offline play.
    Small on purpose: no routing tricks, only GET, always fall back to network. */
-const VER = "ykb-v50";
-const XV = "50";
+const VER = "ykb-v51";
+const XV = "51";
 const SHELL = [
   "./",
   "index.html",
@@ -24,6 +24,18 @@ const SHELL = [
   "js/qrcode.js?v=" + XV,
   "js/krillion-data.js?v=" + XV,
   "js/app.js?v=" + XV,
+  "media/krillion/youknowball-tap-in.webm?v=" + XV,
+  "media/krillion/youknowball-tap-in.mp4?v=" + XV,
+  "media/krillion/youknowball-off-the-post.webm?v=" + XV,
+  "media/krillion/youknowball-off-the-post.mp4?v=" + XV,
+  "media/krillion/youknowball-screamer.webm?v=" + XV,
+  "media/krillion/youknowball-screamer.mp4?v=" + XV,
+  "media/krillion/youknowball-panenka.webm?v=" + XV,
+  "media/krillion/youknowball-panenka.mp4?v=" + XV,
+  "media/krillion/youknowball-top-bins.webm?v=" + XV,
+  "media/krillion/youknowball-top-bins.mp4?v=" + XV,
+  "media/krillion/youknowball-miss.webm?v=" + XV,
+  "media/krillion/youknowball-miss.mp4?v=" + XV,
   "manifest.webmanifest",
   "icon.svg",
   "icon-192.png",
