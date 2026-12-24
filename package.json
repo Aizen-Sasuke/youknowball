@@ -1,0 +1,16 @@
+{
+  "name": "youknowball",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Name the football player from five clues. Race friends online, play the daily, or pass the phone.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node tools/validate-data.mjs && node tools/validate-krillion.mjs",
+    "lint": "node --check server.js && node --check config.js && node --check sw.js && node --check js/app.js && node --check js/data.js && node --check js/fx.js && node --check js/krillion-data.js && node --check js/qrcode.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
