@@ -662,19 +662,7 @@ const krMeter=pts=>{const i=KD?KD.tiers.indexOf(pts):-1;return '<span class="kme
 /* The persistent pitch: one SVG scene behind every Krillion screen. */
 const KFIN=["TAP-IN","TAP-IN","OFF THE POST","SCREAMER","PANENKA","TOP BINS"];
 const KTAG=["BALL IN","SQUARED","ARM'S OUT","TOP CORNER","UNDER THE KEEPER","NO LOOK"];
-function krScene(){
- return '<div class="kstage" aria-hidden="true"><div class="kcrowd"></div><div class="kflood"></div>'
-  +'<svg class="kscene" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">'
-  +'<rect class="kturf" x="0" y="0" width="400" height="200"/>'
-  +'<path class="kplines" d="M0 150H400M40 200L120 104M360 200L280 104M120 104H280M200 104V200"/>'
-  +'<g class="kgoal"><rect x="128" y="40" width="144" height="64"/><path class="knet" d="M128 52h144M128 64h144M128 76h144M128 88h144M144 40v64M160 40v64M176 40v64M192 40v64M208 40v64M224 40v64M240 40v64M256 40v64"/></g>'
-  +'<g class="kkeeper"><rect class="kk-body" x="194" y="66" width="14" height="24" rx="2"/><circle class="kk-head" cx="201" cy="62" r="6"/><rect class="kk-arm" x="180" y="68" width="14" height="6"/><rect class="kk-arm" x="208" y="68" width="14" height="6"/><rect class="kk-leg" x="194" y="88" width="5" height="14"/><rect class="kk-leg" x="203" y="88" width="5" height="14"/></g>'
-  +'<g class="kstriker"><rect class="ks-body" x="188" y="132" width="24" height="30" rx="2"/><circle class="ks-head" cx="200" cy="125" r="8"/><rect class="ks-arm" x="180" y="134" width="8" height="22"/><rect class="ks-arm" x="212" y="134" width="8" height="22"/><rect class="ks-leg" x="190" y="160" width="8" height="26"/><rect class="ks-leg" x="202" y="160" width="8" height="26"/></g>'
-  +'<path class="kshot-trail" d="M200 158 Q258 18 272 34"/>'
-  +'<circle class="kball" cx="200" cy="158" r="7"/><path class="kballmark" d="M197 155l6 0-2 5-4 0z"/>'
-  +'<g class="kburst"><path d="M270 60l14-18M270 60l20-3M270 60l9 15M270 60l-3-20"/></g>'
-  +'</svg></div>';
-}
+function krScene(){return '<div class="kstage" aria-hidden="true"></div>';}
 function krReelRender(){
  krReelStop();
  const r=krReel,base="media/krillion/"+r.file,V=VQ,sayTxt=r.ok?r.name+" finish. "+r.pts+" points.":"Miss. 0 points.";

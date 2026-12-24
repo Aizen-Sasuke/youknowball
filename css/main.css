@@ -469,38 +469,6 @@ b.pop{display:inline-block;animation:pp .3s var(--ease)}
 body:has(.kstage) .top,body:has(.kstage) .hero,body:has(.kstage) .how,body:has(.kstage) .foot{display:none}
 .w:has(.kstage){max-width:none;padding:0 0 10px}
 .kstage{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(rgba(4,9,21,.42),rgba(4,9,21,.55)),url("../media/krillion/krillion-bg.webp") center/cover no-repeat #040915}
-.kcrowd,.kflood,.kburst{display:none}
-.kscene{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;aspect-ratio:2/1;opacity:.92}
-.kturf{fill:transparent}
-.kplines{fill:none;stroke:var(--kline);stroke-width:1.4}
-.kgoal rect{fill:var(--kgoal);stroke:var(--kline-strong);stroke-width:2.4}
-.knet{stroke:var(--knet);stroke-width:.9;fill:none;transform-origin:200px 72px}
-.ks-body{fill:var(--kstriker)}.ks-head{fill:var(--kskin)}.ks-arm,.ks-leg{fill:var(--kstriker)}
-.kk-body{fill:var(--kkeeper)}.kk-head{fill:var(--kskin)}.kk-arm,.kk-leg{fill:var(--kkeeper)}
-.kball{fill:var(--kball);stroke:var(--kball-ink);stroke-width:1.2}
-.kballmark{fill:var(--kball-ink);opacity:.85}
-.kshot-trail{fill:none;stroke:var(--kline-strong);stroke-width:2;stroke-dasharray:260;stroke-dashoffset:260;opacity:.7;transform-box:view-box;transform-origin:200px 158px}
-.kscene .kball,.kscene .kballmark,.kscene .kburst{transform-box:view-box;transform-origin:200px 158px}
-body[data-ktier] .kscene .kball,body[data-ktier] .kscene .kballmark{animation:krshot var(--kdur,.9s) cubic-bezier(.2,.7,.3,1) both}
-body[data-ktier] .kscene .knet{animation:krnet .55s ease-out both}
-body[data-ktier] .kshot-trail{animation:krtrail2 var(--kdur,.9s) ease-out both}
-body[data-ktier="10"]{--tx:55px;--ty:-72px;--midy:-78px;--kdur:.55s}
-body[data-ktier="15"]{--tx:62px;--ty:-88px;--midy:-112px;--kdur:.7s}
-body[data-ktier="30"]{--tx:66px;--ty:-110px;--midy:-140px;--kdur:.9s}
-body[data-ktier="60"]{--tx:68px;--ty:-96px;--midy:-150px;--kdur:1s}
-body[data-ktier="85"]{--tx:70px;--ty:-116px;--midy:-160px;--kdur:1.15s}
-body[data-ktier="100"]{--tx:72px;--ty:-124px;--midy:-170px;--kdur:1.3s}
-body[data-ktier="15"] .kkeeper>*,body[data-ktier="30"] .kkeeper>*,body[data-ktier="60"] .kkeeper>*,body[data-ktier="85"] .kkeeper>*,body[data-ktier="100"] .kkeeper>*{animation:krkeep .6s ease-out .2s both}
-body[data-ktier="85"] .kscene .knet,body[data-ktier="100"] .kscene .knet{animation:krnet2 .7s ease-out both}
-body[data-ktier="85"] .kstriker,body[data-ktier="100"] .kstriker{animation:krjump .6s ease-out both}
-body[data-ktier] .kscene .kball,body[data-ktier] .kscene .kballmark,body[data-ktier] .knet{stroke-width:1.2}
-@keyframes krshot{0%{transform:translate(0,0) rotate(0);opacity:.5}8%{opacity:1}55%{transform:translate(calc(var(--tx)*.55),var(--midy)) rotate(180deg)}100%{transform:translate(var(--tx),var(--ty)) rotate(540deg);opacity:1}}
-@keyframes krnet{0%,55%{transform:scaleX(1)}75%{transform:scaleX(1.05)}100%{transform:scaleX(1)}}
-@keyframes krtrail2{0%{stroke-dashoffset:260;opacity:0}12%{opacity:.7}100%{stroke-dashoffset:0;opacity:.35}}
-@keyframes krnet2{0%,45%{transform:scaleX(1)}65%{transform:scaleX(1.1)}85%{transform:scaleX(.97)}100%{transform:scaleX(1)}}
-@keyframes krjump{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}}
-@keyframes krkeep{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-16px,-8px) rotate(-36deg)}}
-@keyframes krburst{0%{opacity:0;transform:scale(.4)}45%{opacity:1;transform:scale(1.25)}100%{opacity:.6;transform:scale(1)}}
 
 .kwrap{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;max-width:760px;min-height:100vh;min-height:100svh;margin:0 auto;padding:12px 14px 40px}
 .kwrap.kdone{max-width:840px}
@@ -577,10 +545,6 @@ body:has(.kreel) .top,body:has(.kreel) .hero,body:has(.kreel) .how,body:has(.kre
 .kreel-hint{margin:0;font:700 12px/1.3 var(--fd);letter-spacing:.05em;text-transform:uppercase;color:var(--cover-sub);text-shadow:0 1px 4px rgba(0,0,0,.8)}
 @keyframes kreelIn{from{opacity:0}to{opacity:1}}
 /* After a reel, the stage stays as a settled finish instead of replaying the old inline shot. */
-body[data-kv="1"] .kscene .kball,body[data-kv="1"] .kscene .kballmark{animation:none!important;transform:translate(var(--tx),var(--ty)) rotate(540deg);opacity:1}
-body[data-kv="1"] .kscene .kshot-trail{animation:none!important;stroke-dashoffset:0;opacity:.35}
-body[data-kv="1"] .kscene .knet{animation:none!important;transform:scaleX(1)}
-body[data-kv="1"] .kscene .kkeeper>*,body[data-kv="1"] .kscene .kstriker{animation:none!important;transform:none}
 
 /* ---------- Krillion result sheet + logbook ---------- */
 .ksheet{width:100%;margin:0}
@@ -682,14 +646,11 @@ html[data-cb="1"] .kmeter i.on,html[data-cb="1"] .kprog em.on{background:repeati
 html[data-cb="1"] .kspread i:nth-child(3n){height:60%!important}
 html[data-cb="1"] .kknowbar i{background:repeating-linear-gradient(45deg,var(--accent) 0 7px,var(--accent-strong) 7px 14px)}
 body[data-low="1"] *{animation:none!important;transition:none!important;box-shadow:none!important;filter:none!important}
-body[data-low="1"] .kcrowd,body[data-low="1"] .kflood,body[data-low="1"] .kburst{display:none!important}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   #intro{display:none}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .btn:active,.gh:active,.seg button:active,.seg button:hover,.btn:hover,.gh:hover{transform:none}
-  body[data-ktier] .kscene .kball,body[data-ktier] .kscene .kballmark{transform:translate(var(--tx),var(--ty))!important;opacity:1}
-  body[data-ktier] .kscene .kshot-trail{stroke-dashoffset:0!important;opacity:.35}
 }
 
 /* ---------- responsive ---------- */
@@ -739,7 +700,7 @@ body[data-low="1"] .kcrowd,body[data-low="1"] .kflood,body[data-low="1"] .kburst
   .streak{top:8px;right:8px}
   .ktopnav .gh{padding:0 10px}
   .kwrap{padding:10px 10px 30px}
-  .kpstage,.kscene{width:150%;left:-25%}
+  .kpstage{width:150%;left:-25%}
   .khud{padding:8px 10px;gap:6px}
   .kboard{padding:16px 13px;border-radius:16px}
   .kprompt{font-size:22px}
@@ -760,7 +721,7 @@ body[data-low="1"] .kcrowd,body[data-low="1"] .kflood,body[data-low="1"] .kburst
   .tabbar button{font-size:12px;letter-spacing:.02em}
   .card{padding:15px 12px}
   .hback{padding:0 10px}
-  .kpstage,.kscene{width:170%;left:-35%}
+  .kpstage{width:170%;left:-35%}
   .ktotal{font-size:48px}
   .ktile b{font-size:17px}
   .ktile i{font-size:12px}

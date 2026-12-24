@@ -300,3 +300,7 @@ v45 was clean but too plain and still hid Krillion in the mode menu. v46 keeps v
 ## v53
 - **Krillion stadium backdrop.** The Krillion page now uses the supplied floodlit night-stadium artwork (converted from the 2688×1512 JPEG to a 2560-wide WebP, ~481 KB, at `media/krillion/krillion-bg.webp`) as its fixed backdrop, darkened with a subtle top-to-bottom navy scrim so the cream question/result cards keep their contrast in both themes. The turf rectangle in the animated SVG scene is now transparent so the artwork shows through while the striker, keeper, net and ball-shot feedback still play over it; the old CSS gradient remains only as the instant/offline fallback colour.
 - **Shell.** Cache is `ykb-v53` and asset links are `?v=53`. The backdrop is precached for offline play.
+
+## v54
+- **Krillion backdrop only.** Removed the inline SVG player/keeper/goal/ball scene and its shot, net, jump and dive animations from the Krillion stage (`krScene()` and the associated CSS rules/keyframes); the floodlit stadium artwork is now the whole backdrop.
+- **Shell.** Cache is `ykb-v54` and asset links are `?v=54`.
