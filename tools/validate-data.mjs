@@ -20,7 +20,7 @@ try {
 const { RAW, SPR, LG, CURRENT, DATA_UPDATED } = data;
 
 const LEAGUES = new Set(["PL", "LL", "SA", "BL", "L1", "OT"]);
-const EXPECTED_ROWS = 306;
+const EXPECTED_ROWS = 354;
 
 const fails = [];
 let shown = 0;
@@ -78,6 +78,9 @@ else bad("row count", "got " + recs.length + ", expected " + EXPECTED_ROWS);
   }
   if (!empties.length) ok("no empty required fields");
   else bad("no empty required fields", empties.length + " problem(s): " + empties.slice(0, 5).join("; ") + (empties.length > 5 ? "; ..." : ""));
+  const autoFacts = recs.filter(p => /^Auto~/.test(p.fact));
+  if (!autoFacts.length) ok("no Auto~ placeholder facts");
+  else bad("no Auto~ placeholder facts", autoFacts.length + " remaining: " + autoFacts.slice(0, 6).map(p => p.n).join(", "));
 }
 
 // ---- every player has a league tag: LG covers RAW completely ----

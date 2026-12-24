@@ -21,7 +21,7 @@ const pts=()=>Math.max(1,6-S.sh-(S.hl?1:0));
 const tm=k=>S.pl.filter((_,i)=>i%2===k).reduce((a,x)=>a+x.s,0);
 const grid=r=>r.map(x=>x===0?"⬛":x<=2?"🟩":x<=4?"🟨":"🟧").join("");
 function start(mode,dk,rand){
-if(mode==="w"){wordleStart(dk,rand);return}if(mode==="g"){gridStart();return}
+if(mode==="w"){runLazy("wg",()=>wordleStart(dk,rand),true);return}if(mode==="g"){runLazy("wg",()=>gridStart(),true);return}
 const key=dk||dkey(new Date());let pool,names,R=cfg.R,pen=cfg.pen,ac=cfg.ac,teams=cfg.teams,T=cfg.T;
 if(mode==="d"){if(ST.daily[key]){S={ph:"dd",dk:key};draw();return}seed=hs(key);pool=P;names=["You"];R=5;pen=true;ac=false;teams=false;T=0}
 else{seed=CH?hs(chSeedCode()):null;pool=P.filter(p=>inPool(p,cfg.pool)&&(mode!=="p"||p.cl.split(", ").length>=4));names=mode==="s"?["You"]:cfg.names;if(mode==="s"){R=cfg.sr||10;pen=false;ac=false;teams=false}}

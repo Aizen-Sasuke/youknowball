@@ -1,5 +1,6 @@
 const express = require("express");
 const path = require("path");
+const zlib = require("zlib");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -23,13 +24,162 @@ const PUBLIC_FILES = new Set([
   "llms.txt",
 ]);
 
+const COMPRESSIBLE_RE = /^(text\/|application\/(javascript|json|manifest\+json|xml|xhtml\+xml)|image\/svg\+xml)/i;
+const MIN_COMPRESS_BYTES = 1024;
+
+function pickEncoding(header) {
+  if (!header || typeof header !== "string") return null;
+  if (/\bbr\b/i.test(header)) return "br";
+  if (/\bgzip\b/i.test(header)) return "gzip";
+  return null;
+}
+
+function appendVary(res, value) {
+  const cur = res.getHeader("Vary");
+  if (!cur) {
+    res.setHeader("Vary", value);
+    return;
+  }
+  const list = String(cur).split(",").map(s => s.trim().toLowerCase());
+  if (!list.includes(value.toLowerCase())) {
+    res.setHeader("Vary", `${cur}, ${value}`);
+  }
+}
+
+function compressionMiddleware(req, res, next) {
+  if (req.method !== "GET" || req.headers.range) return next();
+  const encoding = pickEncoding(req.headers["accept-encoding"]);
+  if (!encoding) return next();
+
+  const origWrite = res.write.bind(res);
+  const origEnd = res.end.bind(res);
+  const origWriteHead = res.writeHead.bind(res);
+  let decided = false;
+  let stream = null;
+
+  function cleanupStream() {
+    if (stream && !stream.destroyed) {
+      stream.destroy();
+    }
+    stream = null;
+  }
+
+  function decide() {
+    if (decided) return !!stream;
+    decided = true;
+    const status = res.statusCode;
+    if (status === 204 || status === 206 || status === 304 || status < 200) return false;
+    if (res.getHeader("Content-Encoding")) return false;
+    const cc = String(res.getHeader("Cache-Control") || "");
+    if (/no-transform/i.test(cc)) return false;
+    const ct = String(res.getHeader("Content-Type") || "").split(";")[0].trim();
+    if (!COMPRESSIBLE_RE.test(ct)) return false;
+    const rawLen = res.getHeader("Content-Length");
+    if (rawLen != null && Number(rawLen) < MIN_COMPRESS_BYTES) return false;
+    appendVary(res, "Accept-Encoding");
+
+    res.removeHeader("Content-Length");
+    res.setHeader("Content-Encoding", encoding);
+    stream = encoding === "br"
+      ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })
+      : zlib.createGzip({ level: 6 });
+
+    let downstreamPaused = false;
+    stream.on("data", chunk => {
+      if (!origWrite(chunk)) {
+        downstreamPaused = true;
+        stream.pause();
+        res.once("drain", () => {
+          downstreamPaused = false;
+          if (stream && !stream.destroyed) stream.resume();
+        });
+      }
+    });
+    stream.on("drain", () => {
+      if (!downstreamPaused && !res.destroyed) res.emit("drain");
+    });
+    stream.on("end", () => origEnd());
+    stream.on("error", err => {
+      console.error("Compression error:", err && err.message ? err.message : err);
+      cleanupStream();
+      if (!res.writableEnded) origEnd();
+    });
+    res.once("close", () => {
+      if (!res.writableFinished) cleanupStream();
+    });
+    return true;
+  }
+
+  res.writeHead = function patchedWriteHead(statusCode, reasonPhrase, headers) {
+    if (typeof reasonPhrase === "object" && reasonPhrase !== null) {
+      headers = reasonPhrase;
+      reasonPhrase = undefined;
+    }
+    res.statusCode = statusCode;
+    if (headers) {
+      for (const [k, v] of Object.entries(headers)) {
+        res.setHeader(k, v);
+      }
+    }
+    if (!decide()) {
+      return reasonPhrase !== undefined ? origWriteHead(statusCode, reasonPhrase) : origWriteHead(statusCode);
+    }
+    return origWriteHead(statusCode);
+  };
+
+  res.write = function patchedWrite(chunk, enc, cb) {
+    if (decide() && stream) return stream.write(chunk, enc, cb);
+    return origWrite(chunk, enc, cb);
+  };
+
+  res.end = function patchedEnd(chunk, enc, cb) {
+    if (typeof chunk === "function") {
+      cb = chunk;
+      chunk = undefined;
+      enc = undefined;
+    } else if (typeof enc === "function") {
+      cb = enc;
+      enc = undefined;
+    }
+    if (!decided && chunk != null && !res.getHeader("Content-Length")) {
+      const byteLen = Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk, enc);
+      if (byteLen < MIN_COMPRESS_BYTES) {
+        decided = true;
+        return origEnd(chunk, enc, cb);
+      }
+    }
+    if (decide() && stream) {
+      if (chunk != null) stream.end(chunk, enc);
+      else stream.end();
+      if (typeof cb === "function") res.once("finish", cb);
+      return res;
+    }
+    return origEnd(chunk, enc, cb);
+  };
+
+  next();
+}
+
+function setStaticCacheHeaders(res, filePath) {
+  const req = res.req;
+  const hasVersion = Boolean(req && req.query && req.query.v);
+  if (filePath.endsWith(".webmanifest")) {
+    res.setHeader("Content-Type", "application/manifest+json");
+  }
+  if (filePath.endsWith(".woff2") || (hasVersion && (filePath.endsWith(".js") || filePath.endsWith(".css")))) {
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    return;
+  }
+  if (/\.(webp|png|svg|ico|mp4|webm)$/i.test(filePath)) {
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return;
+  }
+  res.setHeader("Cache-Control", "public, max-age=3600");
+}
+
 const STATIC_OPTIONS = {
   dotfiles: "ignore",
-  setHeaders(res, filePath) {
-    if (filePath.endsWith(".webmanifest")) {
-      res.setHeader("Content-Type", "application/manifest+json");
-    }
-  },
+  setHeaders: setStaticCacheHeaders,
 };
 
 const CSP = [
@@ -57,6 +207,8 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(compressionMiddleware);
+
 app.get("/healthz", (req, res) => {
   res.status(200).json({ ok: true });
 });
@@ -66,6 +218,7 @@ app.use("/js", express.static(path.join(ROOT, "js"), STATIC_OPTIONS));
 app.use("/media", express.static(path.join(ROOT, "media"), STATIC_OPTIONS));
 
 app.get("/", (req, res) => {
+  res.setHeader("Cache-Control", "no-cache");
   res.sendFile(path.join(ROOT, "index.html"));
 });
 
@@ -74,11 +227,13 @@ app.use((req, res, next) => {
   const rel = req.path.replace(/^\/+/, "");
   if (PUBLIC_FILES.has(rel)) {
     const filePath = path.join(ROOT, rel);
-    if (rel === "sw.js") {
+    if (rel === "sw.js" || rel === "index.html") {
       res.setHeader("Cache-Control", "no-cache");
-    }
-    if (rel.endsWith(".webmanifest")) {
+    } else if (rel.endsWith(".webmanifest")) {
       res.setHeader("Content-Type", "application/manifest+json");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+    } else if (/\.(webp|png|svg|ico)$/i.test(rel)) {
+      res.setHeader("Cache-Control", "public, max-age=86400");
     }
     return res.sendFile(filePath);
   }

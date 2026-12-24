@@ -94,5 +94,37 @@ ok(deadFeat.length === 0, "every featured player appears in the generated bank",
 const payload = raw.slice(raw.indexOf("window.KDATA=") + 13);
 ok(!/\bCURRENT\b|DATA_UPDATED/.test(payload), "generated data never touches the current-data block");
 
+const JUNK_TOKENS = new Set([
+  "f c", "s k", "j k", "f r", "k v", "f k", "a f c", "c f", "s c", "a c", "u d", "s v", "f f", "i f", "c p",
+  "fc", "sk", "jk", "fr", "kv", "fk", "afc", "cf", "sc", "ac", "ud", "sv", "ff", "if", "cp",
+  "04", "05", "29"
+]);
+let emptyClubAlias = 0, junkAlias = 0, langSuffixAlias = 0;
+const junkSamples = [], langSamples = [];
+for (const p of D.prompts) {
+  if (!p.id.startsWith("fc-")) continue;
+  for (const a of p.a) {
+    const rawAl = String(a[2] || "").trim();
+    const parts = rawAl ? rawAl.split("|").map(s => s.trim()).filter(Boolean) : [];
+    if (!parts.length) emptyClubAlias++;
+    for (const al of parts) {
+      const n = norm(al);
+      if (n === "ol" || n === "om") continue;
+      if (n === "afc" && a[0] === "Arsenal F.C.") continue;
+      if (JUNK_TOKENS.has(n) || /^\d{4}$/.test(n)) {
+        junkAlias++;
+        if (junkSamples.length < 5) junkSamples.push(`${a[0]}:"${al}"`);
+      }
+      if (/\s+(de|en|fr|es|it|pt|nl)$/i.test(n) && !/(^|\s)city\s+de$/.test(n)) {
+        langSuffixAlias++;
+        if (langSamples.length < 5) langSamples.push(`${a[0]}:"${al}"`);
+      }
+    }
+  }
+}
+ok(emptyClubAlias === 0, "no empty club aliases in fc- prompts", emptyClubAlias + " empty");
+ok(junkAlias === 0, "no junk/year fragment club aliases", junkAlias ? junkAlias + " found (" + junkSamples.join(", ") + ")" : "0 found");
+ok(langSuffixAlias === 0, "no trailing language-suffix club aliases", langSuffixAlias ? langSuffixAlias + " found (" + langSamples.join(", ") + ")" : "0 found");
+
 console.log(bad ? `\n${bad} Krillion data checks failed` : `\nAll Krillion data checks passed — ${D.prompts.length} prompts, ${answerCount} answers`);
 process.exit(bad ? 1 : 0);

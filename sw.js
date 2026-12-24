@@ -1,7 +1,8 @@
-/* YouKnowBall service worker - cache the app shell for offline play.
-   Small on purpose: no routing tricks, only GET, always fall back to network. */
-const VER = "ykb-v56";
-const XV = "56";
+/* YouKnowBall service worker - slim core precache + idle offline warm-up.
+   Immutable versioned files and fonts serve cache-first with zero background refetch. */
+const VER = "ykb-v59";
+const XV = "59";
+
 const SHELL = [
   "./",
   "index.html",
@@ -12,26 +13,16 @@ const SHELL = [
   "config.js",
   "css/main.css?v=" + XV,
   "css/fonts/anton-400-latin.woff2",
-  "css/fonts/anton-400-latin-ext.woff2",
   "css/fonts/bricolage-var-latin.woff2",
-  "css/fonts/bricolage-var-latin-ext.woff2",
   "css/fonts/atkinson-400-latin.woff2",
-  "css/fonts/atkinson-400-latin-ext.woff2",
   "css/fonts/atkinson-700-latin.woff2",
-  "css/fonts/atkinson-700-latin-ext.woff2",
   "js/data.js?v=" + XV,
   "js/fx.js?v=" + XV,
-  "js/qrcode.js?v=" + XV,
-  "js/krillion-data.js?v=" + XV,
   "js/core.js?v=" + XV,
   "js/ui.js?v=" + XV,
   "js/classic.js?v=" + XV,
-  "js/online.js?v=" + XV,
-  "js/krillion.js?v=" + XV,
-  "js/wordle-grid.js?v=" + XV,
   "js/app.js?v=" + XV,
   "media/menu-bg.webp",
-  "media/krillion/krillion-bg.webp",
   "manifest.webmanifest",
   "icon.svg",
   "icon-192.png",
@@ -40,6 +31,43 @@ const SHELL = [
   "apple-touch-icon.png",
   "og.png"
 ];
+
+const OPTIONAL_SHELL = [
+  "js/krillion-data.js?v=" + XV,
+  "js/krillion.js?v=" + XV,
+  "js/online.js?v=" + XV,
+  "js/wordle-grid.js?v=" + XV,
+  "js/qrcode.js?v=" + XV,
+  "media/krillion/krillion-bg.webp",
+  "css/fonts/anton-400-latin-ext.woff2",
+  "css/fonts/bricolage-var-latin-ext.woff2",
+  "css/fonts/atkinson-400-latin-ext.woff2",
+  "css/fonts/atkinson-700-latin-ext.woff2"
+];
+
+let warming = false;
+async function warmOptional() {
+  if (warming) return;
+  warming = true;
+  try {
+    const cache = await caches.open(VER);
+    for (const url of OPTIONAL_SHELL) {
+      try {
+        const hit = await cache.match(url);
+        if (!hit) await cache.add(url);
+      } catch {
+        // Offline or transient failure: skip silently and retry next idle visit.
+      }
+    }
+  } finally {
+    warming = false;
+  }
+}
+
+function isImmutable(url) {
+  if (url.pathname.endsWith(".woff2")) return true;
+  return url.searchParams.has("v") && /\.(js|css)$/.test(url.pathname);
+}
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VER)
@@ -54,6 +82,21 @@ self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
     .then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
+});
+
+function canWarm(){
+  try{
+    const c=self.navigator&&self.navigator.connection;
+    if(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||"")))return false;
+  }catch{}
+  return true;
+}
+
+self.addEventListener("message", e => {
+  if (e.data && e.data.type === "WARM") {
+    if (e.data.saveData || !canWarm()) return;
+    e.waitUntil(warmOptional());
+  }
 });
 
 self.addEventListener("fetch", e => {
@@ -81,7 +124,24 @@ self.addEventListener("fetch", e => {
       e.respondWith(fetch(req));
       return;
     }
-    // App shell (and lazy full-file media): cache first, refresh in the background.
+
+    // Versioned JS/CSS and fonts are immutable: strictly cache-first, no background refetch.
+    if (isImmutable(url)) {
+      e.respondWith(
+        caches.match(req).then(hit => {
+          if (hit) return hit;
+          return fetch(req).then(res => {
+            if (res && res.status === 200 && res.type === "basic") {
+              caches.open(VER).then(c => c.put(req, res.clone())).catch(() => {});
+            }
+            return res;
+          });
+        })
+      );
+      return;
+    }
+
+    // Unversioned shell assets & full-file media: cache first, refresh in the background.
     e.respondWith(
       caches.match(req).then(hit => {
         const net = fetch(req).then(res => {

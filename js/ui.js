@@ -55,6 +55,7 @@ let homeIv=null,hubOpen=!(MODEOPEN||DAILYOK||SEEDOK||invOk);
 const showHub=()=>hubOpen&&!CH;
 const krDay=()=>{const d=new Date();return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5+1};
 const krStreak=()=>{let n=0,d=new Date();if(!ST.kdaily||!ST.kdaily[dkey(d)])d.setDate(d.getDate()-1);while(ST.kdaily&&ST.kdaily[dkey(d)]){n++;d.setDate(d.getDate()-1)}return n};
+function krClock(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.max(0,Math.floor((m-n)/1000));return String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 const MODEICON={
  c:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
  s:'<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M9.5 2h5M18.5 4.5L20 6"/>',
@@ -76,8 +77,8 @@ function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key])
   +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[a[0]]||"")+'</svg></i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div></div>'}
 
 function wireHub(){
- if($("hgo"))$("hgo").onclick=()=>krStart(true);
- if($("hprac"))$("hprac").onclick=()=>krStart(false);
+ if($("hgo"))$("hgo").onclick=()=>runLazy("kr",()=>krStart(true),true);
+ if($("hprac"))$("hprac").onclick=()=>runLazy("kr",()=>krStart(false),true);
  if($("hlog"))$("hlog").onclick=()=>{clearInterval(homeIv);S={ph:"klog"};enter=true;draw()};
  if($("ongot"))$("ongot").onclick=()=>{cfg.onb=1;save();setup();post()};
  document.querySelectorAll(".hubmodes .seg button").forEach(b=>b.onclick=()=>{hubOpen=false;cfg.mode=b.dataset.m;save();enter=true;S={ph:"setup"};setup();post();try{window.scrollTo(0,0)}catch(e){}});
@@ -89,11 +90,11 @@ function setup0(){
  if(showHub()){$("app").innerHTML=hubHtml();wireHub();post();return}
  const back='<button class="gh hback" id="hmback" type="button">&larr; Matchday home</button>';
  let h=chBanner()+'<div class="card setup">'+back+rgBanner()+'<div class="step"><i>01</i>Set up '+(MODES.find(a=>a[0]===m)||MODES[0])[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
-if(m==="o"){olSetup(h);return}
-if(m==="k"){krSetup(h);return}
+if(m==="o"){runLazy("ol",()=>olSetup(h),true);return}
+if(m==="k"){runLazy("kr",()=>krSetup(h),true);return}
 if(m==="s"){soloSetup(h);return}
-if(m==="w"){wordleSetup(h);return}
-if(m==="g"){gridSetup(h);return}
+if(m==="w"){runLazy("wg",()=>wordleSetup(h),true);return}
+if(m==="g"){runLazy("wg",()=>gridSetup(h),true);return}
 if(m!=="d")h+='<h3>Who is playing</h3><label class="sr" for="nm">Player name</label><div class="r"><input id="nm" placeholder="Add a name" maxlength="14" autocomplete="off"><button class="gh" id="ad" type="button" style="flex:0 0 auto">Add</button></div><div class="chips" id="ch"></div><div class="r">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[99,"All"]],cfg.R)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+(m==="c"?opt("gmo","Guessing",[["turns","Take turns"],["sim","Simultaneous"]],cfg.gmo||"turns"):"")+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool);
 h+='<div class="opts">'+(m!=="d"?[["teams","Teams, A vs B"],["pen","Wrong guess costs 1"],["ac","Easy mode, name hints"]]:[]).concat([["snd","Sound effects"],["hap","Vibration"]]).map(a=>'<label><input type="checkbox" id="o_'+a[0]+'"'+(cfg[a[0]]?" checked":"")+'>'+a[1]+'</label>').join("")+'</div><div class="err" aria-live="polite" id="er"></div><div class="step"><i>02</i>Kick off</div><div class="r"><button class="btn" id="go" type="button">'+(m==="d"?"Play today's challenge":"Kick off")+'</button><button class="gh" id="st" type="button" style="flex:0 0 auto">Stats</button></div></div>';
 $("app").innerHTML=h;
@@ -114,6 +115,8 @@ function chips(){$("ch").innerHTML=cfg.names.map((n,k)=>'<span class="chip">'+es
 const HOWTXT=(function(){const p=document.querySelector("#howmain p");return p?p.textContent:""})();
 const PTITLES={setup:"YouKnowBall",play:"Play — YouKnowBall",st:"Stats — YouKnowBall",ol:"Online room — YouKnowBall",wd:"Wordle — YouKnowBall",grid:"Grid — YouKnowBall",kr:"Krillion — YouKnowBall",end:"Full time — YouKnowBall",dd:"Daily result — YouKnowBall",klog:"Dive logbook — YouKnowBall",how:"How to play — YouKnowBall"};
 function post(){
+if(runLazy.busy)return;
+post.n=(post.n||0)+1;
 document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.t==="stats"?S.ph==="st":b.dataset.t==="how"?S.ph==="how":b.dataset.t==="play"&&S.ph!=="st"&&S.ph!=="how";if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 document.title=PTITLES[S.ph]||"YouKnowBall";
 const c=$("app").firstElementChild;if(!c)return;
@@ -124,12 +127,12 @@ $("app").querySelectorAll("b[data-to]").forEach(e=>tweenNum(e));
 if(S.pl&&S.ph==="play")S.pv=S.pl.map(x=>x.s);fit()}
 function draw(){draw0();post();if(S.ph==="dd"||(S.ph==="end"&&S.mode==="d")){const k=S.dk||dkey(new Date()),d=ST.daily[k];if(d)addShot(dailyImg(d,k))}}
 function draw0(){
- if(S.ph==="klog"){stopT();krLogRender();return}
+ if(S.ph==="klog"){runLazy("kr",()=>{stopT();krLogRender()},true);return}
 if(S.ph==="setup"){setup();return}
-if(S.ph==="ol"){olRender();return}
-if(S.ph==="wd"){stopT();wordleRender();return}
-if(S.ph==="grid"){stopT();gridRender();return}
-if(S.ph==="kr"){krRender();return}
+if(S.ph==="ol"){runLazy("ol",()=>olRender(),true);return}
+if(S.ph==="wd"){runLazy("wg",()=>{stopT();wordleRender()},true);return}
+if(S.ph==="grid"){runLazy("wg",()=>{stopT();gridRender()},true);return}
+if(S.ph==="kr"){runLazy("kr",()=>krRender(),true);return}
 stopT();
 if(S.ph==="how"){$("app").innerHTML='<div class="card narrow"><details class="how" id="howbox" open><summary>How to play</summary><p>'+esc(HOWTXT)+'</p></details><button class="btn" id="hkb" type="button">Back</button></div>';$("hkb").onclick=restoreBack;return}
 if(S.ph==="st"){
@@ -275,9 +278,9 @@ function rgGet(){try{const r=ST.rg;
  if(!r.deck.every(n=>by[n])){rgClear();return null}
  return Object.assign({},r,{by:by});
  }catch(e){rgClear();return null}}
-function wsSave(){try{if(WS&&!WS.done){ST.rgw={v:1,key:WS.key||null,t:WS.t.n,g:WS.g.map(r=>r.p.n),won:!!WS.won};sv()}else if(ST.rgw){ST.rgw=null;sv()}}catch(e){}}
+function wsSave(){try{if(typeof WS==="undefined")return;if(WS&&!WS.done){ST.rgw={v:1,key:WS.key||null,t:WS.t.n,g:WS.g.map(r=>r.p.n),won:!!WS.won};sv()}else if(ST.rgw){ST.rgw=null;sv()}}catch(e){}}
 function wsClear(){if(ST.rgw){ST.rgw=null;sv()}}
-function ggSave(){try{if(GS&&!GS.done){ST.rgg={v:1,rows:GS.rows,cols:GS.cols,f:GS.f.map(x=>x?x.n:null),used:GS.used.slice(),miss:GS.miss,d:GS.d,max:GS.max,hint:!!GS.hint,hl:GS.hl,hm:GS.hm,pool:GS.pool||"x"};sv()}else if(ST.rgg){ST.rgg=null;sv()}}catch(e){}}
+function ggSave(){try{if(typeof GS==="undefined")return;if(GS&&!GS.done){ST.rgg={v:1,rows:GS.rows,cols:GS.cols,f:GS.f.map(x=>x?x.n:null),used:GS.used.slice(),miss:GS.miss,d:GS.d,max:GS.max,hint:!!GS.hint,hl:GS.hl,hm:GS.hm,pool:GS.pool||"x"};sv()}else if(ST.rgg){ST.rgg=null;sv()}}catch(e){}}
 function ggClear(){if(ST.rgg){ST.rgg=null;sv()}}
 function wsResume(){const r=ST.rgw,t=r&&r.v===1&&P.find(p=>p.n===r.t);if(!t){wsClear();enter=true;draw();return}
  WS={key:r.key,t,g:[],pick:null,pickRaw:null,done:false,won:!!r.won,res:null};
@@ -339,12 +342,12 @@ function addShot(c){const card=$("app").querySelector(".card");if(!c||!card)retu
   box.innerHTML='<p class="who">Your result card</p><img alt="Result card" src="'+url+'"><div class="r"><button class="gh" id="shr" type="button">Share</button></div>';card.appendChild(box);
   $("shr").onclick=()=>c.toBlob(b=>{if(!b){toast("Long-press the image to save it");return}const f=new File([b],"youknowball.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"YouKnowBall"}).catch(()=>{});else toast("Long-press the image to save it")})}
 let BACK=null;
-function stopAll(){clearInterval(homeIv);stopT();krStop();clearInterval(kcdIv)}
-function restoreBack(){if(BACK){S=BACK;BACK=null;enter=true;draw();if(S.ph==="kr"&&S.kr&&["preview","answer"].includes(S.kr.phase))krTimer()}else{S={ph:"setup"};enter=true;draw()}}
+function stopAll(){clearInterval(homeIv);stopT();if(typeof krStop==="function")krStop();if(typeof kcdIv!=="undefined")clearInterval(kcdIv)}
+function restoreBack(){if(BACK){S=BACK;BACK=null;enter=true;draw();if(S.ph==="kr"&&S.kr&&["preview","answer"].includes(S.kr.phase)&&typeof krTimer==="function")krTimer()}else{S={ph:"setup"};enter=true;draw()}}
 function openTab(t){
  clearInterval(homeIv);
- if(OL||R){olLeave();return}
- stopT();krStop();clearInterval(kcdIv);
+ if((typeof OL!=="undefined"&&OL)||(typeof R!=="undefined"&&R)){olLeave();return}
+ stopT();if(typeof krStop==="function")krStop();if(typeof kcdIv!=="undefined")clearInterval(kcdIv);
  if(t==="stats"||t==="how"){if(S.ph!=="st"&&S.ph!=="how"&&S.ph!=="setup")BACK=S;S={ph:t==="stats"?"st":"how"};enter=true;draw();return}
  CH=null;BACK=null;hubOpen=true;enter=true;S={ph:"setup"};draw();
 }

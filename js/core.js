@@ -5,7 +5,8 @@ const norm=s=>String(s==null?"":s).slice(0,MAX_IN).normalize("NFD").replace(/[\u
 /* Krillion answers use a stricter normaliser (digits kept, spaces collapsed) that matches
    the one used by pipeline/krillion.py when it generated js/krillion-data.js. */
 const knorm=s=>String(s||"").slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g," ").replace(/\s+/g," ").trim();
-const KD=(typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))?KDATA:null;
+let KD=(typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))?KDATA:null;
+const syncKD=()=>{if(!KD&&typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))KD=KDATA;return KD};
 const SP={};SPR.split("\n").forEach(l=>{const[n,a,b]=l.split("~");SP[n]=[a,b]});
 const P=RAW.split("\n").map(l=>{const[n,nat,pos,yr,cl,f,x,r]=l.split("|");const[fl,ft]=f.includes("~")?f.split("~"):["Fact",f];const w=n.split(" ");const a=[norm(n)];if(w.length>1)a.push(norm(w[w.length-1]));(x||"").split(",").filter(Boolean).forEach(e=>a.push(norm(e)));return{n,nat,pos,yr,cl,fl,ft,r:+r,a,sp:SP[n],lg:LG[n]||"OT",ini:w.map(s=>s[0].toUpperCase()+".").join(" ")}});
 {const c={};P.forEach(p=>p.a.forEach(x=>{(c[x]=c[x]||new Set()).add(p.n)}));P.forEach(p=>{p.a=p.a.filter(x=>c[x].size===1)})}
@@ -79,6 +80,30 @@ let qrP=null,peerP=null;
 const qrReady=()=>typeof qrcode==="function"?Promise.resolve(true):(qrP||(qrP=loadJs("js/qrcode.js"+VQ).then(()=>true,()=>{qrP=null;return false})));
 const PEER_SRI="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR";
 const peerReady=()=>window.Peer?Promise.resolve(true):(peerP||(peerP=loadJs("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",PEER_SRI).then(()=>true,()=>{peerP=null;return false})));
+const LAZY={kr:["js/krillion-data.js","js/krillion.js"],ol:["js/online.js"],wg:["js/wordle-grid.js"]};
+const lazyP={},lazyOk={};
+const hasMode=k=>(k==="kr"&&typeof krStart==="function"&&!!syncKD())||(k==="ol"&&typeof olSetup==="function")||(k==="wg"&&typeof wordleSetup==="function");
+function modeReady(k){
+ if(lazyOk[k]||hasMode(k)){lazyOk[k]=true;if(k==="kr")syncKD();return Promise.resolve(true)}
+ if(lazyP[k])return lazyP[k];
+ const list=LAZY[k]||[];
+ lazyP[k]=list.reduce((p,f)=>p.then(()=>loadJs(f+VQ)),Promise.resolve())
+  .then(()=>{if(k==="kr")syncKD();lazyOk[k]=true;delete lazyP[k];return true})
+  .catch(()=>{delete lazyP[k];return false});
+ return lazyP[k];
+}
+function runLazy(k,fn,showLoad){
+ if(lazyOk[k]||hasMode(k)){lazyOk[k]=true;if(k==="kr")syncKD();fn();return}
+ if(runLazy.busy===k)return;
+ runLazy.busy=k;
+ if(showLoad){const app=$("app");if(app)app.innerHTML='<div class="card narrow"><h3>Loading</h3><p class="who">Preparing this mode…</p></div>'}
+ modeReady(k).then(ok=>{
+  runLazy.busy="";
+  if(ok){const pn=(typeof post==="function"&&post.n)||0;fn();if(showLoad&&typeof post==="function"&&(post.n||0)===pn)post();return}
+  toast("Could not load this mode offline. Connect once and try again.");
+  hubOpen=true;S={ph:"setup"};enter=true;draw();
+ });
+}
 const UNSAFE_KEYS=new Set(["__proto__","constructor","prototype"]);
 const safeAssign=(dst,src)=>{if(!src||typeof src!=="object"||Array.isArray(src))return dst;for(const k of Object.keys(src)){if(!UNSAFE_KEYS.has(k))dst[k]=src[k]}return dst};
 let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
@@ -124,7 +149,7 @@ const HIDE_CONFETTI=true;
 function setTheme(light,persist){
  const r=document.documentElement;r.dataset.theme=light?"light":"dark";
  if(persist!==false){cfg.light=!!light;save()}
- const t=$("tg");if(t)t.setAttribute("aria-pressed",String(!!light));
+ const t=$("tg");if(t){t.setAttribute("aria-pressed",String(!light));t.setAttribute("aria-label",light?"Switch to dark theme":"Switch to light theme")}
  const tl=$("tgl");if(tl)tl.textContent=light?"Dark":"Light";
  const m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.content=light?"#F3E7CF":"#0A1120"}
 function applyOpts(){const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low}

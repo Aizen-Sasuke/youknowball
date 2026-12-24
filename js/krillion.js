@@ -379,7 +379,6 @@ function krSetup(h){
  if($("kd"))$("kd").onclick=()=>krStart(true);if($("kp"))$("kp").onclick=()=>krStart(false);
 }
 let kcdIv=null;
-function krClock(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.max(0,Math.floor((m-n)/1000));return String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function krStoryImg(total,g){return cardImg("Krillion "+total,"7 prompts · "+g.filter(x=>x>0).length+" scored",x=>{
  x.fillStyle=CPAL.accent;x.font="700 46px "+CFONT;x.fillText("TOP BINZ FINISHES",70,420);
  g.forEach((v,k)=>{x.fillStyle=v>=85?CPAL.accent:v>=30?CPAL.accentSoft:CPAL.soft;x.fillRect(70+k*130,470,110,110);x.fillStyle=v>=85?CPAL.okInk:CPAL.ink;x.font="800 52px "+CFONT;x.fillText(String(v),84+k*130,542)});

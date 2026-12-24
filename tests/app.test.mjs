@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import net from "node:net";
+import http from "node:http";
+import zlib from "node:zlib";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -56,6 +58,7 @@ function makeElement(tag = "div") {
 
 const APP_SCRIPTS = [
   "js/data.js",
+  "js/fx.js",
   "js/krillion-data.js",
   "js/core.js",
   "js/ui.js",
@@ -66,7 +69,7 @@ const APP_SCRIPTS = [
   "js/app.js",
 ];
 
-function loadAppContext() {
+function loadAppContext(scripts = APP_SCRIPTS) {
   const elements = new Map();
   const getEl = (id) => {
     if (!elements.has(id)) {
@@ -138,7 +141,7 @@ function loadAppContext() {
   win.self = win;
 
   const ctx = vm.createContext(win);
-  for (const rel of APP_SCRIPTS) {
+  for (const rel of scripts) {
     const code = fs.readFileSync(path.join(ROOT, rel), "utf8");
     vm.runInContext(code, ctx, { filename: rel });
   }
@@ -147,7 +150,7 @@ function loadAppContext() {
 
 const ctx = loadAppContext();
 
-test("index.html script tags exist on disk and match sw.js precache and version", () => {
+test("index.html boot scripts and LAZY mode scripts match sw.js caches and version", () => {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const xvMatch = /const\s+XV\s*=\s*"(\d+)"/.exec(sw);
@@ -158,16 +161,28 @@ test("index.html script tags exist on disk and match sw.js precache and version"
   assert.ok(verBadge, "index.html must include version badge");
   assert.equal(verBadge[1], xv, "index.html version badge must match sw.js XV");
 
+  const shellBlock = /const\s+SHELL\s*=\s*\[([\s\S]*?)\];/.exec(sw);
+  const optBlock = /const\s+OPTIONAL_SHELL\s*=\s*\[([\s\S]*?)\];/.exec(sw);
+  assert.ok(shellBlock && optBlock, "sw.js must define SHELL and OPTIONAL_SHELL");
+
   const scripts = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
-  assert.ok(scripts.length >= 10, "expected ordered module script tags");
+  assert.equal(scripts.length, 7, "expected slim boot script list (no eager optional modes)");
   for (const src of scripts) {
     const [rel, query] = src.split("?");
     assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing script file: ${rel}`);
     if (query) {
       assert.equal(query, `v=${xv}`, `script ${src} version must match v=${xv}`);
-      assert.ok(sw.includes(`"${rel}?v=" + XV`), `sw.js SHELL must precache ${rel}?v=${xv}`);
+      assert.ok(shellBlock[1].includes(`"${rel}?v=" + XV`), `sw.js SHELL must precache ${rel}?v=${xv}`);
     } else {
-      assert.ok(sw.includes(`"${rel}"`), `sw.js SHELL must precache ${rel}`);
+      assert.ok(shellBlock[1].includes(`"${rel}"`), `sw.js SHELL must precache ${rel}`);
+    }
+  }
+
+  const lazyMap = vm.runInContext("LAZY", ctx);
+  for (const files of Object.values(lazyMap)) {
+    for (const rel of files) {
+      assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing lazy script file: ${rel}`);
+      assert.ok(optBlock[1].includes(`"${rel}?v=" + XV`), `sw.js OPTIONAL_SHELL must warm ${rel}?v=${xv}`);
     }
   }
 });
@@ -311,13 +326,33 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { ok: true });
 
-  const home = await fetch(`${baseUrl}/`);
+  const home = await fetch(`${baseUrl}/`, { headers: { "Accept-Encoding": "gzip" } });
   assert.equal(home.status, 200);
   assert.equal(home.headers.get("x-content-type-options"), "nosniff");
   assert.equal(home.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
   assert.ok(home.headers.get("permissions-policy"));
   assert.ok(home.headers.get("content-security-policy"));
   assert.equal(home.headers.get("x-powered-by"), null);
+  assert.equal(home.headers.get("cache-control"), "no-cache");
+  assert.match(home.headers.get("vary") || "", /accept-encoding/i);
+  assert.equal(home.headers.get("content-encoding"), "gzip");
+
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=59`, { headers: { "Accept-Encoding": "br, gzip" } });
+  assert.equal(coreBr.status, 200);
+  assert.equal(coreBr.headers.get("content-encoding"), "br");
+  assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
+  const coreText = await coreBr.text();
+  assert.match(coreText, /runLazy/);
+
+  const font = await fetch(`${baseUrl}/css/fonts/anton-400-latin.woff2`);
+  assert.equal(font.status, 200);
+  assert.equal(font.headers.get("cache-control"), "public, max-age=31536000, immutable");
+
+  const videoRange = await fetch(`${baseUrl}/media/krillion/youknowball-tap-in.mp4`, {
+    headers: { "Range": "bytes=0-1023", "Accept-Encoding": "br, gzip" },
+  });
+  assert.equal(videoRange.status, 206);
+  assert.equal(videoRange.headers.get("content-encoding"), null);
 
   const manifest = await fetch(`${baseUrl}/manifest.webmanifest`);
   assert.equal(manifest.status, 200);
@@ -332,4 +367,394 @@ test("server.js serves public assets with security headers and blocks private fi
 
   const srvFile = await fetch(`${baseUrl}/server.js`);
   assert.equal(srvFile.status, 404);
+
+  // Raw node:http checks for byte-exact Brotli/Gzip parity, HEAD, and <1KB uncompressed headers.
+  const rawGet = (urlPath, opts = {}) => new Promise((resolve, reject) => {
+    const req = http.request(`${baseUrl}${urlPath}`, opts, res => {
+      const chunks = [];
+      res.on("data", c => chunks.push(c));
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+
+  for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
+    const diskBuf = fs.readFileSync(path.join(ROOT, rel));
+    const brRaw = await rawGet(`/${rel}?v=59`, { headers: { "Accept-Encoding": "br" } });
+    assert.equal(brRaw.status, 200);
+    assert.equal(brRaw.headers["content-encoding"], "br");
+    assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
+    assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
+
+    const gzRaw = await rawGet(`/${rel}?v=59`, { headers: { "Accept-Encoding": "gzip" } });
+    assert.equal(gzRaw.status, 200);
+    assert.equal(gzRaw.headers["content-encoding"], "gzip");
+    assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
+    assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
+  }
+
+  const headRes = await rawGet("/js/core.js?v=59", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers["content-encoding"], undefined);
+  assert.equal(headRes.body.length, 0);
+
+  const tinyRes = await rawGet("/healthz", { headers: { "Accept-Encoding": "br, gzip" } });
+  assert.equal(tinyRes.status, 200);
+  assert.equal(tinyRes.headers["content-encoding"], undefined);
+  assert.equal(tinyRes.headers["vary"], undefined);
 });
+
+test("setTheme keeps aria-pressed and aria-label aligned with dark mode state", () => {
+  const c = loadAppContext();
+  const tg = c.document.getElementById("tg");
+  const tgl = c.document.getElementById("tgl");
+
+  c.setTheme(true, false);
+  assert.equal(c.document.documentElement.dataset.theme, "light");
+  assert.equal(tg.getAttribute("aria-pressed"), "false");
+  assert.equal(tg.getAttribute("aria-label"), "Switch to dark theme");
+  assert.equal(tgl.textContent, "Dark");
+
+  c.setTheme(false, false);
+  assert.equal(c.document.documentElement.dataset.theme, "dark");
+  assert.equal(tg.getAttribute("aria-pressed"), "true");
+  assert.equal(tg.getAttribute("aria-label"), "Switch to light theme");
+  assert.equal(tgl.textContent, "Light");
+});
+
+test("runLazy skips post() on loading card and runs it once after async mode load completes", async () => {
+  const c = loadAppContext(["js/data.js", "js/fx.js", "js/core.js", "js/ui.js", "js/classic.js", "js/app.js"]);
+  let resolveMode;
+  let fnCalls = 0;
+  c.modeReady = () => new Promise(res => { resolveMode = res; });
+  const before = c.post.n || 0;
+
+  c.runLazy("kr", () => { fnCalls++; }, true);
+  c.post(); // simulate draw()/setup() calling post() while loading card is shown
+  assert.equal(fnCalls, 0);
+  assert.equal(c.post.n || 0, before, "real post() must be skipped while lazy mode is still loading");
+  assert.match(c.document.getElementById("app").innerHTML, /Loading/);
+
+  resolveMode(true);
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(fnCalls, 1);
+  assert.equal(c.post.n || 0, before + 1, "real post() must run exactly once after lazy mode renders");
+});
+
+test("Classic, Solo, Daily, Wordle, Grid, and Krillion gameplay state transitions work", () => {
+  const c = loadAppContext();
+
+  // Classic round goal + miss + next
+  vm.runInContext('cfg.names = ["Alice", "Bob"]; cfg.R = 5; cfg.pool = "x"; cfg.pen = true; cfg.gmo = "turns"; start("c");', c);
+  assert.equal(vm.runInContext("S.ph", c), "play");
+  assert.equal(vm.runInContext("S.deck.length", c), 5);
+  vm.runInContext("classicGoal()", c);
+  assert.equal(vm.runInContext("S.done", c), true);
+  assert.ok(vm.runInContext("S.pl[0].s", c) > 0);
+  vm.runInContext("next()", c);
+  assert.equal(vm.runInContext("S.i", c), 1);
+  assert.equal(vm.runInContext("S.done", c), false);
+
+  // Solo 3 strikes ends endless run
+  vm.runInContext('cfg.sr = 99; start("s");', c);
+  assert.equal(vm.runInContext("S.solo.endless", c), true);
+  for (let i = 0; i < 3; i++) {
+    vm.runInContext("S.sh = 5; classicMiss(true, false); next();", c);
+  }
+  assert.equal(vm.runInContext("S.ph", c), "end");
+
+  // Daily uses deterministic seeded deck
+  vm.runInContext('start("d", "2026-01-15");', c);
+  const deckA = vm.runInContext("S.deck.map(p => p.n)", c);
+  vm.runInContext('start("d", "2026-01-15");', c);
+  const deckB = vm.runInContext("S.deck.map(p => p.n)", c);
+  assert.deepEqual(Array.from(deckA), Array.from(deckB));
+
+  // Wordle exact match wins
+  vm.runInContext('wordleStart(null, true);', c);
+  const target = vm.runInContext("WS.t", c);
+  c.wordlePlay(target);
+  assert.equal(vm.runInContext("WS.won", c), true);
+  assert.equal(vm.runInContext("WS.done", c), true);
+
+  // Grid rejects duplicate players and accepts valid match
+  vm.runInContext('cfg.gd = "e"; cfg.pool = "x"; gridStart();', c);
+  const match = vm.runInContext(
+    'P.find(p => p.cl.split(", ").includes(GS.rows[0]) && p.nat === GS.cols[0])',
+    c
+  );
+  assert.ok(match, "expected at least one player matching cell (0,0)");
+  c.gridPlay(match);
+  assert.equal(vm.runInContext("GS.f[0] && GS.f[0].n", c), match.n);
+  const usedBefore = vm.runInContext("GS.used.length", c);
+  c.gridPlay(match);
+  assert.equal(vm.runInContext("GS.used.length", c), usedBefore);
+
+  // Krillion match scoring
+  const prompt = vm.runInContext('({ id: "ktest", a: [["Arsenal F.C.", 25, "Gunners"]] })', c);
+  assert.deepEqual(Array.from(c.krMatchAll(prompt, "Gunners")), [0]);
+});
+
+test("online.js cleanSnap sanitizes malformed snapshots and olLeave cancels pending retry timers", () => {
+  const timers = new Map();
+  let nextTimerId = 1;
+  const c = loadAppContext();
+  c.setTimeout = (fn) => { const id = nextTimerId++; timers.set(id, fn); return id; };
+  c.clearTimeout = (id) => { timers.delete(id); };
+
+  const cleanSnap = vm.runInContext("cleanSnap", c);
+  assert.equal(cleanSnap(null), null);
+  assert.equal(cleanSnap([]), null);
+  assert.equal(cleanSnap({ ph: "bogus" }), null);
+
+  const dirty = cleanSnap({
+    ph: "play",
+    r: "2",
+    N: 999,
+    sh: 9,
+    gmode: "sim",
+    sc: [["Alice", "bad", "p1", 0], "not-array", ["Bob", 5, "p2", 9]],
+    cl: ["Clue 1", 123, "Clue 3"],
+    fb: { p1: "1:1", __proto__: "bad", p2: 42 },
+    res: { n: "Messi", pts: "12", all: "oops-not-array" },
+  });
+  assert.equal(dirty.ph, "play");
+  assert.equal(dirty.r, 2);
+  assert.equal(dirty.N, 99);
+  assert.equal(dirty.sh, 5);
+  assert.equal(dirty.sc.length, 2);
+  assert.deepEqual(Array.from(dirty.sc[0]), ["Alice", 0, "p1", 0]);
+  assert.deepEqual(Array.from(dirty.sc[1]), ["Bob", 5, "p2", null]);
+  assert.equal(dirty.cl.length, 3);
+  assert.equal(dirty.cl[1], "");
+  assert.equal(dirty.fb.p1, "1:1");
+  assert.equal(dirty.fb.p2, undefined);
+  assert.deepEqual(Array.from(dirty.res.all), []);
+
+  // Retry timer cancellation on leave + duplicate leave guard
+  c.__leaves = 0;
+  vm.runInContext('S = { ph: "ol" }; OL = { host: false, gone: 0, hgone: 0, leaving: false, nm: "Bob", code: "abc123", un: [], iv: null, retryTm: null, leaveTm: null }; R = { leave() { window.__leaves++; } };', c);
+  c.olRetry();
+  assert.equal(timers.size, 1, "olRetry should register a pending retry timer");
+  c.olLeave();
+  assert.equal(timers.size, 0, "olLeave must cancel pending retry timer");
+  assert.equal(c.__leaves, 1);
+  // Second leave call must be a no-op
+  c.olLeave();
+  assert.equal(c.__leaves, 1);
+});
+
+test("online.js peerRoom sanitizes guests, strips sealed guesses/pid on broadcast, and prevents pid hijacking", async () => {
+  const c = loadAppContext();
+  const sent = [];
+  let peerHandlers = {};
+  let connHandlers = {};
+  let nextConnId = 1;
+
+  class MockPeer {
+    constructor(id) {
+      this.id = id || "host-id";
+      peerHandlers = {};
+    }
+    on(ev, fn) { peerHandlers[ev] = fn; if (ev === "open") c.setTimeout(() => fn(this.id), 0); }
+    reconnect() {}
+    destroy() {}
+    connect() { return { on() {}, send() {} }; }
+  }
+  c.Peer = MockPeer;
+  const origSetTimeout = c.setTimeout;
+  c.setTimeout = (fn, ms = 0) => { if (ms < 1000) fn(); return 0; };
+
+  const room = vm.runInContext("peerRoom()", c);
+  const api = await room.join("ykb-abc123", true);
+  assert.ok(api);
+
+  const makeConn = (peerId) => {
+    const h = {};
+    connHandlers[peerId] = h;
+    return {
+      peer: peerId,
+      on(ev, fn) { h[ev] = fn; },
+      send(msg) { sent.push({ to: peerId, msg }); },
+      close() {},
+    };
+  };
+
+  const c1 = makeConn("peer-" + nextConnId++);
+  const c2 = makeConn("peer-" + nextConnId++);
+  peerHandlers.connection(c1);
+  connHandlers[c1.peer].open();
+  connHandlers[c1.peer].data({ t: "p", p: { nm: "Alice", pid: "alicepid1", g: { r: 1, sh: 1, t: "Messi", k: 10 }, extra: "drop" } });
+
+  const lastBroadcast1 = sent.filter(x => x.msg.t === "s").pop().msg.m;
+  assert.equal(lastBroadcast1[c1.peer].nm, "Alice");
+  assert.equal(lastBroadcast1[c1.peer].g, undefined, "sealed guess g must be stripped before broadcast");
+  assert.equal(lastBroadcast1[c1.peer].pid, undefined, "private pid must be stripped before broadcast");
+  assert.equal(lastBroadcast1[c1.peer].extra, undefined, "unknown guest fields must be stripped");
+
+  // Second peer attempts to hijack Alice's pid while Alice is connected
+  peerHandlers.connection(c2);
+  connHandlers[c2.peer].open();
+  connHandlers[c2.peer].data({ t: "p", p: { nm: "Mallory", pid: "alicepid1" } });
+
+  const peers = api.peers();
+  const alicePeer = peers.find(p => p.peer === c1.peer);
+  const malloryPeer = peers.find(p => p.peer === c2.peer);
+  assert.equal(alicePeer.presence.pid, "alicepid1");
+  assert.equal(malloryPeer.presence.pid, undefined, "hijacked pid must be rejected while owner is connected");
+  c.setTimeout = origSetTimeout;
+});
+
+test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, and saveData/2g warm-up guard", async () => {
+  const swCode = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  const handlers = {};
+  const cacheStore = new Map();
+  const fetched = [];
+  const added = [];
+
+  const mockCache = {
+    async match(req) {
+      const key = typeof req === "string" ? req : req.url;
+      return cacheStore.get(key) || null;
+    },
+    async put(req, res) {
+      const key = typeof req === "string" ? req : req.url;
+      cacheStore.set(key, res);
+    },
+    async add(url) {
+      added.push(url);
+      cacheStore.set(url, { status: 200, type: "basic", url });
+    },
+  };
+
+  const makeRes = (status = 200, type = "basic") => ({
+    status,
+    type,
+    clone() { return makeRes(status, type); },
+  });
+
+  const swCtx = vm.createContext({
+    URL,
+    Promise,
+    console,
+    location: { origin: "https://ykb.test" },
+    navigator: { connection: { saveData: false, effectiveType: "4g" } },
+    caches: {
+      async open() { return mockCache; },
+      async match(req) { return mockCache.match(req); },
+      async keys() { return []; },
+      async delete() { return true; },
+    },
+    fetch: async (req) => {
+      const u = typeof req === "string" ? req : req.url;
+      fetched.push(u);
+      return makeRes(200, u.startsWith("https://ykb.test") ? "basic" : "cors");
+    },
+    self: {
+      navigator: { connection: { saveData: false, effectiveType: "4g" } },
+      addEventListener(ev, fn) { handlers[ev] = fn; },
+      skipWaiting: () => Promise.resolve(),
+      clients: { claim: () => Promise.resolve() },
+    },
+  });
+
+  vm.runInContext(swCode, swCtx, { filename: "sw.js" });
+
+  // Immutable cached hit makes zero network requests
+  const coreUrl = "https://ykb.test/js/core.js?v=59";
+  cacheStore.set(coreUrl, makeRes(200, "basic"));
+  let responded = null;
+  handlers.fetch({
+    request: { method: "GET", mode: "cors", url: coreUrl, headers: { has: () => false } },
+    respondWith(p) { responded = p; },
+  });
+  await responded;
+  assert.equal(fetched.length, 0, "cached immutable asset must not trigger background refetch");
+
+  // Range request bypasses cache
+  const vidUrl = "https://ykb.test/media/krillion/youknowball-tap-in.mp4";
+  cacheStore.set(vidUrl, makeRes(200, "basic"));
+  handlers.fetch({
+    request: { method: "GET", mode: "cors", url: vidUrl, headers: { has: (k) => k === "range" } },
+    respondWith(p) { responded = p; },
+  });
+  await responded;
+  assert.deepEqual(fetched, [vidUrl]);
+
+  // Unknown cross-origin is NOT intercepted
+  responded = null;
+  handlers.fetch({
+    request: { method: "GET", mode: "cors", url: "https://example.org/other.js", headers: { has: () => false } },
+    respondWith(p) { responded = p; },
+  });
+  assert.equal(responded, null);
+
+  // jsDelivr IS intercepted and cached
+  const peerUrl = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+  handlers.fetch({
+    request: { method: "GET", mode: "cors", url: peerUrl, headers: { has: () => false } },
+    respondWith(p) { responded = p; },
+  });
+  await responded;
+  assert.ok(fetched.includes(peerUrl));
+
+  // saveData skips automatic warm-up
+  let waited = null;
+  swCtx.self.navigator.connection = { saveData: true, effectiveType: "4g" };
+  handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
+  assert.equal(waited, null, "WARM must skip when saveData is true");
+
+  // 2g skips automatic warm-up
+  swCtx.self.navigator.connection = { saveData: false, effectiveType: "2g" };
+  handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
+  assert.equal(waited, null, "WARM must skip on 2g connections");
+
+  // 4g warms optional shell
+  swCtx.self.navigator.connection = { saveData: false, effectiveType: "4g" };
+  handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
+  assert.ok(waited, "WARM should run on normal 4g connections");
+  await waited;
+  assert.ok(added.includes("js/krillion-data.js?v=59"));
+});
+
+test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
+  const { P, RAW, KDATA, krMatchAll } = vm.runInContext("({ P, RAW, KDATA: window.KDATA, krMatchAll })", ctx);
+  assert.equal(P.length, 354, "expected expanded 354-player deck");
+  const autoCount = RAW.split("\n").filter(l => /\|Auto~/.test(l)).length;
+  assert.equal(autoCount, 0, "expected zero Auto~ placeholder facts");
+
+  const leagues = { PL: 0, LL: 0, SA: 0, BL: 0, L1: 0, OT: 0 };
+  let gks = 0;
+  for (const p of P) {
+    leagues[p.lg] = (leagues[p.lg] || 0) + 1;
+    if (String(p.pos).toLowerCase() === "goalkeeper") gks++;
+  }
+  assert.ok(leagues.L1 >= 35, `expected L1 >= 35, got ${leagues.L1}`);
+  assert.ok(leagues.BL >= 40, `expected BL >= 40, got ${leagues.BL}`);
+  assert.ok(leagues.OT >= 25, `expected OT >= 25, got ${leagues.OT}`);
+  assert.ok(gks >= 24, `expected GK >= 24, got ${gks}`);
+
+  const findPrompt = (id) => KDATA.prompts.find(p => p.id === id);
+  const checkNick = (promptId, query, expectedSubstr) => {
+    const p = findPrompt(promptId);
+    assert.ok(p, `missing prompt ${promptId}`);
+    const hits = Array.from(krMatchAll(p, query)).map(i => p.a[i][0]);
+    assert.ok(hits.some(name => name.toLowerCase().includes(expectedSubstr.toLowerCase())),
+      `expected "${query}" on ${promptId} to match "${expectedSubstr}", got ${JSON.stringify(hits)}`);
+  };
+
+  checkNick("fc-gareth-bale", "spurs", "Tottenham");
+  checkNick("fc-gareth-bale", "lafc", "Los Angeles");
+  checkNick("fc-kevin-de-bruyne", "man city", "Manchester City");
+  checkNick("fc-cristiano-ronaldo", "man utd", "Manchester United");
+  checkNick("fc-cristiano-ronaldo", "juve", "Juventus");
+  checkNick("fc-diogo-jota", "wolves", "Wolverhampton");
+  checkNick("fc-frank-lampard", "west ham", "West Ham");
+  checkNick("fc-lionel-messi", "barca", "Barcelona");
+  checkNick("fc-lionel-messi", "psg", "Paris Saint-Germain");
+  checkNick("fc-antoine-griezmann", "atleti", "Atlético Madrid");
+  checkNick("fc-robert-lewandowski", "bvb", "Dortmund");
+  checkNick("fc-zinedine-zidane", "cannes", "Cannes");
+});
+

@@ -77,30 +77,49 @@ function qrSvg(text){
 function olQr(iu){const e=$("oqr");if(!e)return;const svg=qrSvg(iu);e.innerHTML=svg?'<p class="who">Scan to join</p>'+svg:"";e.hidden=!svg}
 function olStatus(m){const e=$("ost");if(e)e.textContent=m||""}
 let rejoins=0,WL=null;
-function olRetry(){if(!OL||OL.host||OL.gone||OL.hgone||S.ph!=="ol")return;rejoins++;if(rejoins>3){olHostEnd("Lost the connection to the host.");return}olStatus("Connection lost. Rejoining ("+rejoins+"/3)...");const n=OL.nm,c=OL.code;setTimeout(()=>{if(!OL||OL.host||OL.gone||S.ph!=="ol")return;clearInterval(OL.iv);OL.un.forEach(u=>{try{u()}catch(e){}});try{R&&R.leave()}catch(e){}R=null;olStart(false,n,c)},2000)}
+function olRetry(){if(!OL||OL.host||OL.gone||OL.hgone||OL.leaving||S.ph!=="ol")return;rejoins++;if(rejoins>3){olHostEnd("Lost the connection to the host.");return}olStatus("Connection lost. Rejoining ("+rejoins+"/3)...");const n=OL.nm,c=OL.code;clearTimeout(OL.retryTm);OL.retryTm=setTimeout(()=>{if(!OL||OL.host||OL.gone||OL.hgone||OL.leaving||S.ph!=="ol")return;OL.retryTm=null;clearInterval(OL.iv);OL.un.forEach(u=>{try{u()}catch(e){}});try{R&&R.leave()}catch(e){}R=null;olStart(false,n,c)},2000)}
 async function keepAwake(){try{if("wakeLock" in navigator&&OL&&OL.host)WL=await navigator.wakeLock.request("screen")}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&OL&&OL.host)keepAwake()});
-function olFail(m){if(OL)clearInterval(OL.iv);olCard('<h3>'+esc(m)+'</h3><button class="gh" id="lv" type="button">Back</button>');$("lv").onclick=olLeave}
+function olFail(m){if(OL){clearInterval(OL.iv);clearTimeout(OL.retryTm);OL.retryTm=null}olCard('<h3>'+esc(m)+'</h3><button class="gh" id="lv" type="button">Back</button>');$("lv").onclick=olLeave}
 /* the host left (or the link to it folded): keep the last scores on screen instead of a bare error */
-function olHostEnd(m){if(!OL)return;const H=OL.H;clearInterval(OL.iv);OL.un.forEach(u=>{try{u()}catch(e){}});OL.hgone=1;
- const sc=(H&&H.sc?H.sc.slice():[]).sort((a,b)=>b[1]-a[1]);
+function olHostEnd(m){if(!OL)return;const cs=cleanSnap(OL.H);clearInterval(OL.iv);clearTimeout(OL.retryTm);OL.retryTm=null;OL.un.forEach(u=>{try{u()}catch(e){}});OL.hgone=1;
+ const sc=(cs&&cs.sc?cs.sc.slice():[]).sort((a,b)=>b[1]-a[1]);
  olCard('<h3>Host left</h3><p class="who">'+esc(m)+' The scores below are the last seen.</p>'+(sc.length?sc.map((x,k)=>'<div class="row'+(k?"":" top1")+'"><span><i class="rk">'+(k+1)+'</i>'+esc(x[0])+(x[2]===me()?" (you)":"")+'</span><b>'+x[1]+'</b></div>').join(""):"")+'<div class="r"><button class="gh" id="lv" type="button">Back</button></div>');
  const e=$("lv");if(e)e.onclick=olLeave}
-function olLeave(){const wasHost=!!(OL&&OL.host);
- if(OL){clearInterval(OL.iv);OL.un.forEach(u=>{try{u()}catch(e){}})}
+function olLeave(){if(OL&&OL.leaving)return;const wasHost=!!(OL&&OL.host),cur=OL;
+ if(cur){cur.leaving=true;clearInterval(cur.iv);clearTimeout(cur.retryTm);cur.retryTm=null;clearTimeout(cur.leaveTm);cur.leaveTm=null;cur.un.forEach(u=>{try{u()}catch(e){}})}
  if(WL){try{WL.release()}catch(e){}WL=null}
- const fin=()=>{try{R&&R.leave()}catch(e){}R=null;OL=null;HS=null;hubOpen=true;S={ph:"setup"};enter=true;draw()};
- if(wasHost&&R){try{R.presence({bye:1})}catch(e){}setTimeout(fin,400)}else fin()}
+ const fin=()=>{if(cur){clearTimeout(cur.leaveTm);cur.leaveTm=null}try{R&&R.leave()}catch(e){}R=null;OL=null;HS=null;hubOpen=true;S={ph:"setup"};enter=true;draw()};
+ if(wasHost&&R){try{R.presence({bye:1})}catch(e){}cur.leaveTm=setTimeout(fin,400)}else fin()}
 const pubId=id=>"p"+hs("ykb-pub:"+String(id||"")).toString(36);
 const me=()=>pubId(PID); /* public room key derived from PID so the private per-tab id never leaves the host */
+function cleanSnap(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ if(!["lobby","play","end"].includes(raw.ph))return null;
+ const num=(v,d=0,min=-1e9,max=1e9)=>{const n=Number(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):d};
+ const str=(v,max=160)=>typeof v==="string"?v.slice(0,max):"";
+ const gmode=raw.gmode==="sim"?"sim":"live";
+ const sc=Array.isArray(raw.sc)?raw.sc.slice(0,16).filter(x=>Array.isArray(x)&&x.length>=3).map(x=>[str(x[0],24),num(x[1],0,0,1e6),str(x[2],48),x[3]===0||x[3]===1?x[3]:null]):[];
+ const cl=Array.isArray(raw.cl)?raw.cl.slice(0,5).map(x=>str(x,280)):[];
+ const fb={};if(raw.fb&&typeof raw.fb==="object"&&!Array.isArray(raw.fb)){Object.keys(raw.fb).slice(0,16).forEach(k=>{if(!UNSAFE_KEYS.has(k)&&typeof raw.fb[k]==="string")fb[k.slice(0,48)]=raw.fb[k].slice(0,32)})}
+ const st=raw.set&&typeof raw.set==="object"&&!Array.isArray(raw.set)?raw.set:{};
+ const set={r:num(st.r,0,0,99),sp:num(st.sp,15,1,120),teams:!!st.teams,gmode:st.gmode==="sim"?"sim":"live",pen:!!st.pen};
+ let res=null;
+ if(raw.res&&typeof raw.res==="object"&&!Array.isArray(raw.res)){
+  const all=Array.isArray(raw.res.all)?raw.res.all.slice(0,16).filter(x=>x&&typeof x==="object"&&!Array.isArray(x)).map(x=>({id:str(x.id,48),nm:str(x.nm,24),t:str(x.t,64),ok:!!x.ok,pts:num(x.pts,0,0,100),tm:x.tm===0||x.tm===1?x.tm:null})):[];
+  res={n:str(raw.res.n,80),nat:str(raw.res.nat,60),ft:str(raw.res.ft,280),by:str(raw.res.by,24),pts:num(raw.res.pts,0,0,100),solved:!!raw.res.solved,sh:Math.min(5,Math.max(1,Math.trunc(num(raw.res.sh,1,1,5)))),all};
+ }
+ return {ph:raw.ph,r:num(raw.r,0,0,99),N:num(raw.N,0,0,99),sh:Math.min(5,Math.max(0,Math.trunc(num(raw.sh,0,0,5)))),cl,tl:num(raw.tl,0,0,300),T:num(raw.T,15,1,120),w:num(raw.w,1,0,20),res,sc,fb,at:num(raw.at,0,0,1e15),gmode,set,nsub:num(raw.nsub,0,0,16),nact:num(raw.nact,0,0,16)};
+}
 async function olStart(host,nm,code,retry){
-OL={host,nm,code,k:0,un:[],sig:"",H:null,ps:[],last:"",hold:null,hgone:0};S={ph:"ol"};enter=true;
+if(OL){clearTimeout(OL.retryTm);clearTimeout(OL.leaveTm);clearInterval(OL.iv)}
+OL={host,nm,code,k:0,un:[],sig:"",H:null,ps:[],last:"",hold:null,hgone:0,retryTm:null,leaveTm:null,leaving:false};S={ph:"ol"};enter=true;
 olCard('<h3>Connecting</h3><p class="who">Opening room '+esc(code.toUpperCase())+'</p>');
 try{R=await RM.join("ykb-"+code,host);await R.presence({nm,at:Date.now(),pid:PID});if(!host)rejoins=0}catch(e){const c=e&&e.code;if(host&&c==="limit_reached"&&!retry){olStart(host,nm,genCode(),1);return}olFail(c==="not_found"?"No room with that code. Check it and try again.":"Could not open the room ("+(c||"error")+").");return}
 if(host){keepAwake();HS={ph:"lobby",r:0,N:cfg.R,sh:0,clues:[],tl:0,res:null,sc:{},fb:{},subs:{},deck:[],idx:-1,ans:null,k:{},T:cfg.sp||15,at:Date.now(),gmode:cfg.og||"live",set:{r:cfg.R,sp:cfg.sp||15,teams:!!cfg.otm,gmode:cfg.og||"live",pen:!!cfg.pen}};OL.iv=setInterval(hostTick,1000)}
 OL.un.push(R.onPeers(ch=>{if(!OL)return;OL.ps=ch.peers;
  if(!OL.host&&ch.peers.some(p=>p.presence&&p.presence.bye)){olHostEnd("The host left the room.");return}
- if(OL.host)hostSync();else{const h=ch.peers.filter(p=>p.kind==="viewer"&&!p.isMe&&p.presence&&p.presence.h).sort((a,b)=>a.presence.h.at-b.presence.h.at)[0];OL.H=h?h.presence.h:null}olRender()},e=>olFail("Connection lost ("+e.code+").")))}
+ if(OL.host)hostSync();else{const h=ch.peers.filter(p=>p.kind==="viewer"&&!p.isMe&&p.presence&&p.presence.h&&typeof p.presence.h==="object").sort((a,b)=>(Number(a.presence.h.at)||0)-(Number(b.presence.h.at)||0))[0];OL.H=h?cleanSnap(h.presence.h):null}olRender()},e=>olFail("Connection lost ("+e.code+").")))}
 const snap=()=>{const act=Object.keys(HS.sc).filter(id=>HS.sc[id].active);/* an unsolved clue keeps the answer private (it is not the round's end yet) */let res=HS.res?((HS.gmode==="sim"&&!HS.res.solved&&HS.res.sh<5)?Object.assign({},HS.res,{n:"",nat:"",ft:""}):HS.res):null;if(res&&Array.isArray(res.all))res=Object.assign({},res,{all:res.all.map(x=>Object.assign({},x,{id:pubId(x.id)}))});const fb={};Object.entries(HS.fb).forEach(([id,v])=>{fb[pubId(id)]=v});return {ph:HS.ph,r:HS.r,N:HS.N,sh:HS.sh,cl:HS.clues.slice(0,HS.sh),tl:HS.tl,T:HS.T,w:Math.max(1,6-HS.sh),res,sc:Object.entries(HS.sc).map(([id,x])=>[x.nm,x.s,pubId(id),x.tm]),fb,at:HS.at,gmode:HS.gmode,set:HS.set,nsub:act.filter(id=>HS.subs[id]).length,nact:act.length}};
 function hostPub(){const j=JSON.stringify(snap());if(j===OL.last)return;OL.last=j;R.presence({h:JSON.parse(j)}).catch(()=>{})}
 function hostSync(){
@@ -158,7 +177,7 @@ function hostStart(){const pool=P.filter(x=>inPool(x,cfg.pool));if(!pool.length)
  Object.keys(HS.sc).sort().forEach((id,k)=>{HS.sc[id].s=0;HS.sc[id].tm=cfg.otm?k%2:null});
  HS.subs={};HS.ph="play";HS.at=Date.now();hostNext();hostPub();olRender();try{R.lock(true)}catch(e){}}
 function olRender(){
-if(!OL||!R||OL.gone||OL.hgone||S.ph!=="ol")return;const s=OL.host?snap():OL.H;
+if(!OL||!R||OL.gone||OL.hgone||OL.leaving||S.ph!=="ol")return;const s=OL.host?snap():cleanSnap(OL.H);
 if(!s){olCard('<h3>Waiting for the host</h3><p class="who">Room '+esc(OL.code.toUpperCase())+'. If the host left, start a new room.</p><button class="gh" id="lv" type="button">Leave</button>');$("lv").onclick=olLeave;OL.sig="w";return}
 const sim=s.ph==="play"&&s.gmode==="sim";
 const sig=s.ph+":"+(s.ph==="play"?(s.r+(sim?":"+s.sh:"")):"");
