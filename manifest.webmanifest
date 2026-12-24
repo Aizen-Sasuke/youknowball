@@ -1,13 +1,13 @@
 {
  "name": "YouKnowBall",
  "short_name": "YouKnowBall",
- "description": "Name the football player. Clues, Wordle-style hints, grids, and online rooms.",
+ "description": "Name the football player from five clues. Play Krillion dives, Wordle-style hints, grids, and online rooms.",
  "id": "./",
  "scope": "./",
  "start_url": "./",
  "display": "standalone",
  "background_color": "#F3E7CF",
- "theme_color": "#1B3BD6",
+ "theme_color": "#F3E7CF",
  "icons": [
   {
    "src": "icon-192.png",

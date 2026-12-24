@@ -1,7 +1,7 @@
 /* YouKnowBall service worker - cache the app shell for offline play.
    Small on purpose: no routing tricks, only GET, always fall back to network. */
-const VER = "ykb-v55";
-const XV = "55";
+const VER = "ykb-v56";
+const XV = "56";
 const SHELL = [
   "./",
   "index.html",
@@ -23,21 +23,15 @@ const SHELL = [
   "js/fx.js?v=" + XV,
   "js/qrcode.js?v=" + XV,
   "js/krillion-data.js?v=" + XV,
+  "js/core.js?v=" + XV,
+  "js/ui.js?v=" + XV,
+  "js/classic.js?v=" + XV,
+  "js/online.js?v=" + XV,
+  "js/krillion.js?v=" + XV,
+  "js/wordle-grid.js?v=" + XV,
   "js/app.js?v=" + XV,
   "media/menu-bg.webp",
   "media/krillion/krillion-bg.webp",
-  "media/krillion/youknowball-tap-in.webm?v=" + XV,
-  "media/krillion/youknowball-tap-in.mp4?v=" + XV,
-  "media/krillion/youknowball-off-the-post.webm?v=" + XV,
-  "media/krillion/youknowball-off-the-post.mp4?v=" + XV,
-  "media/krillion/youknowball-screamer.webm?v=" + XV,
-  "media/krillion/youknowball-screamer.mp4?v=" + XV,
-  "media/krillion/youknowball-panenka.webm?v=" + XV,
-  "media/krillion/youknowball-panenka.mp4?v=" + XV,
-  "media/krillion/youknowball-top-bins.webm?v=" + XV,
-  "media/krillion/youknowball-top-bins.mp4?v=" + XV,
-  "media/krillion/youknowball-miss.webm?v=" + XV,
-  "media/krillion/youknowball-miss.mp4?v=" + XV,
   "manifest.webmanifest",
   "icon.svg",
   "icon-192.png",
@@ -74,13 +68,26 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  const same = new URL(req.url).origin === location.origin;
-  if (same) {
-    // App shell: cache first, refresh in the background.
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch {
+    return;
+  }
+
+  if (url.origin === location.origin) {
+    // Skip range requests for media so 206 partial responses never fail cache.put.
+    if (req.headers.has("range")) {
+      e.respondWith(fetch(req));
+      return;
+    }
+    // App shell (and lazy full-file media): cache first, refresh in the background.
     e.respondWith(
       caches.match(req).then(hit => {
         const net = fetch(req).then(res => {
-          if (res && res.ok) caches.open(VER).then(c => c.put(req, res.clone()));
+          if (res && res.status === 200 && res.type === "basic") {
+            caches.open(VER).then(c => c.put(req, res.clone())).catch(() => {});
+          }
           return res.clone();
         }).catch(() => hit);
         return hit || net;
@@ -89,14 +96,18 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // Cross-origin (PeerJS CDN): stale-while-revalidate.
-  e.respondWith(
-    caches.match(req).then(hit => {
-      const net = fetch(req).then(res => {
-        if (res && res.ok) caches.open(VER).then(c => c.put(req, res.clone()));
-        return res.clone();
-      }).catch(() => hit);
-      return hit || net;
-    })
-  );
+  // Cross-origin: only cache PeerJS from jsDelivr.
+  if (url.origin === "https://cdn.jsdelivr.net") {
+    e.respondWith(
+      caches.match(req).then(hit => {
+        const net = fetch(req).then(res => {
+          if (res && res.status === 200) {
+            caches.open(VER).then(c => c.put(req, res.clone())).catch(() => {});
+          }
+          return res.clone();
+        }).catch(() => hit);
+        return hit || net;
+      })
+    );
+  }
 });

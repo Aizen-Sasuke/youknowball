@@ -23,11 +23,17 @@ The **home screen** leads with today's Krillion dive: day number, streak, reset 
 
 ## Run it
 
-It is a static site with no build step. Open `index.html` in a browser, or serve the folder:
+With Node.js 20+:
 
+```bash
+npm install
+npm run dev      # starts server.js on http://0.0.0.0:3000 (health check: /healthz)
+npm run lint     # syntax-check all JS files
+npm run build    # run data and Krillion validators
+npm test         # run automated unit and HTTP smoke tests
 ```
-npx serve .
-```
+
+The frontend itself has no build step and can still be served as a static folder (`npx serve .`) if you do not need the Express server wrapper.
 
 ## Deploy on Vercel
 
@@ -40,7 +46,7 @@ Or from this folder: `npx vercel --prod`.
 
 ## Offline / PWA
 
-The site registers a small service worker (`sw.js`): the app shell (HTML, CSS, JS, fonts, icons, manifest) is precached, and only the PeerJS CDN is cached at runtime. After one online visit the game loads offline. Online rooms still need a live connection, obviously. The join-QR encoder is vendored in `js/qrcode.js` (no CDN) and precached with the shell.
+The site registers a small service worker (`sw.js`): the app shell (HTML, CSS, JS, fonts, backdrops, icons, manifest) is precached. Krillion finish-reel videos are fetched and cached lazily on full (non-range) responses so install stays lightweight, and cross-origin caching is restricted to the PeerJS jsDelivr origin. After one online visit the game shell loads offline. Online rooms still need a live connection, obviously. The join-QR encoder is vendored in `js/qrcode.js` (no CDN) and precached with the shell. Daily resets follow the device's local midnight.
 
 ## How online play works
 
@@ -76,7 +82,9 @@ Some strict networks block direct connections. If a friend cannot join, add a TU
 
 - `index.html`: markup shell · `manifest.webmanifest` + icons: installable app
 - `sw.js`: offline service worker · `404.html`: friendly 404 (Pages + Vercel)
-- `css/main.css`: the whole visual layer (Matchday Paper) · `css/fonts/`: vendored Anton, Bricolage Grotesque and Atkinson Hyperlegible with OFL licences · `media/krillion/`: six 1080p60 finish reels in WebM + MP4 plus the Krillion stadium backdrop, precached for offline play · `media/menu-bg.webp`: default site menu backdrop
-- `js/data.js`: player data · `js/krillion-data.js`: generated CC0 Krillion answer bank · `js/fx.js`: presentation helpers (fit, FLIP, pulse, tween) · `js/qrcode.js`: vendored QR encoder (qrcode-generator v1.4.4, MIT — see the header in the file) · `js/app.js`: game logic and screens
+- `css/main.css`: the whole visual layer (Matchday Paper) · `css/fonts/`: vendored Anton, Bricolage Grotesque and Atkinson Hyperlegible with OFL licences · `media/krillion/`: six 1080p60 finish reels in WebM + MP4 (lazy-cached) plus the Krillion stadium backdrop · `media/menu-bg.webp`: default site menu backdrop
+- `server.js`: Express static server with allowlist, security headers, and `/healthz` · `tests/app.test.mjs`: Node unit and server smoke tests
+- `js/data.js`: player data · `js/krillion-data.js`: generated CC0 Krillion answer bank · `js/fx.js`: presentation helpers (fit, FLIP, pulse, tween) · `js/qrcode.js`: vendored QR encoder (qrcode-generator v1.4.4, MIT — see the header in the file)
+- `js/core.js`: utilities, matching, storage, audio & haptics · `js/ui.js`: hub, stats, badges, resume snapshots & share cards · `js/classic.js`: Classic/Career/Solo/Daily & Simultaneous · `js/online.js`: PeerJS rooms · `js/krillion.js`: Krillion & finish reels · `js/wordle-grid.js`: Wordle & Grid · `js/app.js`: slim startup bootstrap & global listeners
 - `pipeline/krillion.py`: offline CC0 answer-bank build · `tools/validate-krillion.mjs`: CI check for that bank
 - See `REDESIGN.md` for changelog, test checklist and fragile-code notes.

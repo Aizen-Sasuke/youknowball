@@ -1,0 +1,153 @@
+/* YouKnowBall — core utilities, matching, config, storage, audio & haptics. */
+const MAX_IN=64;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm=s=>String(s==null?"":s).slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g,"").trim();
+/* Krillion answers use a stricter normaliser (digits kept, spaces collapsed) that matches
+   the one used by pipeline/krillion.py when it generated js/krillion-data.js. */
+const knorm=s=>String(s||"").slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g," ").replace(/\s+/g," ").trim();
+const KD=(typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))?KDATA:null;
+const SP={};SPR.split("\n").forEach(l=>{const[n,a,b]=l.split("~");SP[n]=[a,b]});
+const P=RAW.split("\n").map(l=>{const[n,nat,pos,yr,cl,f,x,r]=l.split("|");const[fl,ft]=f.includes("~")?f.split("~"):["Fact",f];const w=n.split(" ");const a=[norm(n)];if(w.length>1)a.push(norm(w[w.length-1]));(x||"").split(",").filter(Boolean).forEach(e=>a.push(norm(e)));return{n,nat,pos,yr,cl,fl,ft,r:+r,a,sp:SP[n],lg:LG[n]||"OT",ini:w.map(s=>s[0].toUpperCase()+".").join(" ")}});
+{const c={};P.forEach(p=>p.a.forEach(x=>{(c[x]=c[x]||new Set()).add(p.n)}));P.forEach(p=>{p.a=p.a.filter(x=>c[x].size===1)})}
+const HARD=new Set("Lev Yashin,Ferenc Puskas,Eusebio,Alfredo Di Stefano,Gerd Muller,Michel Platini,George Best,Eric Cantona,Dennis Bergkamp,Raul,Lothar Matthaus,Romario,Rivaldo,George Weah,Roberto Baggio,Luis Figo,Carles Puyol,Ryan Giggs,Marcelo,Yaya Toure,Riyad Mahrez,Yassine Bounou,Ruben Dias,Edinson Cavani,Samuel Eto'o,Paolo Maldini,Cafu,Mesut Ozil".split(","));
+const EASY=new Set("Lionel Messi,Cristiano Ronaldo,Neymar,Kylian Mbappe,Erling Haaland,Mohamed Salah,Diego Maradona,Pele,Ronaldinho,Zinedine Zidane,David Beckham,Thierry Henry,Zlatan Ibrahimovic,Harry Kane,Luka Modric,Jude Bellingham".split(","));
+const TN=["Easy","Medium","Hard"];
+/* one source of truth for league codes -> human labels. The player card, the Wordle
+   "League" column and every pool picker read from here, so labels can never drift. */
+const LGL={PL:"Premier League",LL:"La Liga",SA:"Serie A",BL:"Bundesliga",L1:"Ligue 1",OT:"Other"};
+const LGO=Object.entries(LGL);
+/* Filter pools beyond league/star/legend: a nation ("n:<name>") and a birth-decade era ("y:<decade>").
+   League codes stay bare so links made before these options existed still resolve. */
+const NATIONS=[...new Set(P.map(p=>p.nat))].sort((a,b)=>a.localeCompare(b)).map(n=>["n:"+n,n]);
+const ERAS=[...new Set(P.map(p=>Math.floor(+p.yr/10)*10))].filter(y=>y>=1900).sort((a,b)=>b-a).map(d=>["y:"+d,d+"s"]);
+const POOLNAME=v=>v==="x"?"Everyone":v==="0"?"Current stars":v==="1"?"Legends":v.indexOf("n:")===0?v.slice(2):v.indexOf("y:")===0?v.slice(2)+"s":(LGL[v]||v);
+const POOLSET=new Set(["x","0","1",...LGO.map(o=>o[0]),...NATIONS.map(o=>o[0]),...ERAS.map(o=>o[0])]);
+/* current club + "data refreshed" date come from the offline Wikidata refresh (js/data.js).
+   CURTIDY is presentation only: Wikidata labels carry legal suffixes, and the stored value
+   in CURRENT stays exactly as sourced. */
+const DATA_DATE=(typeof DATA_UPDATED==="string")?DATA_UPDATED:"";
+function CURTIDY(c){return ({"Los Angeles FC":"LAFC"})[c]||c
+ .replace(/^Club Atlético /,"").replace(/^Clube de Regatas do /,"")
+ .replace(/^FC /,"").replace(/^AS /,"").replace(/^AC /,"").replace(/^SSC /,"").replace(/^OGC /,"")
+ .replace(/ Club de Fútbol$/,"").replace(/ Football Club$/,"").replace(/ Sports Club$/,"")
+ .replace(/ FC$/,"").replace(/ F\.C\.$/,"").replace(/ CF$/,"").replace(/ SFC$/,"")
+ .replace(/ SC$/,"").replace(/ J\.K\.$/,"").replace(/ S\.K\.$/,"").replace(/ F\.R\.$/,"")
+ .replace(/ Istanbul$/,"")}
+function curOf(n){return (typeof CURRENT==="object"&&CURRENT&&CURRENT[n])?CURTIDY(CURRENT[n]):""}
+const TIERTXT=["Easy tier","Star tier","Legend tier"];
+const tier=p=>HARD.has(p.n)?2:EASY.has(p.n)?0:1;
+const DL='<datalist id="dl">'+P.map(p=>p.n).sort().map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>';
+const lev=(a,b)=>{a=String(a).slice(0,MAX_IN);b=String(b).slice(0,MAX_IN);const m=[];for(let i=0;i<=a.length;i++)m[i]=[i];for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]};
+/* filter pools: "x" everyone, "0"/"1" star pool, a bare league code, "n:<nation>" or "y:<decade>" */
+function inPool(p,pl){if(pl==="x")return true;if(pl==="0"||pl==="1")return String(p.r)===pl;
+ if(pl.indexOf("n:")===0)return p.nat===pl.slice(2);
+ if(pl.indexOf("y:")===0)return String(Math.floor(+p.yr/10)*10)===pl.slice(2);
+ return p.lg===pl}
+const allowedD=x=>x.length<=3?0:x.length<=5?1:2;
+/* Adjacent-letter swaps are a typo, not a different name. Only build the variants
+   for longer keys so a guess never explodes into hundreds of near matches. */
+const swaps=x=>{const o=[];for(let i=0;i<x.length-1;i++)o.push(x.slice(0,i)+x[i+1]+x[i]+x.slice(i+2));return o};
+const nearKeys=x=>x.length<6?[x]:[x,...swaps(x)];
+const keysOf=p=>{if(p.k)return p.k;const s=new Set([norm(p.n),...p.a]);p.n.split(/[\s-]+/).map(norm).forEach(w=>{if(w.length>=3)s.add(w)});p.n.split(" ").map(norm).forEach(w=>{if(w.length>=3)s.add(w)});const parts=p.n.split(/\s+/).filter(Boolean);if(parts.length>1)s.add(norm(parts.slice().reverse().join(" ")));return p.k=[...s].filter(Boolean)};
+const bestK=(w,p)=>{let b=99;for(const x of keysOf(p))for(const k of nearKeys(x)){const d=lev(w,k);if(d<=allowedD(x)&&d<b)b=d}return b};
+/* Curated nicknames, checked before fuzzy matching. The canonical name must exist
+   in the current player data; otherwise the guess falls through to normal matching. */
+const NICK={cr7:"Cristiano Ronaldo",cristiano:"Cristiano Ronaldo",goat:"Lionel Messi","la pulga":"Lionel Messi",zizou:"Zinedine Zidane",dinho:"Ronaldinho","ronaldinho gaucho":"Ronaldinho",ibra:"Zlatan Ibrahimovic",zlatan:"Zlatan Ibrahimovic",r9:"Ronaldo Nazario",fenomeno:"Ronaldo Nazario","o fenomeno":"Ronaldo Nazario",nazario:"Ronaldo Nazario",lewa:"Robert Lewandowski","mo salah":"Mohamed Salah",kdb:"Kevin De Bruyne"};
+const matchPlayers=v=>{if(!v)return[];const nick=NICK[v];if(nick){const q=P.find(p=>p.n===nick);if(q)return[q]}const ex=P.find(q=>norm(q.n)===v);if(ex)return[ex];const ws=v.split(" ").filter(w=>w.length>=3);if(ws.length<=1){const w=ws[0]||v;const ds=P.map(p=>bestK(w,p));const m=Math.min(...ds);if(m>=99)return[];return P.filter((_,i)=>ds[i]===m)}return P.filter(p=>keysOf(p).includes(v)||ws.every(w=>bestK(w,p)<99))};
+const hit=(v,p)=>matchPlayers(v).includes(p);
+/* "pepe" is one edit from Pele and Abedi Pele, so the fuzzy matcher returns several
+   players; name them so the player can tell what the near-misses were. */
+const ambMsg=ms=>"More than one player fits: "+ms.map(p=>p.n).slice(0,5).join(", ")+(ms.length>5?" and "+(ms.length-5)+" more":"")+". Pick one below.";
+/* Shared chooser markup. Each candidate names its nation/position so two players
+   with the same surname can actually be told apart. Clicking resolves the guess. */
+const pickHtml=ms=>'<div class="picklist" role="group" aria-label="Who did you mean?"><p class="who">Who did you mean?</p>'+ms.slice(0,8).map((p,k)=>'<button class="gh pickopt" type="button" data-i="'+k+'">'+esc(p.n)+'<small>'+esc(p.sub||"")+'</small></button>').join('')+'</div>';
+const asPick=p=>({n:p.n,sub:p.nat+" · "+p.pos});
+const wirePicks=fn=>document.querySelectorAll(".pickopt").forEach(b=>b.onclick=()=>fn(+b.dataset.i));
+let seed=null;
+const rnd=()=>{if(seed===null)return Math.random();seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hs=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const $=id=>document.getElementById(id);
+const say=m=>{const e=$("live");if(e){e.textContent="";setTimeout(()=>{e.textContent=m},60)}};
+const spl=(s,b)=>{let i=0;return String(s==null?"":s).split(" ").map(w=>'<span class="wd">'+w.split("").map(c=>'<span class="lt" style="animation-delay:'+((b||0)+Math.min(i++*18,340))+'ms">'+esc(c)+"</span>").join("")+"</span>").join(" ")};
+/* Optional online scripts stay off the boot path: PeerJS only when Online is opened, the QR
+   encoder only for a lobby invite. The ?v= matches app.js so the service-worker cache still matches. */
+const VQ=(()=>{const s=Array.from(document.querySelectorAll("script[src]")).find(x=>/app\.js/.test(x.src));const m=s&&/[?&]v=(\d+)/.exec(s.src);return m?"?v="+m[1]:""})();
+const loadJs=(src,sri)=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.async=true;if(sri){s.integrity=sri;s.crossOrigin="anonymous"}s.onload=()=>res(true);s.onerror=()=>{s.remove();rej(new Error("load failed"))};document.head.appendChild(s)});
+let qrP=null,peerP=null;
+const qrReady=()=>typeof qrcode==="function"?Promise.resolve(true):(qrP||(qrP=loadJs("js/qrcode.js"+VQ).then(()=>true,()=>{qrP=null;return false})));
+const PEER_SRI="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR";
+const peerReady=()=>window.Peer?Promise.resolve(true):(peerP||(peerP=loadJs("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",PEER_SRI).then(()=>true,()=>{peerP=null;return false})));
+const UNSAFE_KEYS=new Set(["__proto__","constructor","prototype"]);
+const safeAssign=(dst,src)=>{if(!src||typeof src!=="object"||Array.isArray(src))return dst;for(const k of Object.keys(src)){if(!UNSAFE_KEYS.has(k))dst[k]=src[k]}return dst};
+let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
+let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[]};
+try{safeAssign(cfg,JSON.parse(localStorage.getItem("ykb")||"{}"));safeAssign(ST,JSON.parse(localStorage.getItem("ykbs")||"{}"))}catch(e){}
+if(!Array.isArray(cfg.names))cfg.names=[];
+if(!ST.daily||typeof ST.daily!=="object"||Array.isArray(ST.daily))ST.daily={};
+if(!ST.kdaily||typeof ST.kdaily!=="object"||Array.isArray(ST.kdaily))ST.kdaily={};
+if(!Array.isArray(ST.krseen))ST.krseen=[];
+if(!Array.isArray(ST.klog))ST.klog=[];
+if(cfg.hap===undefined)cfg.hap=true; /* vibration on by default; toggled independently of sound */
+const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),invOk=/^[a-z0-9]{6}$/.test(INV);if(invOk)cfg.mode="o";
+/* Challenge links: ?seed=abc123&m=c|p|s|w|g[&r=rounds|&j=solo run][&gd=grid difficulty][&p=pool][&d=YYYY-MM-DD]
+   ?seed (with a challengeable mode) arms a challenge: deterministic deck + clue order via the js/hash PRNG.
+   Daily is unified on the same mechanism already: its seed IS the date (reproducible offline). */
+const QP=new URLSearchParams(location.search);
+const SEEDQ=(QP.get("seed")||"").toLowerCase(),SEEDOK=/^[a-z0-9]{6}$/.test(SEEDQ);
+const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k","d","o"].includes(MODEQ),MODEOPEN=MODEOK&&!invOk;
+let CH=null;
+const isDayKey=k=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||k>dkey(new Date()))return false;const [y,m,d]=k.split("-").map(Number),dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d};
+const DAILYQ=QP.get("d")||"",DAILYOK=isDayKey(DAILYQ);
+/* grid stats labels live up here: the boot IIFE below re-renders setup synchronously,
+   and a saved Grid mode would otherwise hit these before their declaration (TDZ). */
+const GDN={e:"Easy",m:"Medium",h:"Hard"},GDD={e:"Big clubs and common nations. Every box has 3 or more answers.",m:"Mid-size clubs. Every box has 2 or more answers.",h:"Any club, rare pairings. Some boxes have just one answer."};
+/* resume snapshot version + resumable modes: same TDZ reason — rgBanner() runs during that
+   early setup render and would otherwise hit these before their declaration */
+const RGV=1,RGM=["c","p","s"];
+const rgLab=m=>({c:"Classic",p:"Career path",s:"Solo"})[m]||m;
+const gbest=d=>(ST.gbd&&ST.gbd[d])||(d==="m"?ST.gb||0:0);
+const save=()=>{try{localStorage.setItem("ykb",JSON.stringify(cfg))}catch(e){}};
+const sv=()=>{try{localStorage.setItem("ykbs",JSON.stringify(ST))}catch(e){}};
+if(MODEOPEN)cfg.mode=MODEQ;
+if(SEEDOK&&MODEOPEN&&["c","p","s","w","g"].includes(MODEQ)){CH={code:SEEDQ};
+  if(MODEQ==="s"){const j=+QP.get("j")||0;if([10,20,99].includes(j))cfg.sr=j}
+  else{const r=+QP.get("r")||0;if([5,10,15,20,99].includes(r))cfg.R=r}
+  const gd=QP.get("gd");if(MODEQ==="g"&&["e","m","h"].includes(gd))cfg.gd=gd;
+  const pl=QP.get("p");if(pl&&POOLSET.has(pl))cfg.pool=pl;
+  if(!cfg.names.length)cfg.names=["You"];save()}
+let S={ph:"setup"},iv=null,left=0,ax=null,enter=true;
+// Decorative confetti is intentionally not rendered (CSS keeps it hidden).
+const HIDE_CONFETTI=true;
+// Apply the persisted light/dark choice before anything renders (default light).
+function setTheme(light,persist){
+ const r=document.documentElement;r.dataset.theme=light?"light":"dark";
+ if(persist!==false){cfg.light=!!light;save()}
+ const t=$("tg");if(t)t.setAttribute("aria-pressed",String(!!light));
+ const tl=$("tgl");if(tl)tl.textContent=light?"Dark":"Light";
+ const m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.content=light?"#F3E7CF":"#0A1120"}
+function applyOpts(){const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low}
+setTheme(cfg.light!==false,false);applyOpts();
+const setErr=(id,m)=>{const e=$(id);if(e)e.textContent=m;else if(m)toast(m)};
+function beep(f,d,t){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();const o=ax.createOscillator(),g=ax.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(ax.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ax.currentTime+d);o.stop(ax.currentTime+d)}catch(e){}}
+/* Named cues: one envelope per event, with optional pitch sweep and a short arpeggio. */
+const CUES={
+ goal:pts=>({from:620+(pts||0)*3,to:880+(pts||0)*5,dur:.18,type:"triangle",vol:.13}),
+ miss:{from:180,to:90,dur:.3,type:"square",vol:.11},
+ reject:{from:150,to:70,dur:.24,type:"square",vol:.10},
+ tick:{from:880,dur:.06,type:"sine",vol:.06},
+ finish:{notes:[784,988,1175,1568],dur:.16,gap:.1,type:"triangle",vol:.09}
+};
+function cue(name,arg){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();const c=typeof CUES[name]==="function"?CUES[name](arg):CUES[name];if(!c)return;const t0=ax.currentTime,notes=c.notes||[c.from];notes.forEach((from,k)=>{const t=t0+(c.gap||0)*k,o=ax.createOscillator(),g=ax.createGain();o.type=c.type||"sine";o.frequency.setValueAtTime(from,t);if(c.to)o.frequency.exponentialRampToValueAtTime(c.to,t+c.dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c.vol||.1,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+c.dur);o.connect(g);g.connect(ax.destination);o.start(t);o.stop(t+c.dur+.02)})}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!ax)return;if(document.hidden)ax.suspend().catch(()=>{});else if(cfg.snd)ax.resume().catch(()=>{})});
+
+/* haptics: distinct patterns; cfg.hap gates them separately from sound.
+   bad/wrong = two short, good = one tick, solve = short rising pattern, strike = same two-short as a miss */
+const VIB={bad:[45,55,45],good:30,solve:[35,45,70]};
+const buzz=p=>{if(cfg.hap===false)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function confetti(){/* decorative fall is hidden by CSS (.cf{display:none}); since v12.1 this early-returns so
+   every solve no longer builds 36 DOM nodes that nobody sees. To re-enable, delete this line. */
+if(HIDE_CONFETTI)return;const c=document.createElement("div");c.className="cf";const k=["var(--vl)","var(--ice)","var(--hot)","var(--ink)"];for(let i=0;i<36;i++){const e=document.createElement("i");e.style.left=Math.random()*100+"%";e.style.background=k[i%4];e.style.animationDelay=Math.random()*.4+"s";e.style.animationDuration=1+Math.random()+"s";c.appendChild(e)}document.body.appendChild(c);setTimeout(()=>c.remove(),2600)}
+const stopT=()=>{clearInterval(iv);iv=null};
+function runT(ex){stopT();if(!S.T)return;if(!S.dl)S.dl=Date.now()+S.T*1000;let lastTick=-1;iv=setInterval(()=>{left=Math.max(0,(S.dl-Date.now())/1000);const b=$("tb"),l=$("tl");if(b){b.style.width=Math.max(0,left/S.T*100)+"%";b.parentNode.classList.toggle("lo",left<=5)}if(l){l.textContent=Math.ceil(left)+"s";l.classList.toggle("lo",left<=5)}const sec=Math.ceil(left);if(left<=5&&sec>0&&sec!==lastTick){lastTick=sec;cue("tick")}if(left<=0){stopT();S.dl=0;ex?ex():guess(true)}},100)}

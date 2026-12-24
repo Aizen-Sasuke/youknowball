@@ -1,5 +1,7 @@
 # v12 redesign notes
 
+> **Historical changelog.** The current build is **v55** with **8 modes** (including Krillion) and **light mode** as the default (see the v45+ entries below). The sections immediately below capture the original v12 baseline.
+
 ## Changelog per screen
 1. Intro: pitch lines draw, floodlights flicker, ball drops, title lands on a chalk slab. 2.4s total, tap or key to skip.
 2. Home: slanted chalk title slab, 3-step start path, collapsed How to play.

@@ -4,7 +4,7 @@ Builds the player data for the game from Wikidata (CC0, free to reuse).
 
 ## Run
 
-    pip install requests
+    pip install -r requirements.txt
     python build_players.py
 
 Takes several minutes. Progress prints to the screen. Output goes to `data/`:
@@ -141,6 +141,6 @@ manifest stay gitignored; the committed artefact is `js/krillion-data.js`.
 - Popularity is measured by Wikipedia coverage, so some well-known players may rank low and some obscure ones may rank high.
 - Clues are generated from structured facts, so they're accurate to the source but less witty than hand-written ones.
 
-## Current bank (v36)
+## Current bank (snapshot 2026-12-23)
 
-`krillion.py` now builds the bank from Wikidata (CC0) club histories plus openfootball (CC0) club aliases. It generates 501 `fc-` and 44 `pc-` prompts, ranks tiers by Wikidata sitelinks, and caches raw SPARQL results in `pipeline/data/wikidata/`. Run `py -3 pipeline/krillion.py` online or `--offline` from cache. The old broad nationality/position/decade families were removed.
+`krillion.py` builds the bank from Wikidata (CC0) club histories plus openfootball (CC0) club aliases. The current snapshot (`js/krillion-data.js`) contains **228 prompts** (`171` `fc-` and `57` `pc-`) and **3,062 accepted answers**, ranked by Wikidata sitelinks, with raw SPARQL results cached in `pipeline/data/wikidata/`. Run `py -3 pipeline/krillion.py` online or `--offline` from cache. The old broad nationality/position/decade families were removed.

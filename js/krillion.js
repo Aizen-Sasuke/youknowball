@@ -1,0 +1,494 @@
+/* YouKnowBall — Krillion open-answer mode, prompt index & finish reels. */
+
+/* ---- Krillion (single device): seven open-answer prompts, fixed rarity tiers ----
+   Daily draws the same seven prompts for everyone from a dated seed; Practice draws a
+   fresh set and skips recently seen prompts. Answers come from the dated CC0 bank in
+   js/krillion-data.js. Current-club facts are never read from that bank. */
+const KPREVIEW=3,KANSWER=25,KMAX=700,KTL=["Tap-in","Close finish","Free kick","Panenka","Screamer","One in a krillion"];
+let kriv=null,krReel=null,krReelTm=null,krReelFocus=false;
+const krStop=()=>{clearInterval(kriv);kriv=null};
+/* Full-screen finish reels: five shots plus Miss; Tap-in is shared by the 10 and 15 point tiers. */
+const KREEL={10:"tap-in",15:"tap-in",30:"off-the-post",60:"screamer",85:"panenka",100:"top-bins"};
+const krReelName=last=>"youknowball-"+(last&&last.ok?(KREEL[last.pts]||"tap-in"):"miss");
+const krReelAllowed=()=>!cfg.low&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+function krSave(){try{const K=S&&S.kr;if(K&&K.phase!=="done"&&K.phase!=="all"){ST.rgk={v:1,kr:K}}else if(ST.rgk){ST.rgk=null}sv()}catch(e){}}
+function krReelStop(){if(krReelTm){clearTimeout(krReelTm);krReelTm=null}const v=$("kvid");if(v){try{v.pause()}catch(e){}}}
+function krReelSet(last){
+ const ok=!!(last&&last.ok),t=ok?KD.tiers.indexOf(last.pts):-1;
+ krReel={ok,pts:ok?last.pts:0,name:ok?(KFIN[t]||"FINISH"):"MISS",file:krReelName(last)};
+ krReelFocus=false;
+}
+function krReelDone(){
+ if(!krReel)return;
+ krReelStop();krReel=null;krReelFocus=true;krRender();
+}
+const krMeter=pts=>{const i=KD?KD.tiers.indexOf(pts):-1;return '<span class="kmeter">'+KD.tiers.map((t,k)=>'<i'+(k<=i?' class="on"':"")+'></i>').join("")+'</span>'};
+/* The persistent pitch: one SVG scene behind every Krillion screen. */
+const KFIN=["TAP-IN","TAP-IN","OFF THE POST","SCREAMER","PANENKA","TOP BINS"];
+const KTAG=["BALL IN","SQUARED","ARM'S OUT","TOP CORNER","UNDER THE KEEPER","NO LOOK"];
+function krScene(){return '<div class="kstage" aria-hidden="true"></div>';}
+function krReelRender(){
+ krReelStop();
+ const r=krReel,base="media/krillion/"+r.file,V=VQ,sayTxt=r.ok?r.name+" finish. "+r.pts+" points.":"Miss. 0 points.";
+ const label=r.ok?r.name+" finish, "+r.pts+" points":"Miss, 0 points";
+ $("app").innerHTML='<div class="kreel" role="dialog" aria-modal="true" aria-label="'+esc(label)+'">'
+  +'<video id="kvid" class="kreel-v" muted playsinline preload="auto" autoplay aria-hidden="true">'
+  +'<source src="'+base+'.webm'+V+'" type="video/webm"><source src="'+base+'.mp4'+V+'" type="video/mp4"></video>'
+  +'<div class="kreel-top" aria-hidden="true"><span class="kreel-brand">Krillion finish</span><strong class="kreel-finish"><b>'+esc(r.name)+'</b><i>'+(r.ok?"+"+r.pts:"0")+'</i></strong></div>'
+  +'<div class="kreel-foot"><button class="kreel-skip" id="kskip" type="button">Skip finish</button><p class="kreel-hint">Tap anywhere, Enter or Space to skip</p></div></div>';
+ const el=document.querySelector(".kreel"),v=$("kvid");
+ el.onclick=krReelDone;
+ v.onloadeddata=()=>{if(!krReel)return;v.classList.add("on");const p=v.play();if(p&&p.catch)p.catch(()=>krReelDone())};
+ v.onended=krReelDone;v.onerror=krReelDone;
+ v.querySelectorAll("source").forEach(s=>s.addEventListener("error",()=>setTimeout(()=>{if(krReel&&v.networkState===3)krReelDone()},0)));
+ krReelTm=setTimeout(krReelDone,8000);
+ say(sayTxt);
+ $("kskip").focus({preventScroll:true});
+}
+function krHud(K){const done=K.ans.length;return '<div class="khud"><span><small>GOALS</small><b>'+K.ans.filter(a=>a.ok).length+'</b></span><span class="kprog"><small>PROMPT '+(K.i+1)+' OF 7</small><i>'+Array.from({length:7},(_,k)=>'<em class="'+(k<done?"on":"")+'"></em>').join("")+'</i></span><span><small>SCORE</small><b>'+K.total+'</b></span></div>'}
+function krScope(p){return "Wikidata snapshot "+KD.snapshot+" · senior club career · fixed editorial tiers"}
+const KODDS=[3,8,20,60,250,1000];
+function krOdds(pts){const i=KD.tiers.indexOf(pts);return i>=0&&KODDS[i]||20}
+function krRarity(pts,p){const i=Math.max(0,KD.tiers.indexOf(pts)),rarer=p.a.filter(a=>KD.tiers.indexOf(a[1])<i).length,total=p.a.length;return '<div class="krarity">'+krMeter(pts)+'<span>'+(rarer?("Rarer than "+rarer+" of "+total+" accepted answers"):"The most common answer in this bank")+' · '+(KFIN[i]||"FINISH")+'</span><span class="ksim">Model estimate: about 1 in '+krOdds(pts)+' would pick this tier (simulated, not survey data)</span></div>'}
+function krPrompts(daily,dk){
+ const seen=Array.isArray(ST.krseen)?ST.krseen.slice(-60):[];
+ let pool=daily?KD.prompts:KD.prompts.filter(p=>seen.indexOf(p.id)<0);
+ if(pool.length<14)pool=KD.prompts.slice();
+ seed=daily?hs("kr"+dk+":"+(KD.snapshot||"")):null;
+ const deck=shuf(pool).slice(0,7);
+ seed=null;return deck;
+}
+let krDiscardArm=0;
+function krStart(daily,dk){
+ if(!KD){setErr("er","Krillion data is missing. Reload the page.");return}
+ if(krReel){krReelStop();krReel=null}krReelFocus=false;
+ const key=daily?(dk||dkey(new Date())):"";
+ if(daily&&ST.kdaily&&ST.kdaily[key]){S={ph:"kr",kr:{daily:true,dk:key,phase:"done",saved:ST.kdaily[key]}};enter=true;draw();return}
+ if(ST.rgk){
+  const now=Date.now();
+  if(now-krDiscardArm>4000){krDiscardArm=now;toast("A Krillion dive is in progress. Tap again within 4s to replace it.");return}
+  krDiscardArm=0;ST.rgk=null;sv()
+ }
+ clearInterval(kcdIv);
+ const deck=krPrompts(daily,key);
+ if(deck.length<7){setErr("er","Not enough Krillion prompts in the answer bank.");return}
+ S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,end:Date.now()+KPREVIEW*1000,tries:0,typed:"",picks:[],confirm:null,ans:[],total:0,msg:""}};
+ krSave();enter=true;draw();krTimer();
+}
+function krTimer(){
+ krStop();
+ const K=S&&S.kr;
+ if(!K||K.phase==="done"||K.phase==="result"||K.phase==="all")return;
+ if(!Number.isFinite(K.end))K.end=Date.now()+Math.max(0,K.tl)*1000;
+ kriv=setInterval(()=>{
+  const K=S&&S.kr;
+  if(!K||!S||S.ph!=="kr"||K.phase==="done"||K.phase==="result"||K.phase==="all"){krStop();return}
+  K.tl=Math.max(0,(K.end-Date.now())/1000);
+  const b=$("ktb"),l=$("kt");
+  if(b)b.style.width=Math.max(0,K.tl/(K.phase==="preview"?KPREVIEW:KANSWER)*100)+"%";
+  if(l)l.textContent=Math.ceil(K.tl)+"s";
+  if(K.tl<=0){krStop();
+   if(K.phase==="preview"){K.phase="answer";K.tl=KANSWER;K.end=Date.now()+KANSWER*1000;K.tries=0;K.typed="";krSave();krRender();krTimer()}
+   else krResolve(-1,"Time's up")}
+ },100);
+}
+const SHORT={
+ "manchester united":["man utd","man united","manchester utd","utd","mun","man u","mufc","red devils"],
+ "manchester city":["man city","mancity","mcfc","cityzens"],
+ "real madrid":["real","rm","madrid","realmadrid","real madrid cf","los blancos","merengues"],
+ "barcelona":["barca","fcb","fc barcelona","blaugrana","blaugranes","culers"],
+ "atletico madrid":["atletico","atleti","atletico de madrid","colchoneros","madrid"],
+ "chelsea":["cfc","chelsea fc","blues"],
+ "arsenal":["afc","gunners","arsenal fc"],
+ "liverpool":["lfc","liverpool fc","merseysiders","merseyside reds","reds"],
+ "tottenham hotspur":["spurs","tottenham","thfc","coys","lilywhites"],
+ "juventus":["juve","uve","juventus fc","bianconeri","old lady","vecchia signora"],
+ "ac milan":["milan","acm","rossoneri"],
+ "inter milan":["inter","internazionale","nerazzurri","fc inter","internazionale milano","inter milano"],
+ "as roma":["roma","giallorossi","la lupa"],
+ "ssc napoli":["napoli","partenopei"],
+ "ss lazio":["lazio","biancocelesti","lazio roma"],
+ "acf fiorentina":["fiorentina","ac fiorentina","viola","la viola"],
+ "parma calcio 1913":["parma","parma calcio","parma fc","parma football club"],
+ "genoa cfc":["genoa","grifone"],
+ "u sampdoria":["samp","sampdoria","la samp"],
+ "udinese calcio":["udinese","le zebrette"],
+ "bologna 1909":["bologna","bologna fc"],
+ "como 1907":["como","calcio como","como fc"],
+ "bayern munich":["bayern","bayern munchen","fc bayern","fcb","bavarians"],
+ "borussia dortmund":["dortmund","bvb","bvb 09","die borussen"],
+ "bayer 04 leverkusen":["bayer leverkusen","leverkusen","bayer","werkself","die werkself","bayer 04","b04"],
+ "schalke 04":["schalke","s04","fc schalke 04","die knappen"],
+ "borussia monchengladbach":["gladbach","monchengladbach","borussia mg","die fohlen"],
+ "vfb stuttgart":["stuttgart","vfb","die schwaben"],
+ "vfl wolfsburg":["wolfsburg","vfl"],
+ "sv werder bremen":["bremen","werder","werder bremen"],
+ "hamburger sv":["hamburg","hsv","hamburger"],
+ "eintracht frankfurt":["eintracht","frankfurt","sge"],
+ "1 kaiserslautern":["kaiserslautern","fc kaiserslautern","fck"],
+ "1 koln":["koln","fc koln","cologne"],
+ "freiburg":["sc freiburg"],
+ "hertha bsc":["hertha","hertha berlin","alte dame"],
+ "tsg 1899 hoffenheim":["hoffenheim","tsg hoffenheim","tsg 1899 hoffenheim"],
+ "1 fsv mainz 05":["mainz","mainz 05","fsv mainz 05"],
+ "karlsruher":["karlsruhe","karlsruher sc"],
+ "ajax":["afc ajax","ajax amsterdam","de godenzonen","amsterdam"],
+ "psv eindhoven":["psv","philips","boeren"],
+ "feyenoord rotterdam":["feyenoord","rotterdam"],
+ "az alkmaar":["az","alkmaar"],
+ "heerenveen":["sc heerenveen"],
+ "groningen":["fc groningen"],
+ "sbv vitesse":["vitesse","vitesse arnhem","vitesse arnheim"],
+ "sparta rotterdam":["sparta","sparta r dam"],
+ "brugge k v":["brugge","club brugge","club brugge kv"],
+ "r s anderlecht":["anderlecht","rsc anderlecht"],
+ "standard liege":["liege","standard de liege","standard luttich"],
+ "k r genk":["genk","krc genk","racing genk"],
+ "paris saint germain":["psg","paris","paris sg","paris st germain","parisians","les parisiens"],
+ "as monaco":["monaco","asm","monaco fc"],
+ "olympique marseille":["marseille","om","olympique de marseille","les phoceens"],
+ "olympique lyonnais":["lyon","olympique lyon","ol","les gones"],
+ "lille osc":["lille","losc","losc lille"],
+ "ogc nice":["nice","les aiglons"],
+ "stade rennais":["rennes","stade rennes","srfc"],
+ "nantes":["fc nantes"],
+ "girondins bordeaux":["bordeaux","girondins","girondins de bordeaux","girondins bordeaux"],
+ "as saint etienne":["saint etienne","st etienne","asse","les verts"],
+ "metz":["fc metz"],
+ "aj auxerre":["auxerre","aja"],
+ "le havre ac":["le havre","havre ac"],
+ "montpellier herault sport":["montpellier","montpellier hsc","mhsc","montpellier herault"],
+ "nimes olympique":["nimes","nimes olympique"],
+ "stade brestois 29":["brest","stade brestois","brestois"],
+ "en avant guingamp":["guingamp","eag"],
+ "r lens":["lens","rc lens","r c lens"],
+ "celtic":["celtic fc","bhoys","hoops","glasgow celtic"],
+ "rangers":["rangers fc","gers","glasgow rangers"],
+ "hibernian":["hibs","hibernian fc"],
+ "porto":["fc porto","dragoes","dragons","futebol clube do porto","fcp"],
+ "s l benfica":["benfica","sl benfica","benfica lisbon","aguias"],
+ "sporting cp":["sporting","sporting lisbon","sporting portugal","sporting clube de portugal","leoes"],
+ "s braga":["braga","sc braga"],
+ "galatasaray s k":["galatasaray","galatasaray sk","gala","cimbom","aslanlar"],
+ "fenerbahce istanbul":["fenerbahce","fener","fenerbahce sk","sari kanaryalar"],
+ "besiktas j k":["besiktas","besiktas jk","bjk","kara kartallar","kartallar"],
+ "istanbul basaksehir k":["basaksehir","ibfk","istanbul basaksehir","istanbul basaksehir fk"],
+ "trabzonspor":["trabzon","trabzonspor"],
+ "atletico river plate":["river plate","river","millonario","millonarios","club atletico river plate"],
+ "atletico independiente":["independiente","ca independiente","club atletico independiente"],
+ "atletico velez sarsfield":["velez","velez sarsfield","velez sarfield"],
+ "estudiantes la plata":["estudiantes","estudiantes de la plata","pincharrata"],
+ "atletico penarol":["penarol","club atletico penarol"],
+ "social y deportivo colo colo":["colo colo","colo-colo","csd colo colo","el cacique"],
+ "newell s old boys":["newells","newells old boys","newell s old boys","nob"],
+ "clube regatas do flamengo":["flamengo","mengao","mengo","fla","flamengo rj","clube de regatas do flamengo","cr flamengo"],
+ "fluminense":["flu","tricolor carioca","fluminense fc"],
+ "clube atletico mineiro":["atletico mineiro","atletico mg","galo","cam"],
+ "cruzeiro e":["cruzeiro","cruzeiro ec","raposa","raposas"],
+ "s corinthians paulista":["corinthians","sport club corinthians paulista","sccp","timao","corinthians paulista"],
+ "sao paulo":["sao paulo fc","spfc","tricolor paulista","sao paulo futebol clube"],
+ "santos":["santos fc","peixe","alvinegro praiano"],
+ "sociedade esportiva palmeiras":["palmeiras","se palmeiras","verdao"],
+ "gremio fbpa":["gremio","tricolor gaucho","imortal"],
+ "cr vasco da gama":["vasco","vasco da gama","vasco da gama rj","gigante da colina","cr vasco"],
+ "botafogo r":["botafogo","botafogo fr","glorioso","fogao"],
+ "s internacional":["internacional","sc internacional","inter de porto alegre","colorado"],
+ "fortaleza e":["fortaleza","fortaleza ec"],
+ "athletico paranaense":["athletico","athletico paranaense","atletico paranaense","furacao"],
+ "la galaxy":["galaxy","la galaxy fc"],
+ "inter miami":["miami","inter miami cf","herons"],
+ "red bull new york":["new york red bulls","ny red bulls","rbny","red bulls"],
+ "d united":["dc united","d c united","washington dc"],
+ "al nassr":["nassr","al nassr fc"],
+ "al hilal sfc":["al hilal","hilal"],
+ "al ittihad":["ittihad","al ittihad fc"],
+ "al ahli":["al ahli","al ahli fc","al ahli jeddah"],
+ "al sadd sports":["al sadd","al sadd sc","al sadd sports club"],
+ "vissel kobe":["kobe","vissel"],
+ "shakhtar donetsk":["shakhtar","shakhtar donetsk","donetsk"],
+ "dynamo kyiv":["dynamo kiev","dynamo kyiv","dinamo kyiv","dynamo"],
+ "gnk dinamo zagreb":["dinamo zagreb","dinamo","gnk dinamo"],
+ "hnk hajduk split":["hajduk","hajduk split"],
+ "fk crvena zvezda":["crvena zvezda","red star","red star belgrade","zvezda"],
+ "fk suduva":["suduva"],
+ "malmo ff":["malmo","malmo ff"],
+ "br ndby if":["brondby","brondby if"],
+ "molde fk":["molde"],
+ "lech poznan":["lech","lech poznan","poznan"],
+ "gornik zabrze":["gornik","gornik zabrze","zabrze"],
+ "spartak moscow":["spartak","spartak moskva","spartak moscow"],
+ "pfc cska moscow":["cska moscow","cska moskva","pfc cska moscow"],
+ "pfc cska sofia":["cska sofia","pfc cska sofia"],
+ "zenit saint petersburg":["zenit","zenit st petersburg","zenit saint petersburg"],
+ "dinamo moscow":["dinamo moscow","dynamo moscow"],
+ "kairat":["fc kairat","kairat almaty"],
+ "pyunik":["fc pyunik","pyunik yerevan"],
+ "kuban krasnodar":["kuban","kuban krasnodar"],
+ "anzhi makhachkala":["anzhi","anzhi makhachkala"],
+ "neftchi baku pfc":["neftchi","neftchi baku","neftci baku"],
+ "aek athens":["aek","aek athens","aek athens fc"],
+ "olympiacos":["olympiakos","olympiacos fc","oly","thrylos"],
+ "red bull salzburg":["salzburg","rb salzburg","fc red bull salzburg"],
+ "lask linz":["lask","linz"],
+ "basel":["fc basel"],
+ "ac sparta prague":["sparta prague","sparta praha","ac sparta"],
+ "real sociedad":["sociedad","la real","txuri urdin","txuriurdin","real sociedad de futbol"],
+ "sevilla":["sevilla fc","fc sevilla","nervionenses","palanganas"],
+ "valencia":["valencia cf","valencia club de futbol","los che"],
+ "villarreal":["villarreal cf","yellow submarine","submarino amarillo","villarreal club de futbol"],
+ "real zaragoza":["zaragoza","real saragossa"],
+ "real valladolid":["valladolid","real valladolid cf"],
+ "malaga":["malaga cf","fc malaga","malaga club de futbol"],
+ "getafe":["getafe cf","getafe club de futbol"],
+ "rayo vallecano":["rayo","vallecano"],
+ "levante ud":["levante","granotes"],
+ "cd leganes":["leganes"],
+ "sd eibar":["eibar"],
+ "rcd mallorca":["mallorca","real mallorca"],
+ "rc celta vigo":["celta","celta vigo","rc celta","celeste","celestes"],
+ "deportivo a coruna":["deportivo","deportivo la coruna","depor","superdepor"],
+ "rcd espanyol barcelona":["espanyol","espanol","rcd espanyol","espanyol de barcelona","periquitos"],
+ "leeds united":["leeds","lufc","whites"],
+ "newcastle united":["newcastle","toon","magpies","geordies","nufc"],
+ "west ham united":["west ham","hammers","irons"],
+ "aston villa":["villa","villans","avfc"],
+ "everton":["efc","everton fc","toffees"],
+ "leicester city":["leicester","foxes","lcfc"],
+ "southampton":["saints","soton"],
+ "crystal palace":["palace","cpfc","glaziers"],
+ "wolverhampton wanderers":["wolves","wolverhampton","wwfc"],
+ "nottingham forest":["forest","nffc","tricky trees"],
+ "west bromwich albion":["west brom","west bromwich","wba","baggies"],
+ "derby county":["derby","rams"],
+ "fulham":["fulham fc","ffc","cottagers"],
+ "brentford":["brentford fc","bees"],
+ "bournemouth":["afc bournemouth","cherries"],
+ "watford":["watford fc","hornets"],
+ "norwich city":["norwich","canaries"],
+ "ipswich town":["ipswich","tractor boys"],
+ "coventry city":["coventry","sky blues"],
+ "birmingham city":["birmingham","bcfc"],
+ "stoke city":["stoke","scfc","potters"],
+ "bolton wanderers":["bolton","bwfc","trotters"],
+ "blackburn rovers":["blackburn","rovers"],
+ "middlesbrough":["boro","middlesbrough fc"],
+ "queens park rangers":["qpr","queens park rangers"],
+ "cardiff city":["cardiff","cardiff city fc","bluebirds"],
+ "preston north end":["preston","preston north end"],
+ "millwall":["millwall fc"],
+ "wigan athletic":["wigan"],
+ "sheffield united":["sheffield utd","blades"]
+};
+function krIndex(p){
+ if(p._idx)return p._idx;
+ const m=new Map(),add=(k,i)=>{if(!k)return;const v=m.get(k);if(v){if(v.indexOf(i)<0)v.push(i)}else m.set(k,[i])};
+ /* "Chelsea" must match "Chelsea F.C.", "Real Madrid" must match "Real Madrid Club de Fútbol". */
+ const stop=new Set(["f","c","fc","afc","cf","sc","club","de","futbol","football","association","the"]);
+ const core=k=>k.split(" ").filter(w=>!stop.has(w)).join(" ")||k;
+ p.a.forEach((a,i)=>{
+  const keys=[knorm(a[0]),...String(a[2]||"").split("|").map(knorm).filter(Boolean)];
+  keys.forEach(k=>{if(!k)return;add(k,i);const c=core(k);if(c){add(c,i);(SHORT[c]||[]).forEach(s=>add(knorm(s),i))}})});
+ return p._idx=m;
+}
+function krExact(p,typed,idx){
+ const q=knorm(typed);if(!q)return -1;
+ idx=idx||krIndex(p);const one=v=>(v&&v.length===1)?v[0]:-1;
+ if(idx.has(q))return one(idx.get(q));
+ const words=q.split(" "),rev=words.slice().reverse().join(" ");
+ if(idx.has(rev))return one(idx.get(rev)); /* "Bellingham Jude" */
+ const last=words[words.length-1],first=words[0];
+ if(words.length>1&&idx.has(last))return one(idx.get(last)); /* unambiguous surname */
+ if(words.length>1&&first.length>=4&&idx.has(first))return one(idx.get(first));
+ return -1;
+}
+function krMatchAll(p,typed){
+ const q=knorm(typed);if(!q)return [];
+ const idx=krIndex(p);
+ const exact=krExact(p,typed,idx);if(exact>=0)return [exact];
+ const direct=idx.get(q);if(direct&&direct.length>1)return direct.slice(); /* shared nickname: let the player choose */
+ const words=q.split(" "),rev=words.slice().reverse().join(" "),near=[],add=i=>{if(near.indexOf(i)<0)near.push(i)};
+ const cand=new Set([q]);if(words.length>1)cand.add(rev);swaps(q).forEach(x=>cand.add(x));
+ for(const k of idx.keys()){
+  const lim=k.length>=9?2:k.length>=5?1:0;
+  if(!lim||Math.abs(k.length-q.length)>lim)continue;
+  for(const c of cand){if(lev(c,k)<=lim){idx.get(k).forEach(add);break}}
+ }
+ /* A typed prefix ("chel") suggests the full answer and still needs confirm. */
+ if(!near.length&&q.length>=3){
+  const pre=new Set();[...idx.keys()].filter(k=>k.indexOf(q)===0).forEach(k=>idx.get(k).forEach(i=>pre.add(i)));
+  if(pre.size===1)add([...pre][0]);
+ }
+ return near;
+}
+function krShoot(){
+ const K=S&&S.kr;if(!K||K.phase!=="answer")return;
+ const el=$("kg"),v=(el&&el.value||"").trim().slice(0,MAX_IN);
+ if(!v){setErr("ke","Type an answer first");el&&el.focus();return}
+  const prompt=K.deck[K.i],hits=krMatchAll(prompt,v);
+  if(!hits.length){K.confirm=null;K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");cue("miss");buzz(VIB.bad);if(el){el.value=v;el.select()}return}
+  if(hits.length>1){K.confirm=null;K.picks=hits;K.typed=v;setErr("ke","Several answers fit — choose one below.");krRender();return}
+  if(krExact(prompt,v,krIndex(prompt))!==hits[0]){K.confirm={i:hits[0],name:prompt.a[hits[0]][0],typed:v};K.typed=v;setErr("ke","");krRender();return}
+  K.picks=[];K.confirm=null;krResolve(hits[0],v);
+}
+function krPass(){const K=S&&S.kr;if(K&&K.phase==="answer")K.confirm=null;krResolve(-1,"")}
+function krResolve(i,typed){
+ const K=S.kr,p=K.deck[K.i];krStop();
+ const a=i>=0?p.a[i]:null,pts=a?a[1]:0;
+ K.ans.push({q:p.q,id:p.id,ok:!!a,pts,name:a?a[0]:"",typed:typed||""});
+ K.total+=pts;K.seenId=p.id;K.phase="result";
+ K.msg=a?"+"+pts+" points · "+(KTL[KD.tiers.indexOf(pts)]||""):"0 points";
+  K.resultAt=Date.now();
+ if(a){beep(660,.15);buzz(VIB.solve);ST.kb=Math.max(ST.kb||0,K.total);sv()}
+ if(krReelAllowed())krReelSet(K.ans[K.ans.length-1]);else krReel=null;
+ krSave();krRender();
+}
+function krNext(){
+ const K=S&&S.kr;if(!K)return;
+ krReelFocus=false;
+ (ST.krseen=Array.isArray(ST.krseen)?ST.krseen:[]).push(K.seenId||K.deck[K.i].id);
+ if(ST.krseen.length>80)ST.krseen=ST.krseen.slice(-80);sv();
+ K.i++;K.typed="";K.tries=0;K.msg="";K.picks=[];K.confirm=null;
+ if(K.i>=K.deck.length){krFinish();return}
+ K.phase="preview";K.tl=KPREVIEW;K.end=Date.now()+KPREVIEW*1000;krSave();krRender();krTimer();
+}
+function krLogRender(){
+ const L=Array.isArray(ST.klog)?ST.klog:[],card=$("app");
+ card.innerHTML='<div class="card narrow"><h3>Dive logbook</h3>'+(L.length?L.map(r=>'<details class="lgdx"><summary><b>'+esc(r.d)+'</b> · '+r.s+'/700 · '+r.g.filter(x=>x>0).length+'/7 goals</summary><div class="kgrid mini">'+r.g.map((x,k)=>'<span class="ktile'+((x>0)?" on":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join('')+'</div>'+(r.a||[]).map(a=>'<div class="krow tier'+a.pts+'"><span>'+esc(a.q)+'</span><b class="pt'+a.pts+'">'+a.pts+'</b><small>'+esc(a.typed||"—")+' → '+esc(a.name||"—")+'</small></div>').join('')+'</details>').join(''):'<p class="who">No dives logged yet. Play a daily or practice dive.</p>')+'<button class="btn" id="klbk" type="button" style="margin-top:16px">Back</button></div>';
+ $("klbk").onclick=()=>{S={ph:"setup"};enter=true;draw()};
+ post();
+}
+
+function krFinish(){
+ krStop();
+ const K=S.kr,saved={s:K.total,g:K.ans.map(a=>a.pts),log:K.ans.map(a=>({q:a.q,id:a.id,pts:a.pts}))};
+  (ST.klog=Array.isArray(ST.klog)?ST.klog:[]).unshift({d:K.daily?K.dk:"practice",t:Date.now(),s:K.total,g:saved.g,a:K.ans.map(a=>({q:a.q,typed:a.typed,name:a.name,pts:a.pts}))});if(ST.klog.length>30)ST.klog.length=30;
+ if(K.daily){ST.kdaily=ST.kdaily||{};ST.kdaily[K.dk]=saved}
+ ST.kg=(ST.kg||0)+1;ST.g=(ST.g||0)+1;ST.kb=Math.max(ST.kb||0,K.total);if(ST.rgk)ST.rgk=null;sv();
+ K.phase="done";K.saved=saved;krRender();
+}
+function krSetup(h){
+ h+='<div class="stat" style="margin-top:0"><div><b>'+(ST.kb||0)+'</b><span>Best dive</span></div><div><b>'+(ST.kg||0)+'</b><span>Dives played</span></div></div>'
+  +'<p class="who">Seven prompts. Read the scope, type one answer, and go rarer for bigger points — up to 100 per prompt, 700 total. Wrong tries are free while the clock runs; the first match locks that prompt.</p>'
++(showHub()?'':'<button class="btn" id="kd" type="button" style="width:100%">Play today\'s dive</button>')
++(showHub()?'':'<button class="gh" id="kp" type="button" style="width:100%;margin-top:8px">Practice dive</button>')
+  +'<div class="opts" style="margin-top:14px"><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div>'
+  +(!KD?'<p class="err" aria-live="polite">Krillion data is missing. Reload the page.</p>':"")+'</div>';
+ $("app").innerHTML=h;
+ wireHub();
+ document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
+ if($("kd"))$("kd").onclick=()=>krStart(true);if($("kp"))$("kp").onclick=()=>krStart(false);
+}
+let kcdIv=null;
+function krClock(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.max(0,Math.floor((m-n)/1000));return String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function krStoryImg(total,g){return cardImg("Krillion "+total,"7 prompts · "+g.filter(x=>x>0).length+" scored",x=>{
+ x.fillStyle=CPAL.accent;x.font="700 46px "+CFONT;x.fillText("TOP BINZ FINISHES",70,420);
+ g.forEach((v,k)=>{x.fillStyle=v>=85?CPAL.accent:v>=30?CPAL.accentSoft:CPAL.soft;x.fillRect(70+k*130,470,110,110);x.fillStyle=v>=85?CPAL.okInk:CPAL.ink;x.font="800 52px "+CFONT;x.fillText(String(v),84+k*130,542)});
+ x.fillStyle=CPAL.mut;x.font="400 32px "+CFONT;x.fillText("Fixed editorial tiers — not player statistics",70,660)})}
+function krFull(K){
+ const g=K.saved?K.saved.g:[],total=(K.saved&&typeof K.saved.s==="number")?K.saved.s:(K.total||0),log=(K.saved&&K.saved.log)||K.ans||[];
+ const best=Math.max.apply(null,g.concat([0])),bi=g.indexOf(best),scored=g.filter(x=>x>0).length;
+ const badges=[];
+ if(g.indexOf(100)>=0)badges.push("WORLDIE");
+ if(scored===7)badges.push("PERFECT DIVE");
+ let run=0;log.forEach(a=>{run=a.pts>0?run+1:0;if(run>=3&&badges.indexOf("HAT-TRICK")<0)badges.push("HAT-TRICK")});
+ if(log.length&&log[0].pts>0)badges.push("FIRST TOUCH");
+ if(g.indexOf(85)>=0)badges.push("DEEP CUT");
+ const verdict=total>=500?"WORLD-CLASS DIVE":total>=300?"SOLID STRIKE":total>=100?"FINDING YOUR RANGE":"STILL WARMING UP";
+ const legend=[["100","TOP BINS"],["85","PANENKA"],["60","SCREAMER"],["30","OFF THE POST"],["10-15","TAP-IN"],["0","MISS"]];
+ const others=log.map((a,k)=>{const p=KD.prompts.find(x=>x.id===a.id),tier=Math.max(0,KD.tiers.indexOf(a.pts)),tot=p?p.a.length:0,n=p?Math.max(1,Math.round(tot*(1-tier/6))):1;return '<div class="krow"><span>'+(k+1)+'. '+esc(a.q)+'</span><b>'+a.pts+'</b><small>'+n+' of '+tot+' other accepted answers (modelled estimate) · '+(p?p.a.slice(0,4).map(x=>esc(x[0])).join(" · "):"")+'</small></div>'}).join("");
+ return '<div class="card narrow end ksheet"><p class="kscheme">DIVE #'+(ST.kg||1)+' &middot; '+(K.daily?"DAILY":"PRACTICE")+' SUMMARY</p>'
+  +'<div class="ktotal">'+total+'<small>/ 700</small></div>'
+  +'<div class="kgrid">'+g.map((x,k)=>'<span class="ktile'+(x>=85?" rare":x>=30?" mid":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join("")+'</div>'
+  +'<p class="who">'+scored+' of 7 scored'+(bi>=0?' · hardest pick <b>'+best+'</b> on prompt '+(bi+1):"")+' · best dive <b>'+(ST.kb||0)+'</b></p>'
+   +'<p class="kknow">YOUR BALL KNOWLEDGE IS <b>'+Math.round(total/700*100)+'%</b></p>'
+  +(badges.length?'<div class="kbadges"><b>ACHIEVEMENTS</b><span>'+badges.map(x=>'<i>'+x+'</i>').join("")+'</span></div>':"")
+  +'<div class="r"><button class="btn" id="ksh" type="button">Share score</button><button class="gh" id="kstory" type="button">Story card</button><button class="gh" id="klog2" type="button">Logbook</button><button class="gh" id="kagain" type="button">Play unlimited</button><button class="gh qt" type="button">Quit</button></div>'
+  +(K.daily?'<div class="knextday"><b>NEXT DIVE TOMORROW</b><span id="kcd">'+krClock()+'</span><em>Dive #'+(krDay()+1)+'</em></div>':"")
+  +'<h4>THE SHOTS · TOP BINZ FINISHES</h4><div class="klegend">'+legend.map(x=>'<span><b>'+x[0]+'</b>'+x[1]+'</span>').join("")+'</div>'
+  +'<h4>THE VERDICT</h4><p class="who"><b>'+verdict+'</b></p>'
+   +'<h4>YOUR BALL KNOWLEDGE</h4><div class="kknowbar" role="img" aria-label="'+(Math.round(total/700*100))+' percent of 700 points"><i style="width:'+Math.round(total/700*100)+'%"></i><b>'+Math.round(total/700*100)+'%</b></div><p class="who">Your score as a share of the 700 points available — not a comparison with other players.</p>'
+   +'<h4>YOUR SEVEN SHOTS</h4><div class="kspread">'+g.map((x,k)=>'<i style="height:'+Math.max(5,Math.round(x/100*44))+'px" title="prompt '+(k+1)+': '+x+'"></i>').join("")+'</div><p class="who">Your seven tier scores — fixed editorial tiers, not player percentages.</p>'
+  +'<h4>ANSWER MIX · MODELLED ESTIMATE</h4><p class="who">Simulated from the tier table — not a player survey.</p><div class="klog">'+others+'</div></div>';
+}
+function krReplayRow(share){
+ return '<div class="kthumb"><span>REPLAY</span><span class="kthumb-btns"><button class="gh" id="kreplay" type="button">Replay finish</button>'+(share?'<button class="gh" id="kmini" type="button">Share card</button>':"")+'</span></div>';
+}
+function krRender(){
+ const K=S&&S.kr;if(!K)return;
+ if(krReel&&K.phase!=="result"){krReelStop();krReel=null}
+  if(K.phase==="done"){
+   document.body.dataset.ktier="";delete document.body.dataset.kv;
+   const g=(K.saved&&K.saved.g)||[],total=(K.saved&&typeof K.saved.s==="number")?K.saved.s:(K.total||0);
+   const link=location.origin+location.pathname+(K.daily?"?m=k&d="+K.dk:"?m=k");
+   const txt="YouKnowBall Krillion · "+(K.daily?"Daily "+K.dk:"Practice")+"\n"+total+"/700\n"+g.map(x=>x>=60?"▓":x>0?"▒":"░").join("")+"\n"+link;
+   $("app").innerHTML=krScene()+'<div class="kwrap kdone">'+krFull(K)+'</div>';
+   $("ksh").onclick=()=>share(txt,$("ksh"));
+   $("kstory").onclick=()=>addShot(krStoryImg(total,g));
+    $("klog2").onclick=()=>{clearInterval(kcdIv);S={ph:"klog"};enter=true;draw()};
+   $("kagain").onclick=()=>krStart(false);
+   clearInterval(kcdIv);kcdIv=setInterval(()=>{const e=$("kcd");if(e)e.textContent=krClock()},1000);
+   say("Full time. "+total+" of 700 points.");return
+  }
+ if(krReel){
+  document.body.dataset.ktier="";delete document.body.dataset.kv;
+  krReelRender();return
+ }
+ const p=K.deck[K.i],result=K.phase==="result",last=result&&K.ans.length?K.ans[K.ans.length-1]:null;
+ delete document.body.dataset.kv;
+ document.body.dataset.ktier=(result&&last&&last.ok)?String(last.pts):"";
+ const kden=K.phase==="preview"?KPREVIEW:KANSWER,kw=K.phase==="result"?0:Math.max(0,K.tl/kden*100);
+ const tier=last&&last.ok?Math.max(0,KD.tiers.indexOf(last.pts)):-1;
+ const topnav='<div class="ktopnav" role="group" aria-label="Krillion settings"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button">Theme</button><button class="gh" id="kcb" type="button">CB '+(cfg.cb?"on":"off")+'</button><button class="gh" id="klow" type="button">FX '+(cfg.low?"low":"full")+'</button><button class="gh" id="ksnd" type="button">Sound '+(cfg.snd?"on":"off")+'</button></div>';
+ let h=krScene()+'<div class="kwrap kgame">'+topnav+krHud(K)+'<div class="kboard'+(result?" res":"")+'"'+(result?' tabindex="-1"':"")+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
+   +'<div class="kprompt">'+esc(p.q)+'</div><p class="kscope">'+esc(krScope(p))+'</p>';
+ if(result){
+  if(last.ok){
+   h+='<div class="kbig"><b>'+(KFIN[tier]||"FINISH")+'</b><span>+'+last.pts+'</span><em>'+(KTAG[tier]||"")+'</em></div>'
+    +'<div class="kans">'+esc(last.name)+'</div>'+krRarity(last.pts,p)
+    +krReplayRow(true)
+    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'+'<a class="gh rpt" href="'+reportHref("Krillion",p.q,last.typed)+'">Answer should count?</a>'
+    +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
+  }else{
+   h+='<div class="kbig miss"><b>MISS</b><span>0</span><em>wrong answer</em></div>'
+    +'<div class="kans">'+esc(last.typed||"no answer")+'</div><p class="who">A fitting answer: <b>'+esc(p.a[0][0])+'</b>.</p>'
+    +krReplayRow(false)
+    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'+'<a class="gh rpt" href="'+reportHref("Krillion",p.q,last.typed)+'">Answer should count?</a>'
+    +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
+  }
+ }
+ if(K.phase==="all"){
+   h+='<div class="kall"><h4>'+esc(p.q)+'</h4><p class="who">Every accepted answer and its fixed tier score.</p>'+p.a.map(a=>'<div class="krow tier'+a[1]+'"><span>'+esc(a[0])+'</span><b class="pt'+a[1]+'">'+a[1]+'</b></div>').join('')+'</div><button class="btn" id="kback" type="button">Back to result</button>';
+  }
+if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div><p class="who">Read the scope — the answer clock opens next.</p><button class="btn" id="kstart" type="button">Start answering</button>'
+ if(K.phase==="answer")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div>'
+   +'<div class="kinput"><input id="kg" maxlength="64" aria-label="Your answer" placeholder="type an answer..." autocomplete="off" autocapitalize="off" value="'+esc(K.typed)+'"><button class="btn" id="kgo" type="button">Shoot</button></div>'
+    +'<div class="err" aria-live="polite" id="ke"></div>'
+    +(K.picks&&K.picks.length>1?pickHtml(K.picks.map(i=>({n:K.deck[K.i].a[i][0],sub:K.deck[K.i].a[i][1]+" pts"}))):"")
+    +(K.confirm?'<div class="kconfirm" role="group" aria-label="Confirm correction"><p class="who">Did you mean <b>'+esc(K.confirm.name)+'</b>?</p><button class="btn" id="ky" type="button">Yes, shoot</button><button class="gh" id="kn" type="button">No, try again</button></div>':"")
+    +'<p class="ktip">TIP: any answer that fits scores. Rarer answers score more, common ones are tap-ins.</p>'
+   +'<button class="gh idk" id="kpass" type="button">I don\'t know · Skip</button>'
+ h+='<button class="gh qt kquit" type="button">Quit</button></div></div>';
+ $("app").innerHTML=h;
+ if($("kall"))$("kall").onclick=()=>{K.phase="all";krRender()};
+ if($("kback"))$("kback").onclick=()=>{K.phase="result";krRender()};
+ if(result){
+ $("knx").onclick=krNext;
+   if($("kreplay"))$("kreplay").onclick=()=>{const last=K.ans[K.ans.length-1];if(!last)return;krReelSet(last);krRender()};
+   if($("kmini"))$("kmini").onclick=()=>addShot(krStoryImg(K.total,K.ans.map(a=>a.pts)));
+   if(krReelFocus){document.body.dataset.kv="1";const bd=document.querySelector(".kboard.res");if(bd){try{bd.focus({preventScroll:true})}catch(e){bd.focus()}}krReelFocus=false}
+  }else if(krReelFocus)krReelFocus=false;
+  $("kstats").onclick=()=>{krStop();clearInterval(kcdIv);BACK=S;S={ph:"st"};enter=true;draw()};
+  $("ktheme").onclick=()=>setTheme(document.documentElement.dataset.theme!=="light");
+  $("ksnd").onclick=()=>{cfg.snd=!cfg.snd;save();$("ksnd").textContent="Sound "+(cfg.snd?"on":"off")};
+   $("kcb").onclick=()=>{cfg.cb=!cfg.cb;save();applyOpts();$("kcb").textContent="CB "+(cfg.cb?"on":"off")};
+   $("klow").onclick=()=>{cfg.low=!cfg.low;save();applyOpts();$("klow").textContent="FX "+(cfg.low?"low":"full")};
+ if(K.phase==="preview")$("kstart").onclick=()=>{krStop();K.phase="answer";K.tl=KANSWER;K.end=Date.now()+KANSWER*1000;K.tries=0;K.typed="";krSave();krRender();krTimer()};
+ if(K.phase==="answer"){
+   wirePicks(i=>{const pick=K.picks?K.picks[i]:-1,typed=K.typed;K.picks=[];if(pick>=0)krResolve(pick,typed)});
+   if($("ky"))$("ky").onclick=()=>{const c=K.confirm;K.confirm=null;krResolve(c.i,c.typed)};
+   if($("kn"))$("kn").onclick=()=>{K.confirm=null;K.typed="";K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");krRender()};
+  $("kgo").onclick=krShoot;$("kpass").onclick=krPass;
+  $("kg").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();krShoot()}};$("kg").focus({preventScroll:true});
+ }
+ if(K.phase!=="result")say(p.q);
+}

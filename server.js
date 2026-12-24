@@ -32,12 +32,33 @@ const STATIC_OPTIONS = {
   },
 };
 
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  "font-src 'self'",
+  "connect-src 'self' https: wss:",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' mailto:",
+].join("; ");
+
 app.disable("x-powered-by");
 
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  res.setHeader("Content-Security-Policy", CSP);
   next();
+});
+
+app.get("/healthz", (req, res) => {
+  res.status(200).json({ ok: true });
 });
 
 app.use("/css", express.static(path.join(ROOT, "css"), STATIC_OPTIONS));
@@ -53,6 +74,9 @@ app.use((req, res, next) => {
   const rel = req.path.replace(/^\/+/, "");
   if (PUBLIC_FILES.has(rel)) {
     const filePath = path.join(ROOT, rel);
+    if (rel === "sw.js") {
+      res.setHeader("Cache-Control", "no-cache");
+    }
     if (rel.endsWith(".webmanifest")) {
       res.setHeader("Content-Type", "application/manifest+json");
     }
@@ -65,6 +89,21 @@ app.use((req, res) => {
   res.status(404).sendFile(path.join(ROOT, "404.html"));
 });
 
-app.listen(PORT, HOST, () => {
+app.use((err, req, res, _next) => {
+  console.error("Server error:", err && err.message ? err.message : err);
+  if (res.headersSent) return;
+  res.status(500).json({ error: "Internal server error" });
+});
+
+const server = app.listen(PORT, HOST, () => {
   console.log(`YouKnowBall running at http://${HOST}:${PORT}`);
 });
+
+function shutdown(signal) {
+  console.log(`Received ${signal}, shutting down...`);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 5000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
