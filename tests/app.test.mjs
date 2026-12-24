@@ -337,7 +337,7 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.match(home.headers.get("vary") || "", /accept-encoding/i);
   assert.equal(home.headers.get("content-encoding"), "gzip");
 
-  const coreBr = await fetch(`${baseUrl}/js/core.js?v=59`, { headers: { "Accept-Encoding": "br, gzip" } });
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=60`, { headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(coreBr.status, 200);
   assert.equal(coreBr.headers.get("content-encoding"), "br");
   assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
@@ -381,20 +381,20 @@ test("server.js serves public assets with security headers and blocks private fi
 
   for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
     const diskBuf = fs.readFileSync(path.join(ROOT, rel));
-    const brRaw = await rawGet(`/${rel}?v=59`, { headers: { "Accept-Encoding": "br" } });
+    const brRaw = await rawGet(`/${rel}?v=60`, { headers: { "Accept-Encoding": "br" } });
     assert.equal(brRaw.status, 200);
     assert.equal(brRaw.headers["content-encoding"], "br");
     assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
 
-    const gzRaw = await rawGet(`/${rel}?v=59`, { headers: { "Accept-Encoding": "gzip" } });
+    const gzRaw = await rawGet(`/${rel}?v=60`, { headers: { "Accept-Encoding": "gzip" } });
     assert.equal(gzRaw.status, 200);
     assert.equal(gzRaw.headers["content-encoding"], "gzip");
     assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
   }
 
-  const headRes = await rawGet("/js/core.js?v=59", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  const headRes = await rawGet("/js/core.js?v=60", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers["content-encoding"], undefined);
   assert.equal(headRes.body.length, 0);
@@ -405,22 +405,31 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.equal(tinyRes.headers["vary"], undefined);
 });
 
-test("setTheme keeps aria-pressed and aria-label aligned with dark mode state", () => {
+test("setTheme keeps #tg, #ktheme, aria attributes, and getCpal aligned with dark mode state", () => {
   const c = loadAppContext();
   const tg = c.document.getElementById("tg");
   const tgl = c.document.getElementById("tgl");
+  const kt = c.document.getElementById("ktheme");
 
   c.setTheme(true, false);
   assert.equal(c.document.documentElement.dataset.theme, "light");
   assert.equal(tg.getAttribute("aria-pressed"), "false");
   assert.equal(tg.getAttribute("aria-label"), "Switch to dark theme");
   assert.equal(tgl.textContent, "Dark");
+  assert.equal(kt.getAttribute("aria-pressed"), "false");
+  assert.equal(kt.getAttribute("aria-label"), "Switch to dark theme");
+  assert.equal(kt.textContent, "Dark");
+  assert.equal(vm.runInContext("getCpal().bg", c), "#F3E7CF");
 
   c.setTheme(false, false);
   assert.equal(c.document.documentElement.dataset.theme, "dark");
   assert.equal(tg.getAttribute("aria-pressed"), "true");
   assert.equal(tg.getAttribute("aria-label"), "Switch to light theme");
   assert.equal(tgl.textContent, "Light");
+  assert.equal(kt.getAttribute("aria-pressed"), "true");
+  assert.equal(kt.getAttribute("aria-label"), "Switch to light theme");
+  assert.equal(kt.textContent, "Light");
+  assert.equal(vm.runInContext("getCpal().bg", c), "#0A1120");
 });
 
 test("runLazy skips post() on loading card and runs it once after async mode load completes", async () => {
@@ -662,7 +671,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   vm.runInContext(swCode, swCtx, { filename: "sw.js" });
 
   // Immutable cached hit makes zero network requests
-  const coreUrl = "https://ykb.test/js/core.js?v=59";
+  const coreUrl = "https://ykb.test/js/core.js?v=60";
   cacheStore.set(coreUrl, makeRes(200, "basic"));
   let responded = null;
   handlers.fetch({
@@ -715,7 +724,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
   assert.ok(waited, "WARM should run on normal 4g connections");
   await waited;
-  assert.ok(added.includes("js/krillion-data.js?v=59"));
+  assert.ok(added.includes("js/krillion-data.js?v=60"));
 });
 
 test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
@@ -758,3 +767,69 @@ test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krilli
   checkNick("fc-zinedine-zidane", "cannes", "Cannes");
 });
 
+test("extended diacritic folding, club normalization, and shared-city disambiguation work", () => {
+  const { foldStr, norm, knorm, KDATA, krMatchAll } = vm.runInContext(
+    "({ foldStr, norm, knorm, KDATA: window.KDATA, krMatchAll })",
+    ctx
+  );
+  assert.equal(norm("Ødegaard"), "odegaard");
+  assert.equal(norm("Groß"), "gross");
+  assert.equal(norm("Łódź"), "lodz");
+  assert.equal(knorm("Brøndby IF"), "brondby if");
+  assert.equal(knorm("İstanbul Başakşehir F.K."), "istanbul basaksehir f k");
+  assert.equal(foldStr("æœđðþıİ"), "aeoeddthii");
+
+  const findPrompt = (id) => KDATA.prompts.find(p => p.id === id);
+  const matchNames = (id, q) => {
+    const p = findPrompt(id);
+    assert.ok(p, `missing prompt ${id}`);
+    return Array.from(krMatchAll(p, q)).map(i => p.a[i][0]);
+  };
+
+  assert.ok(matchNames("fc-pierre-emerick-aubameyang", "st. etienne").some(n => n.includes("Saint-Étienne")));
+  assert.ok(matchNames("fc-james-rodriguez", "fc porto").some(n => n.includes("Porto")));
+  assert.ok(matchNames("fc-james-rodriguez", "olympiacos").some(n => n.includes("Olympiacos")));
+  assert.ok(matchNames("fc-michael-laudrup", "brondby").some(n => n.includes("Brøndby")));
+  assert.ok(matchNames("fc-mesut-ozil", "istanbul basaksehir").some(n => n.includes("Başakşehir")));
+  assert.ok(matchNames("fc-ronaldo", "inter").some(n => n.includes("Inter Milan")));
+  assert.ok(matchNames("fc-robert-lewandowski", "bayern").some(n => n.includes("Bayern")));
+
+  // Shared-city disambiguation when a player represented both rivals
+  const milanHits = matchNames("fc-ronaldo", "milan");
+  assert.equal(milanHits.length, 2, `expected AC & Inter Milan chooser, got ${JSON.stringify(milanHits)}`);
+  const madridHits = matchNames("fc-thibaut-courtois", "madrid");
+  assert.equal(madridHits.length, 2, `expected Real & Atletico Madrid chooser, got ${JSON.stringify(madridHits)}`);
+  const manHits = matchNames("fc-carlos-tevez", "manchester");
+  assert.equal(manHits.length, 2, `expected Man Utd & Man City chooser, got ${JSON.stringify(manHits)}`);
+});
+
+test("findRosterSuggest, krAvg, allDailiesToday, and new local badges work", () => {
+  const c = loadAppContext();
+  assert.equal(c.findRosterSuggest("m", 5).length, 0);
+  const mess = c.findRosterSuggest("me", 5);
+  assert.ok(mess.length >= 1 && mess.length <= 5);
+  assert.ok(c.findRosterSuggest("cr7", 5).some(p => p.n === "Cristiano Ronaldo"));
+
+  const today = vm.runInContext("dkey(new Date())", c);
+  vm.runInContext(`
+    ST = {
+      g: 4, solved: 12, best: 5, fast: 4200, ls: 7,
+      daily: { "${today}": { s: 15, g: "🟩🟩" } },
+      wd: { "${today}": { w: 3, g: "🟩" } },
+      kdaily: { "${today}": { s: 520, g: [100, 60, 30, 85, 100, 85, 60] } },
+      klog: [
+        { d: "${today}", s: 520, g: [100, 60, 30, 85, 100, 85, 60] },
+        { d: "practice", s: 380, g: [30, 60, 30, 0, 85, 85, 90] }
+      ],
+      kb: 520, gb: 9, gbd: { m: 9 }, ach: {}
+    };
+  `, c);
+
+  assert.equal(vm.runInContext("krAvg()", c), 450);
+  assert.equal(vm.runInContext(`allDailiesToday("${today}")`, c), 3);
+  for (const id of ["krworldie", "krhat", "kr500", "grid9", "day3", "streak7"]) {
+    assert.equal(c.achEarned(id), true, `expected badge "${id}" to be earned`);
+  }
+  c.achCheck();
+  assert.ok(vm.runInContext("ST.ach.krworldie && ST.ach.grid9 && ST.ach.day3 && ST.ach.streak7", c));
+});

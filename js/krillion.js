@@ -93,8 +93,8 @@ function krTimer(){
  },100);
 }
 const SHORT={
- "manchester united":["man utd","man united","manchester utd","utd","mun","man u","mufc","red devils"],
- "manchester city":["man city","mancity","mcfc","cityzens"],
+ "manchester united":["man utd","man united","manchester utd","utd","mun","man u","mufc","red devils","manchester"],
+ "manchester city":["man city","mancity","mcfc","cityzens","manchester"],
  "real madrid":["real","rm","madrid","realmadrid","real madrid cf","los blancos","merengues"],
  "barcelona":["barca","fcb","fc barcelona","blaugrana","blaugranes","culers"],
  "atletico madrid":["atletico","atleti","atletico de madrid","colchoneros","madrid"],
@@ -103,34 +103,43 @@ const SHORT={
  "liverpool":["lfc","liverpool fc","merseysiders","merseyside reds","reds"],
  "tottenham hotspur":["spurs","tottenham","thfc","coys","lilywhites"],
  "juventus":["juve","uve","juventus fc","bianconeri","old lady","vecchia signora"],
- "ac milan":["milan","acm","rossoneri"],
- "inter milan":["inter","internazionale","nerazzurri","fc inter","internazionale milano","inter milano"],
- "as roma":["roma","giallorossi","la lupa"],
- "ssc napoli":["napoli","partenopei"],
- "ss lazio":["lazio","biancocelesti","lazio roma"],
- "acf fiorentina":["fiorentina","ac fiorentina","viola","la viola"],
- "parma calcio 1913":["parma","parma calcio","parma fc","parma football club"],
+ "milan":["ac milan","acm","rossoneri"],
+ "inter milan":["inter","internazionale","nerazzurri","fc inter","internazionale milano","inter milano","milan"],
+ "roma":["as roma","giallorossi","la lupa"],
+ "napoli":["ssc napoli","partenopei"],
+ "lazio":["ss lazio","biancocelesti","lazio roma"],
+ "fiorentina":["acf fiorentina","ac fiorentina","viola","la viola"],
+ "parma":["parma calcio","parma fc","parma football club","parma calcio 1913"],
  "genoa cfc":["genoa","grifone"],
- "u sampdoria":["samp","sampdoria","la samp"],
- "udinese calcio":["udinese","le zebrette"],
- "bologna 1909":["bologna","bologna fc"],
- "como 1907":["como","calcio como","como fc"],
+ "sampdoria":["samp","u sampdoria","la samp"],
+ "udinese":["udinese calcio","le zebrette"],
+ "bologna":["bologna fc","bologna 1909"],
+ "como":["calcio como","como fc","como 1907"],
+ "brescia":["brescia calcio"],
+ "cagliari":["cagliari calcio"],
+ "hellas verona":["verona"],
+ "palermo":["palermo fc"],
+ "venezia":["venezia fc","venice"],
+ "bari":["ssc bari"],
+ "monza":["ac monza"],
+ "us livorno":["livorno","us livorno 1915"],
  "bayern munich":["bayern","bayern munchen","fc bayern","fcb","bavarians"],
  "borussia dortmund":["dortmund","bvb","bvb 09","die borussen"],
  "bayer 04 leverkusen":["bayer leverkusen","leverkusen","bayer","werkself","die werkself","bayer 04","b04"],
  "schalke 04":["schalke","s04","fc schalke 04","die knappen"],
  "borussia monchengladbach":["gladbach","monchengladbach","borussia mg","die fohlen"],
- "vfb stuttgart":["stuttgart","vfb","die schwaben"],
- "vfl wolfsburg":["wolfsburg","vfl"],
- "sv werder bremen":["bremen","werder","werder bremen"],
- "hamburger sv":["hamburg","hsv","hamburger"],
+ "stuttgart":["vfb stuttgart","vfb","die schwaben"],
+ "wolfsburg":["vfl wolfsburg","vfl"],
+ "werder bremen":["bremen","werder","sv werder bremen"],
+ "hamburger":["hamburg","hsv","hamburger sv"],
  "eintracht frankfurt":["eintracht","frankfurt","sge"],
- "1 kaiserslautern":["kaiserslautern","fc kaiserslautern","fck"],
- "1 koln":["koln","fc koln","cologne"],
+ "kaiserslautern":["1 fc kaiserslautern","fc kaiserslautern","fck"],
+ "koln":["1 fc koln","fc koln","cologne"],
+ "union berlin":["1 fc union berlin","fc union berlin","eisern union"],
  "freiburg":["sc freiburg"],
- "hertha bsc":["hertha","hertha berlin","alte dame"],
- "tsg 1899 hoffenheim":["hoffenheim","tsg hoffenheim","tsg 1899 hoffenheim"],
- "1 fsv mainz 05":["mainz","mainz 05","fsv mainz 05"],
+ "hertha":["hertha bsc","hertha berlin","alte dame"],
+ "hoffenheim":["tsg hoffenheim","tsg 1899 hoffenheim"],
+ "mainz 05":["mainz","fsv mainz 05","1 fsv mainz 05"],
  "karlsruher":["karlsruhe","karlsruher sc"],
  "ajax":["afc ajax","ajax amsterdam","de godenzonen","amsterdam"],
  "psv eindhoven":["psv","philips","boeren"],
@@ -138,100 +147,108 @@ const SHORT={
  "az alkmaar":["az","alkmaar"],
  "heerenveen":["sc heerenveen"],
  "groningen":["fc groningen"],
- "sbv vitesse":["vitesse","vitesse arnhem","vitesse arnheim"],
+ "vitesse":["sbv vitesse","vitesse arnhem","vitesse arnheim"],
  "sparta rotterdam":["sparta","sparta r dam"],
- "brugge k v":["brugge","club brugge","club brugge kv"],
- "r s anderlecht":["anderlecht","rsc anderlecht"],
+ "brugge":["club brugge","club brugge kv"],
+ "anderlecht":["rsc anderlecht"],
  "standard liege":["liege","standard de liege","standard luttich"],
- "k r genk":["genk","krc genk","racing genk"],
+ "genk":["krc genk","racing genk"],
  "paris saint germain":["psg","paris","paris sg","paris st germain","parisians","les parisiens"],
- "as monaco":["monaco","asm","monaco fc"],
+ "monaco":["as monaco","asm","monaco fc"],
  "olympique marseille":["marseille","om","olympique de marseille","les phoceens"],
  "olympique lyonnais":["lyon","olympique lyon","ol","les gones"],
- "lille osc":["lille","losc","losc lille"],
- "ogc nice":["nice","les aiglons"],
+ "lille":["lille osc","losc","losc lille"],
+ "nice":["ogc nice","les aiglons"],
  "stade rennais":["rennes","stade rennes","srfc"],
  "nantes":["fc nantes"],
- "girondins bordeaux":["bordeaux","girondins","girondins de bordeaux","girondins bordeaux"],
- "as saint etienne":["saint etienne","st etienne","asse","les verts"],
+ "girondins bordeaux":["bordeaux","girondins","girondins de bordeaux"],
+ "saint etienne":["st etienne","as saint etienne","as st etienne","asse","les verts"],
+ "cannes":["as cannes"],
  "metz":["fc metz"],
- "aj auxerre":["auxerre","aja"],
- "le havre ac":["le havre","havre ac"],
- "montpellier herault sport":["montpellier","montpellier hsc","mhsc","montpellier herault"],
- "nimes olympique":["nimes","nimes olympique"],
+ "auxerre":["aj auxerre","aja"],
+ "le havre":["havre","havre ac","le havre ac"],
+ "montpellier herault":["montpellier","montpellier hsc","mhsc"],
+ "nimes olympique":["nimes"],
  "stade brestois 29":["brest","stade brestois","brestois"],
  "en avant guingamp":["guingamp","eag"],
- "r lens":["lens","rc lens","r c lens"],
+ "lens":["rc lens","r c lens"],
  "celtic":["celtic fc","bhoys","hoops","glasgow celtic"],
  "rangers":["rangers fc","gers","glasgow rangers"],
  "hibernian":["hibs","hibernian fc"],
  "porto":["fc porto","dragoes","dragons","futebol clube do porto","fcp"],
- "s l benfica":["benfica","sl benfica","benfica lisbon","aguias"],
- "sporting cp":["sporting","sporting lisbon","sporting portugal","sporting clube de portugal","leoes"],
- "s braga":["braga","sc braga"],
- "galatasaray s k":["galatasaray","galatasaray sk","gala","cimbom","aslanlar"],
+ "benfica":["sl benfica","benfica lisbon","aguias"],
+ "sporting":["sporting cp","sporting lisbon","sporting portugal","sporting clube de portugal","leoes"],
+ "braga":["sc braga"],
+ "maritimo":["cs maritimo","c s maritimo"],
+ "galatasaray":["galatasaray sk","gala","cimbom","aslanlar"],
  "fenerbahce istanbul":["fenerbahce","fener","fenerbahce sk","sari kanaryalar"],
- "besiktas j k":["besiktas","besiktas jk","bjk","kara kartallar","kartallar"],
- "istanbul basaksehir k":["basaksehir","ibfk","istanbul basaksehir","istanbul basaksehir fk"],
- "trabzonspor":["trabzon","trabzonspor"],
- "atletico river plate":["river plate","river","millonario","millonarios","club atletico river plate"],
+ "besiktas":["besiktas jk","bjk","kara kartallar","kartallar"],
+ "istanbul basaksehir":["basaksehir","ibfk","istanbul basaksehir fk"],
+ "trabzonspor":["trabzon"],
+ "atletico river plate":["river plate","river","millonario","club atletico river plate"],
+ "boca juniors":["boca","cabj","xeneizes"],
  "atletico independiente":["independiente","ca independiente","club atletico independiente"],
  "atletico velez sarsfield":["velez","velez sarsfield","velez sarfield"],
  "estudiantes la plata":["estudiantes","estudiantes de la plata","pincharrata"],
  "atletico penarol":["penarol","club atletico penarol"],
+ "nacional":["club nacional","nacional montevideo"],
+ "millonarios":["millonarios fc","los embajadores"],
  "social y deportivo colo colo":["colo colo","colo-colo","csd colo colo","el cacique"],
- "newell s old boys":["newells","newells old boys","newell s old boys","nob"],
- "clube regatas do flamengo":["flamengo","mengao","mengo","fla","flamengo rj","clube de regatas do flamengo","cr flamengo"],
+ "newell old boys":["newells","newells old boys","newell s old boys","nob"],
+ "regatas flamengo":["flamengo","mengao","mengo","fla","flamengo rj","clube de regatas do flamengo","cr flamengo"],
  "fluminense":["flu","tricolor carioca","fluminense fc"],
- "clube atletico mineiro":["atletico mineiro","atletico mg","galo","cam"],
- "cruzeiro e":["cruzeiro","cruzeiro ec","raposa","raposas"],
- "s corinthians paulista":["corinthians","sport club corinthians paulista","sccp","timao","corinthians paulista"],
+ "atletico mineiro":["atletico mg","galo","cam","clube atletico mineiro"],
+ "cruzeiro":["cruzeiro ec","raposa","raposas"],
+ "corinthians paulista":["corinthians","sport club corinthians paulista","sccp","timao"],
  "sao paulo":["sao paulo fc","spfc","tricolor paulista","sao paulo futebol clube"],
  "santos":["santos fc","peixe","alvinegro praiano"],
  "sociedade esportiva palmeiras":["palmeiras","se palmeiras","verdao"],
- "gremio fbpa":["gremio","tricolor gaucho","imortal"],
- "cr vasco da gama":["vasco","vasco da gama","vasco da gama rj","gigante da colina","cr vasco"],
- "botafogo r":["botafogo","botafogo fr","glorioso","fogao"],
- "s internacional":["internacional","sc internacional","inter de porto alegre","colorado"],
- "fortaleza e":["fortaleza","fortaleza ec"],
- "athletico paranaense":["athletico","athletico paranaense","atletico paranaense","furacao"],
+ "gremio":["gremio fbpa","tricolor gaucho","imortal"],
+ "vasco gama":["vasco","vasco da gama","vasco da gama rj","gigante da colina","cr vasco"],
+ "botafogo":["botafogo fr","glorioso","fogao"],
+ "internacional":["sc internacional","inter de porto alegre","colorado"],
+ "fortaleza":["fortaleza ec"],
+ "athletico paranaense":["athletico","atletico paranaense","furacao"],
  "la galaxy":["galaxy","la galaxy fc"],
+ "los angeles":["lafc","los angeles fc","la fc"],
+ "orlando city":["orlando","orlando city sc"],
+ "new york cosmos":["cosmos","ny cosmos"],
  "inter miami":["miami","inter miami cf","herons"],
  "red bull new york":["new york red bulls","ny red bulls","rbny","red bulls"],
  "d united":["dc united","d c united","washington dc"],
  "al nassr":["nassr","al nassr fc"],
- "al hilal sfc":["al hilal","hilal"],
+ "al hilal":["hilal","al hilal sfc"],
  "al ittihad":["ittihad","al ittihad fc"],
- "al ahli":["al ahli","al ahli fc","al ahli jeddah"],
- "al sadd sports":["al sadd","al sadd sc","al sadd sports club"],
+ "al ahli":["al ahli fc","al ahli jeddah"],
+ "al sadd":["al sadd sc","al sadd sports club"],
  "vissel kobe":["kobe","vissel"],
- "shakhtar donetsk":["shakhtar","shakhtar donetsk","donetsk"],
- "dynamo kyiv":["dynamo kiev","dynamo kyiv","dinamo kyiv","dynamo"],
- "gnk dinamo zagreb":["dinamo zagreb","dinamo","gnk dinamo"],
- "hnk hajduk split":["hajduk","hajduk split"],
- "fk crvena zvezda":["crvena zvezda","red star","red star belgrade","zvezda"],
- "fk suduva":["suduva"],
- "malmo ff":["malmo","malmo ff"],
- "br ndby if":["brondby","brondby if"],
- "molde fk":["molde"],
- "lech poznan":["lech","lech poznan","poznan"],
- "gornik zabrze":["gornik","gornik zabrze","zabrze"],
- "spartak moscow":["spartak","spartak moskva","spartak moscow"],
- "pfc cska moscow":["cska moscow","cska moskva","pfc cska moscow"],
- "pfc cska sofia":["cska sofia","pfc cska sofia"],
- "zenit saint petersburg":["zenit","zenit st petersburg","zenit saint petersburg"],
- "dinamo moscow":["dinamo moscow","dynamo moscow"],
+ "shakhtar donetsk":["shakhtar","donetsk"],
+ "dynamo kyiv":["dynamo kiev","dinamo kyiv","dynamo"],
+ "dinamo zagreb":["gnk dinamo zagreb","dinamo","gnk dinamo"],
+ "hajduk split":["hajduk","hnk hajduk split"],
+ "crvena zvezda":["red star","red star belgrade","zvezda","fk crvena zvezda"],
+ "suduva":["fk suduva"],
+ "malmo":["malmo ff"],
+ "brondby":["brondby if"],
+ "molde":["molde fk"],
+ "lech poznan":["lech","poznan"],
+ "gornik zabrze":["gornik","zabrze"],
+ "spartak moscow":["spartak","spartak moskva"],
+ "cska moscow":["cska moskva","pfc cska moscow"],
+ "cska sofia":["pfc cska sofia"],
+ "zenit saint petersburg":["zenit","zenit st petersburg"],
+ "dinamo moscow":["dynamo moscow"],
  "kairat":["fc kairat","kairat almaty"],
  "pyunik":["fc pyunik","pyunik yerevan"],
- "kuban krasnodar":["kuban","kuban krasnodar"],
- "anzhi makhachkala":["anzhi","anzhi makhachkala"],
- "neftchi baku pfc":["neftchi","neftchi baku","neftci baku"],
- "aek athens":["aek","aek athens","aek athens fc"],
+ "kuban krasnodar":["kuban"],
+ "anzhi makhachkala":["anzhi"],
+ "neftchi baku":["neftchi","neftci baku"],
+ "aek athens":["aek","aek athens fc"],
  "olympiacos":["olympiakos","olympiacos fc","oly","thrylos"],
  "red bull salzburg":["salzburg","rb salzburg","fc red bull salzburg"],
  "lask linz":["lask","linz"],
  "basel":["fc basel"],
- "ac sparta prague":["sparta prague","sparta praha","ac sparta"],
+ "sparta prague":["ac sparta prague","sparta praha","ac sparta"],
  "real sociedad":["sociedad","la real","txuri urdin","txuriurdin","real sociedad de futbol"],
  "sevilla":["sevilla fc","fc sevilla","nervionenses","palanganas"],
  "valencia":["valencia cf","valencia club de futbol","los che"],
@@ -241,13 +258,14 @@ const SHORT={
  "malaga":["malaga cf","fc malaga","malaga club de futbol"],
  "getafe":["getafe cf","getafe club de futbol"],
  "rayo vallecano":["rayo","vallecano"],
- "levante ud":["levante","granotes"],
- "cd leganes":["leganes"],
- "sd eibar":["eibar"],
- "rcd mallorca":["mallorca","real mallorca"],
- "rc celta vigo":["celta","celta vigo","rc celta","celeste","celestes"],
- "deportivo a coruna":["deportivo","deportivo la coruna","depor","superdepor"],
- "rcd espanyol barcelona":["espanyol","espanol","rcd espanyol","espanyol de barcelona","periquitos"],
+ "levante":["levante ud","granotes"],
+ "leganes":["cd leganes"],
+ "eibar":["sd eibar"],
+ "mallorca":["rcd mallorca","real mallorca"],
+ "celta vigo":["celta","rc celta","celeste","celestes"],
+ "deportivo coruna":["deportivo","deportivo la coruna","depor","superdepor"],
+ "espanyol barcelona":["espanyol","espanol","rcd espanyol","espanyol de barcelona","periquitos"],
+ "sporting gijon":["gijon","sporting de gijon"],
  "leeds united":["leeds","lufc","whites"],
  "newcastle united":["newcastle","toon","magpies","geordies","nufc"],
  "west ham united":["west ham","hammers","irons"],
@@ -272,22 +290,27 @@ const SHORT={
  "bolton wanderers":["bolton","bwfc","trotters"],
  "blackburn rovers":["blackburn","rovers"],
  "middlesbrough":["boro","middlesbrough fc"],
- "queens park rangers":["qpr","queens park rangers"],
+ "queens park rangers":["qpr"],
  "cardiff city":["cardiff","cardiff city fc","bluebirds"],
- "preston north end":["preston","preston north end"],
+ "preston north end":["preston"],
  "millwall":["millwall fc"],
  "wigan athletic":["wigan"],
- "sheffield united":["sheffield utd","blades"]
+ "sheffield united":["sheffield utd","blades"],
+ "sunderland":["safc","black cats"],
+ "swansea city":["swansea","swans"],
+ "hull city":["hull","tigers"]
 };
 function krIndex(p){
  if(p._idx)return p._idx;
  const m=new Map(),add=(k,i)=>{if(!k)return;const v=m.get(k);if(v){if(v.indexOf(i)<0)v.push(i)}else m.set(k,[i])};
- /* "Chelsea" must match "Chelsea F.C.", "Real Madrid" must match "Real Madrid Club de Fútbol". */
- const stop=new Set(["f","c","fc","afc","cf","sc","club","de","futbol","football","association","the"]);
- const core=k=>k.split(" ").filter(w=>!stop.has(w)).join(" ")||k;
+ /* Strip common club prefixes, legal suffixes, single-letter initials, and 4-digit founding years
+    while keeping "d"/"la"/"los"/"le"/"les" so "D.C. United", "LA Galaxy", "Los Angeles FC" and
+    "Le Havre AC" stay distinct from generic fragments. */
+ const stop=new Set(["f","c","fc","afc","cf","sc","sfc","club","clube","de","do","da","del","futbol","futebol","football","association","the","sport","sports","calcio","s","k","j","r","v","e","l","u","a","b","as","ac","acf","aj","ssc","ss","sv","vfb","vfl","fsv","tsg","bsc","hsc","fk","sk","jk","kv","ec","fr","cp","ff","if","sl","hnk","gnk","pfc","sbv","rsc","krc","ogc","osc","rc","rcd","cd","ud","sd","se","ca","cr","cs","csd","fbpa","1"]);
+ const core=k=>k.split(" ").filter(w=>!stop.has(w)&&!/^(18|19|20)\d\d$/.test(w)).join(" ")||k;
  p.a.forEach((a,i)=>{
   const keys=[knorm(a[0]),...String(a[2]||"").split("|").map(knorm).filter(Boolean)];
-  keys.forEach(k=>{if(!k)return;add(k,i);const c=core(k);if(c){add(c,i);(SHORT[c]||[]).forEach(s=>add(knorm(s),i))}})});
+  keys.forEach(k=>{if(!k)return;add(k,i);const c=core(k);if(c){add(c,i);(SHORT[c]||[]).forEach(s=>add(knorm(s),i))}if(c!==k)(SHORT[k]||[]).forEach(s=>add(knorm(s),i))})});
  return p._idx=m;
 }
 function krExact(p,typed,idx){
@@ -363,7 +386,7 @@ function krFinish(){
  const K=S.kr,saved={s:K.total,g:K.ans.map(a=>a.pts),log:K.ans.map(a=>({q:a.q,id:a.id,pts:a.pts}))};
   (ST.klog=Array.isArray(ST.klog)?ST.klog:[]).unshift({d:K.daily?K.dk:"practice",t:Date.now(),s:K.total,g:saved.g,a:K.ans.map(a=>({q:a.q,typed:a.typed,name:a.name,pts:a.pts}))});if(ST.klog.length>30)ST.klog.length=30;
  if(K.daily){ST.kdaily=ST.kdaily||{};ST.kdaily[K.dk]=saved}
- ST.kg=(ST.kg||0)+1;ST.g=(ST.g||0)+1;ST.kb=Math.max(ST.kb||0,K.total);if(ST.rgk)ST.rgk=null;sv();
+ ST.kg=(ST.kg||0)+1;ST.g=(ST.g||0)+1;ST.kb=Math.max(ST.kb||0,K.total);if(ST.rgk)ST.rgk=null;sv();if(typeof achCheck==="function")achCheck();
  K.phase="done";K.saved=saved;krRender();
 }
 function krSetup(h){
@@ -379,10 +402,10 @@ function krSetup(h){
  if($("kd"))$("kd").onclick=()=>krStart(true);if($("kp"))$("kp").onclick=()=>krStart(false);
 }
 let kcdIv=null;
-function krStoryImg(total,g){return cardImg("Krillion "+total,"7 prompts · "+g.filter(x=>x>0).length+" scored",x=>{
- x.fillStyle=CPAL.accent;x.font="700 46px "+CFONT;x.fillText("TOP BINZ FINISHES",70,420);
- g.forEach((v,k)=>{x.fillStyle=v>=85?CPAL.accent:v>=30?CPAL.accentSoft:CPAL.soft;x.fillRect(70+k*130,470,110,110);x.fillStyle=v>=85?CPAL.okInk:CPAL.ink;x.font="800 52px "+CFONT;x.fillText(String(v),84+k*130,542)});
- x.fillStyle=CPAL.mut;x.font="400 32px "+CFONT;x.fillText("Fixed editorial tiers — not player statistics",70,660)})}
+function krStoryImg(total,g){const C=getCpal();return cardImg("Krillion "+total,"7 prompts · "+g.filter(x=>x>0).length+" scored",x=>{
+ x.fillStyle=C.accent;x.font="700 46px "+CFONT;x.fillText("TOP BINZ FINISHES",70,420);
+ g.forEach((v,k)=>{x.fillStyle=v>=85?C.accent:v>=30?C.accentSoft:C.soft;x.fillRect(70+k*130,470,110,110);x.fillStyle=v>=85?C.okInk:C.ink;x.font="800 52px "+CFONT;x.fillText(String(v),84+k*130,542)});
+ x.fillStyle=C.mut;x.font="400 32px "+CFONT;x.fillText("Fixed editorial tiers — not player statistics",70,660)})}
 function krFull(K){
  const g=K.saved?K.saved.g:[],total=(K.saved&&typeof K.saved.s==="number")?K.saved.s:(K.total||0),log=(K.saved&&K.saved.log)||K.ans||[];
  const best=Math.max.apply(null,g.concat([0])),bi=g.indexOf(best),scored=g.filter(x=>x>0).length;
@@ -437,7 +460,8 @@ function krRender(){
  document.body.dataset.ktier=(result&&last&&last.ok)?String(last.pts):"";
  const kden=K.phase==="preview"?KPREVIEW:KANSWER,kw=K.phase==="result"?0:Math.max(0,K.tl/kden*100);
  const tier=last&&last.ok?Math.max(0,KD.tiers.indexOf(last.pts)):-1;
- const topnav='<div class="ktopnav" role="group" aria-label="Krillion settings"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button">Theme</button><button class="gh" id="kcb" type="button">CB '+(cfg.cb?"on":"off")+'</button><button class="gh" id="klow" type="button">FX '+(cfg.low?"low":"full")+'</button><button class="gh" id="ksnd" type="button">Sound '+(cfg.snd?"on":"off")+'</button></div>';
+ const isLight=document.documentElement.dataset.theme!=="dark";
+ const topnav='<div class="ktopnav" role="group" aria-label="Krillion settings"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button" aria-pressed="'+String(!isLight)+'" aria-label="'+(isLight?"Switch to dark theme":"Switch to light theme")+'">'+(isLight?"Dark":"Light")+'</button><button class="gh" id="kcb" type="button" aria-pressed="'+String(!!cfg.cb)+'">CB '+(cfg.cb?"on":"off")+'</button><button class="gh" id="klow" type="button" aria-pressed="'+String(!!cfg.low)+'">FX '+(cfg.low?"low":"full")+'</button><button class="gh" id="ksnd" type="button" aria-pressed="'+String(!!cfg.snd)+'">Sound '+(cfg.snd?"on":"off")+'</button></div>';
  let h=krScene()+'<div class="kwrap kgame">'+topnav+krHud(K)+'<div class="kboard'+(result?" res":"")+'"'+(result?' tabindex="-1"':"")+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
    +'<div class="kprompt">'+esc(p.q)+'</div><p class="kscope">'+esc(krScope(p))+'</p>';
  if(result){
@@ -460,7 +484,7 @@ function krRender(){
   }
 if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div><p class="who">Read the scope — the answer clock opens next.</p><button class="btn" id="kstart" type="button">Start answering</button>'
  if(K.phase==="answer")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div>'
-   +'<div class="kinput"><input id="kg" maxlength="64" aria-label="Your answer" placeholder="type an answer..." autocomplete="off" autocapitalize="off" value="'+esc(K.typed)+'"><button class="btn" id="kgo" type="button">Shoot</button></div>'
+   +'<div class="kinput">'+inWrapHtml("kg",'aria-label="Your answer" placeholder="type an answer..." value="'+esc(K.typed)+'"')+'<button class="btn" id="kgo" type="button">Shoot</button></div>'
     +'<div class="err" aria-live="polite" id="ke"></div>'
     +(K.picks&&K.picks.length>1?pickHtml(K.picks.map(i=>({n:K.deck[K.i].a[i][0],sub:K.deck[K.i].a[i][1]+" pts"}))):"")
     +(K.confirm?'<div class="kconfirm" role="group" aria-label="Confirm correction"><p class="who">Did you mean <b>'+esc(K.confirm.name)+'</b>?</p><button class="btn" id="ky" type="button">Yes, shoot</button><button class="gh" id="kn" type="button">No, try again</button></div>':"")
@@ -478,15 +502,16 @@ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%">
   }else if(krReelFocus)krReelFocus=false;
   $("kstats").onclick=()=>{krStop();clearInterval(kcdIv);BACK=S;S={ph:"st"};enter=true;draw()};
   $("ktheme").onclick=()=>setTheme(document.documentElement.dataset.theme!=="light");
-  $("ksnd").onclick=()=>{cfg.snd=!cfg.snd;save();$("ksnd").textContent="Sound "+(cfg.snd?"on":"off")};
-   $("kcb").onclick=()=>{cfg.cb=!cfg.cb;save();applyOpts();$("kcb").textContent="CB "+(cfg.cb?"on":"off")};
-   $("klow").onclick=()=>{cfg.low=!cfg.low;save();applyOpts();$("klow").textContent="FX "+(cfg.low?"low":"full")};
+  $("ksnd").onclick=()=>{cfg.snd=!cfg.snd;save();$("ksnd").textContent="Sound "+(cfg.snd?"on":"off");$("ksnd").setAttribute("aria-pressed",String(!!cfg.snd))};
+   $("kcb").onclick=()=>{cfg.cb=!cfg.cb;save();applyOpts();$("kcb").textContent="CB "+(cfg.cb?"on":"off");$("kcb").setAttribute("aria-pressed",String(!!cfg.cb))};
+   $("klow").onclick=()=>{cfg.low=!cfg.low;save();applyOpts();$("klow").textContent="FX "+(cfg.low?"low":"full");$("klow").setAttribute("aria-pressed",String(!!cfg.low))};
  if(K.phase==="preview")$("kstart").onclick=()=>{krStop();K.phase="answer";K.tl=KANSWER;K.end=Date.now()+KANSWER*1000;K.tries=0;K.typed="";krSave();krRender();krTimer()};
  if(K.phase==="answer"){
    wirePicks(i=>{const pick=K.picks?K.picks[i]:-1,typed=K.typed;K.picks=[];if(pick>=0)krResolve(pick,typed)});
    if($("ky"))$("ky").onclick=()=>{const c=K.confirm;K.confirm=null;krResolve(c.i,c.typed)};
    if($("kn"))$("kn").onclick=()=>{K.confirm=null;K.typed="";K.tries++;setErr("ke","No match — try another name ("+K.tries+" tries).");krRender()};
   $("kgo").onclick=krShoot;$("kpass").onclick=krPass;
+  wireClear("kg",()=>{K.typed="";setErr("ke","")});
   $("kg").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();krShoot()}};$("kg").focus({preventScroll:true});
  }
  if(K.phase!=="result")say(p.q);

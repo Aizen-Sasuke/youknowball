@@ -92,7 +92,7 @@ function simRender(){
   else if(!S.done&&S.step==="input"){
     if(S.hl)h+='<div class="cl hint"><em>?</em><span>First name starts with '+p.n[0]+', '+p.n.replace(/ /g,"").length+' letters in all</span></div>';
     h+='<p class="who">'+esc(S.pl[S.pend].n)+', type your sealed guess. Others cannot see it until the reveal.</p>'
-     +'<input id="g" maxlength="64" placeholder="Type a name" aria-label="Your sealed guess" autocomplete="off" autocapitalize="off"'+(S.ac?' list="dl"':"")+'>'
+     +inWrapHtml("g",'placeholder="Type a name" aria-label="Your sealed guess"')
      +'<div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div>'
      +'<div class="r"><button class="btn" id="gb" type="button">Lock in guess</button><button class="gh" id="sk" type="button">No guess</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint, -1 point</button>')+'</div>'
      +(S.T?'<div class="bar"><i id="tb"></i></div>':"")}
@@ -111,11 +111,11 @@ function simRender(){
   else if(!S.done&&S.step==="input"){
     $("gb").onclick=simLock;$("sk").onclick=simPass;
     if($("hl"))$("hl").onclick=()=>{S.hl=true;draw()};
+    wireClear("g",()=>setErr("er",""));
     $("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")simLock()};
     $("g").focus({preventScroll:true});runT(simTimeout)}
-  else{$("nx").onclick=simAdvance}
-  $("tg").onclick=()=>setTheme(document.documentElement.dataset.theme!=="light")}
+  else{$("nx").onclick=simAdvance}}
 function finish(){
 S.ph="end";ST.g++;seed=null;rgClear();if(S.mode==="s"){const sc=S.pl[0].s;ST.sg=(ST.sg||0)+1;if(sc>(ST.sb||0)){ST.sb=sc;S.nb=1}}
 if(S.mode==="d"){const k=S.dk||dkey(new Date());ST.daily[k]={s:S.pl[0].s,g:grid(S.res)};ST.ls=Math.max(ST.ls||0,streak())}
-sv();enter=true;draw();if(Math.max(...S.pl.map(x=>x.s))>0)confetti()}
+sv();achCheck();enter=true;draw();if(Math.max(...S.pl.map(x=>x.s))>0)confetti()}

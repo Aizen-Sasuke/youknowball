@@ -1,10 +1,11 @@
 /* YouKnowBall — core utilities, matching, config, storage, audio & haptics. */
 const MAX_IN=64;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const norm=s=>String(s==null?"":s).slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g,"").trim();
+const foldStr=s=>String(s==null?"":s).replace(/[øØ]/g,"o").replace(/[łŁ]/g,"l").replace(/ß/g,"ss").replace(/[đĐ]/g,"d").replace(/ı/g,"i").replace(/İ/g,"i").replace(/[æÆ]/g,"ae").replace(/[œŒ]/g,"oe").replace(/[ðÐ]/g,"d").replace(/[þÞ]/g,"th");
+const norm=s=>foldStr(s).slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g,"").trim();
 /* Krillion answers use a stricter normaliser (digits kept, spaces collapsed) that matches
    the one used by pipeline/krillion.py when it generated js/krillion-data.js. */
-const knorm=s=>String(s||"").slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g," ").replace(/\s+/g," ").trim();
+const knorm=s=>foldStr(s).slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g," ").replace(/\s+/g," ").trim();
 let KD=(typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))?KDATA:null;
 const syncKD=()=>{if(!KD&&typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))KD=KDATA;return KD};
 const SP={};SPR.split("\n").forEach(l=>{const[n,a,b]=l.split("~");SP[n]=[a,b]});
@@ -64,6 +65,52 @@ const ambMsg=ms=>"More than one player fits: "+ms.map(p=>p.n).slice(0,5).join(",
 const pickHtml=ms=>'<div class="picklist" role="group" aria-label="Who did you mean?"><p class="who">Who did you mean?</p>'+ms.slice(0,8).map((p,k)=>'<button class="gh pickopt" type="button" data-i="'+k+'">'+esc(p.n)+'<small>'+esc(p.sub||"")+'</small></button>').join('')+'</div>';
 const asPick=p=>({n:p.n,sub:p.nat+" · "+p.pos});
 const wirePicks=fn=>document.querySelectorAll(".pickopt").forEach(b=>b.onclick=()=>fn(+b.dataset.i));
+/* Shared guess-input wrapper with a 44x44px clear button and mobile keyboard hints. */
+const inWrapHtml=(id,attrs)=>'<div class="inwrap"><input id="'+esc(id)+'" maxlength="64" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" '+(attrs||"")+'><button class="inclr" id="'+esc(id)+'_clr" type="button" aria-label="Clear guess" hidden>&times;</button></div>';
+function wireClear(id,onClear){
+ const inp=$(id),btn=$(id+"_clr");if(!inp||!btn)return;
+ const sync=()=>{btn.hidden=!inp.value};
+ inp.addEventListener("input",sync);
+ btn.onclick=()=>{inp.value="";sync();if(onClear)onClear();inp.focus({preventScroll:true})};
+ sync();
+}
+/* Live keyboard-navigable autocomplete strictly for roster modes (Classic, Wordle, Grid).
+   Never attached in Krillion so open-answer rarity stays spoiler-free. */
+function findRosterSuggest(raw,limit){
+ const q=norm(raw);if(q.length<2)return[];
+ const lim=limit||5,out=[],seen=new Set(),add=p=>{if(p&&!seen.has(p.n)&&out.length<lim){seen.add(p.n);out.push(p)}};
+ const nk=NICK[q];if(nk)add(P.find(p=>p.n===nk));
+ P.forEach(p=>{if(norm(p.n).startsWith(q))add(p)});
+ P.forEach(p=>{if(out.length<lim&&(keysOf(p).some(k=>k.startsWith(q))||norm(p.n).includes(q)))add(p)});
+ return out;
+}
+function wireSuggest(inputId,listId,onPick){
+ const inp=$(inputId),list=$(listId);if(!inp||!list)return;
+ let items=[],idx=-1,blurTm=null;
+ const hide=()=>{items=[];idx=-1;list.hidden=true;list.innerHTML="";inp.setAttribute("aria-expanded","false");inp.removeAttribute("aria-activedescendant")};
+ const pick=i=>{const p=items[i];if(!p)return;inp.value=p.n;const cb=$(inputId+"_clr");if(cb)cb.hidden=false;hide();if(onPick)onPick(p);else inp.focus({preventScroll:true})};
+ const render=()=>{
+  if(!items.length){hide();return}
+  list.hidden=false;inp.setAttribute("aria-expanded","true");
+  list.innerHTML=items.map((p,i)=>'<button type="button" role="option" id="'+esc(listId)+'_'+i+'" aria-selected="'+(i===idx)+'" data-si="'+i+'"><span>'+esc(p.n)+'</span><small>'+esc(p.nat+" · "+p.pos)+'</small></button>').join("");
+  if(idx>=0)inp.setAttribute("aria-activedescendant",listId+"_"+idx);else inp.removeAttribute("aria-activedescendant");
+  list.querySelectorAll("button").forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>pick(+b.dataset.si)});
+ };
+ inp.setAttribute("role","combobox");inp.setAttribute("aria-autocomplete","list");inp.setAttribute("aria-controls",listId);inp.setAttribute("aria-expanded","false");
+ inp.addEventListener("input",()=>{items=findRosterSuggest(inp.value,5);idx=-1;render()});
+ inp.addEventListener("keydown",e=>{
+  if(!list.hidden&&items.length){
+   if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%items.length;render();return}
+   if(e.key==="ArrowUp"){e.preventDefault();idx=(idx-1+items.length)%items.length;render();return}
+   if(e.key==="Escape"){e.preventDefault();hide();return}
+   if(e.key==="Enter"&&idx>=0){e.preventDefault();e.stopPropagation();pick(idx);return}
+  }
+  if(e.key==="Enter")hide();
+ });
+ inp.addEventListener("blur",()=>{clearTimeout(blurTm);blurTm=setTimeout(hide,120)});
+}
+const krAvg=()=>{const L=Array.isArray(ST.klog)?ST.klog.filter(r=>r&&typeof r.s==="number"):[];return L.length?Math.round(L.reduce((a,r)=>a+r.s,0)/L.length):0};
+const allDailiesToday=(k=dkey(new Date()))=>(ST.daily&&ST.daily[k]?1:0)+(ST.wd&&ST.wd[k]?1:0)+(ST.kdaily&&ST.kdaily[k]?1:0);
 let seed=null;
 const rnd=()=>{if(seed===null)return Math.random();seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -145,12 +192,15 @@ if(SEEDOK&&MODEOPEN&&["c","p","s","w","g"].includes(MODEQ)){CH={code:SEEDQ};
 let S={ph:"setup"},iv=null,left=0,ax=null,enter=true;
 // Decorative confetti is intentionally not rendered (CSS keeps it hidden).
 const HIDE_CONFETTI=true;
+const getCpal=()=>document.documentElement.dataset.theme==="dark"?{bg:"#0A1120",ink:"#F7EFDD",mut:"#A8B5CB",accent:"#FFCE3A",accentSoft:"#242014",soft:"#182747",ok:"#2FD695",okInk:"#06130E",mid:"#F5C13A",midInk:"#111A2C"}:{bg:"#F3E7CF",ink:"#111A2C",mut:"#4F5A6E",accent:"#1B3BD6",accentSoft:"#DEE5FF",soft:"#FBF4E4",ok:"#0B6B45",okInk:"#FFFBF0",mid:"#F5B400",midInk:"#111A2C"};
 // Apply the persisted light/dark choice before anything renders (default light).
 function setTheme(light,persist){
  const r=document.documentElement;r.dataset.theme=light?"light":"dark";
  if(persist!==false){cfg.light=!!light;save()}
- const t=$("tg");if(t){t.setAttribute("aria-pressed",String(!light));t.setAttribute("aria-label",light?"Switch to dark theme":"Switch to light theme")}
+ const aria=light?"Switch to dark theme":"Switch to light theme";
+ const t=$("tg");if(t){t.setAttribute("aria-pressed",String(!light));t.setAttribute("aria-label",aria)}
  const tl=$("tgl");if(tl)tl.textContent=light?"Dark":"Light";
+ const kt=$("ktheme");if(kt){kt.setAttribute("aria-pressed",String(!light));kt.setAttribute("aria-label",aria);kt.textContent=light?"Dark":"Light"}
  const m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.content=light?"#F3E7CF":"#0A1120"}
 function applyOpts(){const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low}
 setTheme(cfg.light!==false,false);applyOpts();
