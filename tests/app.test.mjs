@@ -337,7 +337,7 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.match(home.headers.get("vary") || "", /accept-encoding/i);
   assert.equal(home.headers.get("content-encoding"), "gzip");
 
-  const coreBr = await fetch(`${baseUrl}/js/core.js?v=64`, { headers: { "Accept-Encoding": "br, gzip" } });
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=65`, { headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(coreBr.status, 200);
   assert.equal(coreBr.headers.get("content-encoding"), "br");
   assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
@@ -381,20 +381,20 @@ test("server.js serves public assets with security headers and blocks private fi
 
   for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
     const diskBuf = fs.readFileSync(path.join(ROOT, rel));
-    const brRaw = await rawGet(`/${rel}?v=64`, { headers: { "Accept-Encoding": "br" } });
+    const brRaw = await rawGet(`/${rel}?v=65`, { headers: { "Accept-Encoding": "br" } });
     assert.equal(brRaw.status, 200);
     assert.equal(brRaw.headers["content-encoding"], "br");
     assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
 
-    const gzRaw = await rawGet(`/${rel}?v=64`, { headers: { "Accept-Encoding": "gzip" } });
+    const gzRaw = await rawGet(`/${rel}?v=65`, { headers: { "Accept-Encoding": "gzip" } });
     assert.equal(gzRaw.status, 200);
     assert.equal(gzRaw.headers["content-encoding"], "gzip");
     assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
   }
 
-  const headRes = await rawGet("/js/core.js?v=64", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  const headRes = await rawGet("/js/core.js?v=65", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers["content-encoding"], undefined);
   assert.equal(headRes.body.length, 0);
@@ -674,7 +674,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   vm.runInContext(swCode, swCtx, { filename: "sw.js" });
 
   // Immutable cached hit makes zero network requests
-  const coreUrl = "https://ykb.test/js/core.js?v=64";
+  const coreUrl = "https://ykb.test/js/core.js?v=65";
   cacheStore.set(coreUrl, makeRes(200, "basic"));
   let responded = null;
   handlers.fetch({
@@ -727,7 +727,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
   assert.ok(waited, "WARM should run on normal 4g connections");
   await waited;
-  assert.ok(added.includes("js/krillion-data.js?v=64"));
+  assert.ok(added.includes("js/krillion-data.js?v=65"));
 });
 
 test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
@@ -1031,6 +1031,57 @@ test("v64 rankInfo progression, arcade FX low-mode guards, and balanced Classic/
   vm.runInContext('fxCallout("+100 PTS", null, "rare"); fxEdge("goal"); fxUrgent(true);', c);
   assert.equal(appended, 0);
   if (fxedge) assert.equal(fxedge.classList.contains("urgent"), false);
+});
+
+test("v65 Krillion cards group header, result slabs, balanced action rows, and footer quit cleanly", () => {
+  const c = loadAppContext();
+  const setupDeck = `
+    S = {
+      ph: "kr",
+      kr: {
+        daily: true, dk: "2026-12-25",
+        deck: window.KDATA.prompts.slice(0, 7),
+        i: 0, phase: "preview", tl: 3, end: Date.now() + 3000,
+        tries: 0, typed: "", picks: [], confirm: null, ans: [], total: 0, msg: ""
+      }
+    };
+    krRender();
+  `;
+  vm.runInContext(setupDeck, c);
+  const prevHtml = c.document.getElementById("app").innerHTML;
+  assert.match(prevHtml, /class="khead"/);
+  assert.match(prevHtml, /class="kphase-note"/);
+  assert.match(prevHtml, /class="kacts"><button class="btn" id="kstart"/);
+  assert.match(prevHtml, /class="kfoot-row"><button class="gh qt kquit"/);
+
+  vm.runInContext('S.kr.phase = "answer"; S.kr.confirm = { i: 0, name: S.kr.deck[0].a[0][0], typed: "test" }; krRender();', c);
+  const ansHtml = c.document.getElementById("app").innerHTML;
+  assert.match(ansHtml, /class="kinput-wrap"/);
+  assert.match(ansHtml, /kconfirm[^>]*>.*btn-grid cols2.*id="ky".*id="kn"/);
+  assert.match(ansHtml, /class="kacts"><button class="gh idk" id="kpass"/);
+  assert.match(ansHtml, /class="kfoot-row"><button class="gh qt kquit"/);
+
+  vm.runInContext('S.kr.confirm = null; S.kr.phase = "result"; S.kr.ans = [{ q: S.kr.deck[0].q, id: S.kr.deck[0].id, ok: true, pts: 85, name: S.kr.deck[0].a[0][0], typed: S.kr.deck[0].a[0][0] }]; S.kr.total = 85; krRender();', c);
+  const hitHtml = c.document.getElementById("app").innerHTML;
+  assert.match(hitHtml, /kres-hero ok rare/);
+  assert.match(hitHtml, /kans-box/);
+  assert.match(hitHtml, /krarity-box/);
+  assert.match(hitHtml, /ksub-acts btn-grid cols2/);
+  assert.match(hitHtml, /class="kacts"><button class="btn" id="knx"/);
+  assert.match(hitHtml, /class="kfoot-row"><button class="gh qt kquit"/);
+
+  vm.runInContext('S.kr.ans = [{ q: S.kr.deck[0].q, id: S.kr.deck[0].id, ok: false, pts: 0, name: "", typed: "nope" }]; S.kr.total = 0; krRender();', c);
+  const missHtml = c.document.getElementById("app").innerHTML;
+  assert.match(missHtml, /kres-hero miss/);
+  assert.match(missHtml, /kmiss-hint/);
+  assert.match(missHtml, /kthumb solo/);
+
+  vm.runInContext('S.kr.phase = "all"; krRender();', c);
+  const allHtml = c.document.getElementById("app").innerHTML;
+  assert.match(allHtml, /kall-hd/);
+  assert.match(allHtml, /kall-cnt/);
+  assert.match(allHtml, /kall-list/);
+  assert.match(allHtml, /class="kacts"><button class="btn" id="kback"/);
 });
 
 

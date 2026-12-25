@@ -501,7 +501,7 @@ function krFull(K){
   +'<div class="qrow" style="margin:14px 0 0"><button class="gh qt" type="button">Back home</button></div></div>';
 }
 function krReplayRow(share){
- return '<div class="kthumb"><span>REPLAY</span><span class="kthumb-btns"><button class="gh" id="kreplay" type="button">Replay finish</button>'+(share?'<button class="gh" id="kmini" type="button">Share card</button>':"")+'</span></div>';
+ return '<div class="kthumb'+(share?"":" solo")+'"><span>REPLAY</span><span class="kthumb-btns"><button class="gh" id="kreplay" type="button">Replay finish</button>'+(share?'<button class="gh" id="kmini" type="button">Share card</button>':"")+'</span></div>';
 }
 function krRender(){
  const K=S&&S.kr;if(!K)return;
@@ -529,37 +529,46 @@ function krRender(){
  const kden=K.phase==="preview"?KPREVIEW:KANSWER,kw=K.phase==="result"?0:Math.max(0,K.tl/kden*100);
  const tier=last&&last.ok?Math.max(0,KD.tiers.indexOf(last.pts)):-1;
  const isLight=document.documentElement.dataset.theme!=="dark";
+ const phaseLabel=K.phase==="preview"?"Get ready":K.phase==="answer"?"Answer live":K.phase==="all"?"All answers":(last&&last.ok?"Scored":"Missed");
  const topnav='<div class="ktopnav" role="group" aria-label="Krillion settings"><button class="gh" id="kstats" type="button">Stats</button><button class="gh" id="ktheme" type="button" aria-pressed="'+String(!isLight)+'" aria-label="'+(isLight?"Switch to dark theme":"Switch to light theme")+'">'+(isLight?"Dark":"Light")+'</button><button class="gh" id="kcb" type="button" aria-pressed="'+String(!!cfg.cb)+'">CB '+(cfg.cb?"on":"off")+'</button><button class="gh" id="klow" type="button" aria-pressed="'+String(!!cfg.low)+'">FX '+(cfg.low?"low":"full")+'</button><button class="gh" id="ksnd" type="button" aria-pressed="'+String(!!cfg.snd)+'">Sound '+(cfg.snd?"on":"off")+'</button></div>';
- let h=krScene()+'<div class="kwrap kgame">'+topnav+krHud(K)+'<div class="kboard hud-corners'+(result?" res":"")+'"'+(result?' tabindex="-1"':"")+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
-   +'<div class="kprompt">'+esc(p.q)+'</div><p class="kscope">'+esc(krScope(p))+'</p>';
+ const nextBtn='<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>';
+ const subActs='<div class="ksub-acts btn-grid cols2"><button class="gh kallbtn" id="kall" type="button">See all answers</button><a class="gh rpt" href="'+reportHref("Krillion",p.q,last?last.typed:"")+'">Report answer</a></div>';
+ let h=krScene()+'<div class="kwrap kgame">'+topnav+krHud(K)+'<div class="kboard hud-corners'+(result?" res":"")+(K.phase==="all"?" allview":"")+'"'+(result?' tabindex="-1"':"")+(tier>=0?' data-tier="'+last.pts+'"':"")+'>'
+   +'<div class="khead"><div class="khead-k"><span>'+(K.daily?"Daily dive":"Practice")+' &middot; Prompt '+(K.i+1)+' of 7</span><em'+(K.phase==="answer"?' class="live"':result&&last&&!last.ok?' class="miss"':result&&last&&last.ok?' class="ok"':"")+'>'+phaseLabel+'</em></div>'
+   +'<div class="kprompt">'+esc(p.q)+'</div><p class="kscope">'+esc(krScope(p))+'</p></div>';
  if(result){
   if(last.ok){
-   h+=(last.pts>=60?'<div class="kcrest-row"><span class="kcrest" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="kbig"><b>'+(KFIN[tier]||"FINISH")+'</b><span>+'+last.pts+'</span><em>'+(KTAG[tier]||"")+'</em></div></div>':'<div class="kbig"><b>'+(KFIN[tier]||"FINISH")+'</b><span>+'+last.pts+'</span><em>'+(KTAG[tier]||"")+'</em></div>')
-    +'<div class="kans">'+esc(last.name)+'</div>'+krRarity(last.pts,p)
+   h+='<div class="kres-hero ok'+(last.pts>=85?" rare":last.pts>=60?" high":"")+'">'
+    +(last.pts>=60?'<div class="kcrest-row"><span class="kcrest" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="kbig"><b>'+(KFIN[tier]||"FINISH")+'</b><span>+'+last.pts+'</span><em>'+(KTAG[tier]||"")+'</em></div></div>':'<div class="kbig"><b>'+(KFIN[tier]||"FINISH")+'</b><span>+'+last.pts+'</span><em>'+(KTAG[tier]||"")+'</em></div>')
+    +'</div>'
+    +'<div class="kans-box"><span class="kans-lbl">Accepted answer</span><div class="kans">'+esc(last.name)+'</div></div>'
+    +'<div class="krarity-box">'+krRarity(last.pts,p)+'</div>'
     +krReplayRow(true)
-    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'+'<a class="gh rpt" href="'+reportHref("Krillion",p.q,last.typed)+'">Answer should count?</a>'
-    +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
+    +'<div class="kacts">'+nextBtn+'</div>'
+    +subActs;
   }else{
-   h+='<div class="kbig miss"><b>MISS</b><span>0</span><em>wrong answer</em></div>'
-    +'<div class="kans">'+esc(last.typed||"no answer")+'</div><p class="who">A fitting answer: <b>'+esc(p.a[0][0])+'</b>.</p>'
+   h+='<div class="kres-hero miss"><div class="kbig miss"><b>MISS</b><span>0</span><em>wrong answer</em></div></div>'
+    +'<div class="kans-box miss"><span class="kans-lbl">Your answer</span><div class="kans">'+esc(last.typed||"No answer")+'</div></div>'
+    +'<div class="kmiss-hint"><span>A fitting answer</span><b>'+esc(p.a[0][0])+'</b></div>'
     +krReplayRow(false)
-    +'<button class="gh kallbtn" id="kall" type="button">See all answers and points</button>'+'<a class="gh rpt" href="'+reportHref("Krillion",p.q,last.typed)+'">Answer should count?</a>'
-    +'<button class="btn" id="knx" type="button">'+(K.i===6?"See full time":"Next prompt")+' &raquo;</button><p class="kenter">or press Enter</p>'
+    +'<div class="kacts">'+nextBtn+'</div>'
+    +subActs;
   }
  }
  if(K.phase==="all"){
-   h+='<div class="kall"><h4>'+esc(p.q)+'</h4><p class="who">Every accepted answer and its fixed tier score.</p>'+p.a.map(a=>'<div class="krow tier'+a[1]+'"><span>'+esc(a[0])+'</span><b class="pt'+a[1]+'">'+a[1]+'</b></div>').join('')+'</div><button class="btn" id="kback" type="button">Back to result</button>';
+   h+='<div class="kall"><div class="kall-hd"><div><h4>All accepted answers</h4><p class="who">Fixed tier scores from the snapshot bank.</p></div><span class="kall-cnt">'+p.a.length+'</span></div><div class="kall-list">'+p.a.map(a=>'<div class="krow tier'+a[1]+'"><span>'+esc(a[0])+'</span><b class="pt'+a[1]+'">'+a[1]+'</b></div>').join('')+'</div></div>'
+    +'<div class="kacts"><button class="btn" id="kback" type="button">Back to result</button></div>';
   }
-if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div><p class="who">Read the scope — the answer clock opens next.</p><button class="btn" id="kstart" type="button">Start answering</button>'
+ if(K.phase==="preview")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div><p class="kphase-note">Read the scope &mdash; the answer clock opens next.</p><div class="kacts"><button class="btn" id="kstart" type="button">Start answering</button></div>';
  if(K.phase==="answer")h+='<div class="krbar"><i id="ktb" style="width:'+kw+'%"></i></div>'
-   +'<div class="kinput">'+inWrapHtml("kg",'aria-label="Your answer" placeholder="type an answer..." value="'+esc(K.typed)+'"')+'<button class="btn" id="kgo" type="button">Shoot</button></div>'
+   +'<div class="kinput-wrap"><div class="kinput">'+inWrapHtml("kg",'aria-label="Your answer" placeholder="Type an answer..." value="'+esc(K.typed)+'"')+'<button class="btn" id="kgo" type="button">Shoot</button></div>'
     +'<div class="sugg" id="ksugg" role="listbox" aria-label="Suggestions" hidden></div>'
-    +'<div class="err" aria-live="polite" id="ke"></div>'
+    +'<div class="err" aria-live="polite" id="ke"></div></div>'
     +(K.picks&&K.picks.length>1?pickHtml(K.picks.map(i=>({n:K.deck[K.i].a[i][0],sub:K.deck[K.i].a[i][1]+" pts"}))):"")
-    +(K.confirm?'<div class="kconfirm" role="group" aria-label="Confirm correction"><p class="who">Did you mean <b>'+esc(K.confirm.name)+'</b>?</p><button class="btn" id="ky" type="button">Yes, shoot</button><button class="gh" id="kn" type="button">No, try again</button></div>':"")
-    +'<p class="ktip">TIP: suggestions cover the whole bank, not just this prompt. Rarer answers score more.</p>'
-   +'<button class="gh idk" id="kpass" type="button">I don\'t know · Skip</button>'
- h+='<button class="gh qt kquit" type="button">Quit</button></div></div>';
+    +(K.confirm?'<div class="kconfirm" role="group" aria-label="Confirm correction"><p class="who">Did you mean <b>'+esc(K.confirm.name)+'</b>?</p><div class="btn-grid cols2"><button class="btn" id="ky" type="button">Yes, shoot</button><button class="gh" id="kn" type="button">No, try again</button></div></div>':"")
+    +'<p class="ktip"><b>Tip:</b> suggestions cover the whole bank, not just this prompt. Rarer answers score more.</p>'
+    +'<div class="kacts"><button class="gh idk" id="kpass" type="button">I don\'t know &middot; Skip</button></div>';
+ h+='<div class="kfoot-row"><button class="gh qt kquit" type="button">Quit</button></div></div></div>';
  $("app").innerHTML=h;
  if($("kall"))$("kall").onclick=()=>{K.phase="all";krRender()};
  if($("kback"))$("kback").onclick=()=>{K.phase="result";krRender()};
