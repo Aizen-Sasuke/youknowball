@@ -1,7 +1,7 @@
 /* YouKnowBall service worker - slim core precache + idle offline warm-up.
    Immutable versioned files and fonts serve cache-first with zero background refetch. */
-const VER = "ykb-v60";
-const XV = "60";
+const VER = "ykb-v64";
+const XV = "64";
 
 const SHELL = [
   "./",
@@ -23,6 +23,12 @@ const SHELL = [
   "js/classic.js?v=" + XV,
   "js/app.js?v=" + XV,
   "media/menu-bg.webp",
+  "media/paper-grain.webp",
+  "media/cover-art.webp",
+  "media/arena-backdrop.webp",
+  "media/hero-tactical.webp",
+  "media/trophy-emblem.webp",
+  "media/crest-emblem.webp",
   "manifest.webmanifest",
   "icon.svg",
   "icon-192.png",
@@ -39,6 +45,7 @@ const OPTIONAL_SHELL = [
   "js/wordle-grid.js?v=" + XV,
   "js/qrcode.js?v=" + XV,
   "media/krillion/krillion-bg.webp",
+  "media/krillion/rare-crest.webp",
   "css/fonts/anton-400-latin-ext.woff2",
   "css/fonts/bricolage-var-latin-ext.woff2",
   "css/fonts/atkinson-400-latin-ext.woff2",

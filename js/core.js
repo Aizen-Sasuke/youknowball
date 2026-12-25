@@ -74,30 +74,43 @@ function wireClear(id,onClear){
  btn.onclick=()=>{inp.value="";sync();if(onClear)onClear();inp.focus({preventScroll:true})};
  sync();
 }
-/* Live keyboard-navigable autocomplete strictly for roster modes (Classic, Wordle, Grid).
-   Never attached in Krillion so open-answer rarity stays spoiler-free. */
+/* Live keyboard-navigable autocomplete powered by full-universe pools so the dropdown
+   never leaks only the right answer. Roster modes search all 354 players; Krillion passes
+   its own full-category finder (all clubs or all players across the entire bank). */
 function findRosterSuggest(raw,limit){
  const q=norm(raw);if(q.length<2)return[];
- const lim=limit||5,out=[],seen=new Set(),add=p=>{if(p&&!seen.has(p.n)&&out.length<lim){seen.add(p.n);out.push(p)}};
- const nk=NICK[q];if(nk)add(P.find(p=>p.n===nk));
- P.forEach(p=>{if(norm(p.n).startsWith(q))add(p)});
- P.forEach(p=>{if(out.length<lim&&(keysOf(p).some(k=>k.startsWith(q))||norm(p.n).includes(q)))add(p)});
- return out;
+ const lim=limit||6,scored=[],seen=new Set();
+ const nk=NICK[q];
+ P.forEach(p=>{
+  const pn=norm(p.n),ks=keysOf(p);
+  let r=-1;
+  if(nk&&p.n===nk)r=0;
+  else if(pn.startsWith(q))r=1;
+  else if(pn.split(" ").some(w=>w.startsWith(q)))r=2;
+  else if(ks.some(k=>k.startsWith(q)))r=3;
+  else if(pn.includes(q))r=4;
+  if(r>=0&&!seen.has(p.n)){seen.add(p.n);scored.push([r,p])}
+ });
+ scored.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n));
+ return scored.slice(0,lim).map(x=>x[1]);
 }
-function wireSuggest(inputId,listId,onPick){
+function wireSuggest(inputId,listId,onPick,finder){
  const inp=$(inputId),list=$(listId);if(!inp||!list)return;
+ const getItems=raw=>finder?finder(raw):findRosterSuggest(raw,6).map(p=>({label:p.n,value:p.n,sub:p.nat+" · "+p.pos,raw:p}));
  let items=[],idx=-1,blurTm=null;
- const hide=()=>{items=[];idx=-1;list.hidden=true;list.innerHTML="";inp.setAttribute("aria-expanded","false");inp.removeAttribute("aria-activedescendant")};
- const pick=i=>{const p=items[i];if(!p)return;inp.value=p.n;const cb=$(inputId+"_clr");if(cb)cb.hidden=false;hide();if(onPick)onPick(p);else inp.focus({preventScroll:true})};
+ const hide=()=>{items=[];idx=-1;list.hidden=true;list.innerHTML="";list.classList.remove("open");inp.setAttribute("aria-expanded","false");inp.removeAttribute("aria-activedescendant")};
+ const pick=i=>{const it=items[i];if(!it)return;inp.value=it.value;const cb=$(inputId+"_clr");if(cb)cb.hidden=false;hide();if(onPick)onPick(it.raw||it);else inp.focus({preventScroll:true})};
  const render=()=>{
   if(!items.length){hide();return}
-  list.hidden=false;inp.setAttribute("aria-expanded","true");
-  list.innerHTML=items.map((p,i)=>'<button type="button" role="option" id="'+esc(listId)+'_'+i+'" aria-selected="'+(i===idx)+'" data-si="'+i+'"><span>'+esc(p.n)+'</span><small>'+esc(p.nat+" · "+p.pos)+'</small></button>').join("");
+  const wasHidden=list.hidden;
+  list.hidden=false;if(wasHidden){list.classList.remove("open");void list.offsetWidth;list.classList.add("open")}
+  inp.setAttribute("aria-expanded","true");
+  list.innerHTML=items.map((it,i)=>'<button type="button" role="option" id="'+esc(listId)+'_'+i+'" aria-selected="'+(i===idx)+'" data-si="'+i+'" style="--i:'+i+'"><span>'+esc(it.label)+'</span>'+(it.sub?'<small>'+esc(it.sub)+'</small>':"")+'</button>').join("");
   if(idx>=0)inp.setAttribute("aria-activedescendant",listId+"_"+idx);else inp.removeAttribute("aria-activedescendant");
   list.querySelectorAll("button").forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>pick(+b.dataset.si)});
  };
  inp.setAttribute("role","combobox");inp.setAttribute("aria-autocomplete","list");inp.setAttribute("aria-controls",listId);inp.setAttribute("aria-expanded","false");
- inp.addEventListener("input",()=>{items=findRosterSuggest(inp.value,5);idx=-1;render()});
+ inp.addEventListener("input",()=>{items=getItems(inp.value);idx=-1;render()});
  inp.addEventListener("keydown",e=>{
   if(!list.hidden&&items.length){
    if(e.key==="ArrowDown"){e.preventDefault();idx=(idx+1)%items.length;render();return}
@@ -192,8 +205,8 @@ if(SEEDOK&&MODEOPEN&&["c","p","s","w","g"].includes(MODEQ)){CH={code:SEEDQ};
 let S={ph:"setup"},iv=null,left=0,ax=null,enter=true;
 // Decorative confetti is intentionally not rendered (CSS keeps it hidden).
 const HIDE_CONFETTI=true;
-const getCpal=()=>document.documentElement.dataset.theme==="dark"?{bg:"#0A1120",ink:"#F7EFDD",mut:"#A8B5CB",accent:"#FFCE3A",accentSoft:"#242014",soft:"#182747",ok:"#2FD695",okInk:"#06130E",mid:"#F5C13A",midInk:"#111A2C"}:{bg:"#F3E7CF",ink:"#111A2C",mut:"#4F5A6E",accent:"#1B3BD6",accentSoft:"#DEE5FF",soft:"#FBF4E4",ok:"#0B6B45",okInk:"#FFFBF0",mid:"#F5B400",midInk:"#111A2C"};
-// Apply the persisted light/dark choice before anything renders (default light).
+const getCpal=()=>document.documentElement.dataset.theme==="dark"?{bg:"#060B18",ink:"#F5F2E8",mut:"#9FB2D4",accent:"#FFD040",accentSoft:"#221C0D",soft:"#12203E",ok:"#32E3A0",okInk:"#05160E",mid:"#FFC83D",midInk:"#0B1426"}:{bg:"#F3E7CF",ink:"#111A2C",mut:"#4F5A6E",accent:"#1B3BD6",accentSoft:"#DEE5FF",soft:"#FBF4E4",ok:"#0B6B45",okInk:"#FFFBF0",mid:"#F5B400",midInk:"#111A2C"};
+// Apply the persisted light/dark choice before anything renders (default dark futuristic).
 function setTheme(light,persist){
  const r=document.documentElement;r.dataset.theme=light?"light":"dark";
  if(persist!==false){cfg.light=!!light;save()}
@@ -201,9 +214,9 @@ function setTheme(light,persist){
  const t=$("tg");if(t){t.setAttribute("aria-pressed",String(!light));t.setAttribute("aria-label",aria)}
  const tl=$("tgl");if(tl)tl.textContent=light?"Dark":"Light";
  const kt=$("ktheme");if(kt){kt.setAttribute("aria-pressed",String(!light));kt.setAttribute("aria-label",aria);kt.textContent=light?"Dark":"Light"}
- const m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.content=light?"#F3E7CF":"#0A1120"}
-function applyOpts(){const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low}
-setTheme(cfg.light!==false,false);applyOpts();
+ const m=document.querySelector('meta[name="theme-color"]:not([media])');if(m)m.content=light?"#F3E7CF":"#060B18"}
+function applyOpts(){const r=document.documentElement;if(cfg.cb)r.dataset.cb="1";else delete r.dataset.cb;if(cfg.low)document.body.dataset.low="1";else delete document.body.dataset.low;if(cfg.low&&typeof fxUrgent==="function")fxUrgent(false)}
+setTheme(cfg.light===true,false);applyOpts();
 const setErr=(id,m)=>{const e=$(id);if(e)e.textContent=m;else if(m)toast(m)};
 function beep(f,d,t){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();const o=ax.createOscillator(),g=ax.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(ax.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ax.currentTime+d);o.stop(ax.currentTime+d)}catch(e){}}
 /* Named cues: one envelope per event, with optional pitch sweep and a short arpeggio. */
@@ -224,5 +237,5 @@ const buzz=p=>{if(cfg.hap===false)return;try{navigator.vibrate&&navigator.vibrat
 function confetti(){/* decorative fall is hidden by CSS (.cf{display:none}); since v12.1 this early-returns so
    every solve no longer builds 36 DOM nodes that nobody sees. To re-enable, delete this line. */
 if(HIDE_CONFETTI)return;const c=document.createElement("div");c.className="cf";const k=["var(--vl)","var(--ice)","var(--hot)","var(--ink)"];for(let i=0;i<36;i++){const e=document.createElement("i");e.style.left=Math.random()*100+"%";e.style.background=k[i%4];e.style.animationDelay=Math.random()*.4+"s";e.style.animationDuration=1+Math.random()+"s";c.appendChild(e)}document.body.appendChild(c);setTimeout(()=>c.remove(),2600)}
-const stopT=()=>{clearInterval(iv);iv=null};
-function runT(ex){stopT();if(!S.T)return;if(!S.dl)S.dl=Date.now()+S.T*1000;let lastTick=-1;iv=setInterval(()=>{left=Math.max(0,(S.dl-Date.now())/1000);const b=$("tb"),l=$("tl");if(b){b.style.width=Math.max(0,left/S.T*100)+"%";b.parentNode.classList.toggle("lo",left<=5)}if(l){l.textContent=Math.ceil(left)+"s";l.classList.toggle("lo",left<=5)}const sec=Math.ceil(left);if(left<=5&&sec>0&&sec!==lastTick){lastTick=sec;cue("tick")}if(left<=0){stopT();S.dl=0;ex?ex():guess(true)}},100)}
+const stopT=()=>{clearInterval(iv);iv=null;if(typeof fxUrgent==="function")fxUrgent(false)};
+function runT(ex){stopT();if(!S.T)return;if(!S.dl)S.dl=Date.now()+S.T*1000;let lastTick=-1;iv=setInterval(()=>{left=Math.max(0,(S.dl-Date.now())/1000);const b=$("tb"),l=$("tl");if(b){b.style.width=Math.max(0,left/S.T*100)+"%";b.parentNode.classList.toggle("lo",left<=5)}if(l){l.textContent=Math.ceil(left)+"s";l.classList.toggle("lo",left<=5)}if(typeof fxUrgent==="function")fxUrgent(left<=5&&left>0);const sec=Math.ceil(left);if(left<=5&&sec>0&&sec!==lastTick){lastTick=sec;cue("tick")}if(left<=0){stopT();S.dl=0;ex?ex():guess(true)}},100)}

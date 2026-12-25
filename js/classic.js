@@ -30,11 +30,11 @@ if(!S.deck.length){/* never let an empty pool start a round; go back and say why
 S={ph:"setup"};enter=true;draw();setErr("er","No players match "+POOLNAME(cfg.pool)+(mode==="p"?" with a career path of 4+ clubs":"")+". Pick another filter (or Everyone).");return}
 draw()}
 function classicGoal(){
-const p=S.deck[S.i],me=S.pl[S.t];stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);sv();achCheck();cue("goal",q);buzz(VIB.solve);confetti();S.fx="glow";draw()}
+const p=S.deck[S.i],me=S.pl[S.t];stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);sv();achCheck();cue("goal",q);buzz(VIB.solve);confetti();S.fx="glow";draw();const anchor=$("app").querySelector(".pts")||$("app");if(typeof burst==="function")burst(anchor,16);if(typeof fxEdge==="function")fxEdge(S.run>=3?"rare":"goal");if(typeof fxCallout==="function")fxCallout(S.run>=2?"COMBO ×"+S.run:"+"+tot+" PTS",anchor,S.run>=2?"rare":"goal")}
 function classicMiss(skip,pn){
 const me=S.pl[S.t];
 if(S.sh<5){S.sh++;S.t=(S.t+1)%S.pl.length;S.dl=0;S.err=(skip?"Skipped. ":"Not quite"+(pn?", minus 1. ":". "))+"Clue "+S.sh+" goes to "+S.pl[S.t].n+"."}
-else{stopT();S.dl=0;S.done=true;S.last=-1;S.run=0;S.res.push(0);S.msg="Nobody got that one";S.err="";if(S.solo)S.solo.miss++}
+else{stopT();S.dl=0;S.done=true;S.last=-1;S.run=0;S.res.push(0);S.msg="Nobody got that one";S.err="";if(S.solo)S.solo.miss++;if(typeof fxEdge==="function")fxEdge("miss")}
 draw()}
 function guess(skip){
 const p=S.deck[S.i],me=S.pl[S.t];let pn=false;
@@ -42,7 +42,7 @@ if(!skip){const v=norm($("g").value);S.typed=v;if(!v){setErr("er","Type a name f
  const ms=matchPlayers(v);
  if(ms.length>1&&ms.indexOf(p)<0&&!S.sim){S.pickRaw=ms;S.pick=ms.map(asPick);draw();return}
  if(ms.indexOf(p)>=0){classicGoal();return}
- cue("miss");buzz(VIB.bad);S.fx="shake";if(S.pen){me.s=Math.max(0,me.s-1);pn=true}}
+ cue("miss");buzz(VIB.bad);if(typeof fxEdge==="function")fxEdge("miss");S.fx="shake";if(S.pen){me.s=Math.max(0,me.s-1);pn=true}}
 classicMiss(skip,pn)}
 
 function next(){S.i++;if(S.i>=S.deck.length||(S.solo&&S.solo.miss>=3)){finish();return}S.sh=1;S.hl=false;S.cs=null;S.t0=0;S.dl=0;S.done=false;S.msg="";S.typed="";S.pick=null;S.pickRaw=null;S.err="";if(S.sim){S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}else S.t=(S.t+1)%S.pl.length;enter=true;draw()}
@@ -72,7 +72,7 @@ function simResolve(){ /* the single, shared reveal for this clue step */
     const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1;sv();achCheck();
     cue("goal",Math.max.apply(null,solvers.map(k=>S.gs[k].pts)));buzz(VIB.solve);S.fx="glow"}
   else{S.run=0;S.last=-1;S.msg="Nobody got that one";if(sh>=5)S.res.push(0)}
-  S.step="reveal";enter=true;draw()}
+  S.step="reveal";enter=true;draw();if(solvers.length){const anchor=$("app").querySelector(".rev")||$("app");if(typeof burst==="function")burst(anchor,16);if(typeof fxEdge==="function")fxEdge("goal");if(typeof fxCallout==="function")fxCallout("+"+Math.max.apply(null,solvers.map(k=>S.gs[k].pts))+" PTS",anchor,"goal")}else if(typeof fxEdge==="function")fxEdge("miss")}
 function simAdvance(){ /* a shared action, only offered after everyone has resolved */
   if(S.done){next();return}
   S.sh++;S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate";S.hl=false;stopT();enter=true;draw()}
@@ -81,7 +81,7 @@ function simRender(){
   if(!S.t0)S.t0=Date.now();
   const fresh=S.nk!==S.i+":"+S.sh;S.nk=S.i+":"+S.sh;
   const solved=S.gs.some(g=>g&&g.ok);
-  let h='<div class="card play sim">'+chBanner()
+  let h='<div class="card play sim hud-corners">'+chBanner()
    +'<div class="hd bug"><span class="rd">Round <b>'+(S.i+1)+'</b> / '+N+'</span><span class="badge'+(tr===2?" h":"")+'">'+TN[tr]+(tr?" +"+tr:"")+'</span><span class="wp">'+(S.done?"Round over":'Worth <b>'+simPts()+'</b> '+(simPts()===1?"pt":"pts"))+'</span>'+(!S.done&&S.step==="input"&&S.T?'<span id="tl" class="tn"></span>':"")+'</div>'
    +'<div class="dots">'+S.deck.map((_,k)=>'<i class="'+(k<S.i?"d":k===S.i?"c":"")+'"></i>').join("")+'</div><div class="stack">';
   const nPrev=(S.step==="reveal"||S.done)?S.sh:S.sh-1;
@@ -93,8 +93,9 @@ function simRender(){
     if(S.hl)h+='<div class="cl hint"><em>?</em><span>First name starts with '+p.n[0]+', '+p.n.replace(/ /g,"").length+' letters in all</span></div>';
     h+='<p class="who">'+esc(S.pl[S.pend].n)+', type your sealed guess. Others cannot see it until the reveal.</p>'
      +inWrapHtml("g",'placeholder="Type a name" aria-label="Your sealed guess"')
+     +'<div class="sugg" id="gsugg" role="listbox" aria-label="Player suggestions" hidden></div>'
      +'<div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div>'
-     +'<div class="r"><button class="btn" id="gb" type="button">Lock in guess</button><button class="gh" id="sk" type="button">No guess</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint, -1 point</button>')+'</div>'
+     +'<div class="play-acts"><button class="btn" id="gb" type="button">Lock in guess</button><div class="'+(S.hl?"":"btn-grid cols2")+'"><button class="gh" id="sk" type="button" style="width:100%">No guess</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint (-1 pt)</button>')+'</div></div>'
      +(S.T?'<div class="bar"><i id="tb"></i></div>':"")}
   else{
     h+='<div class="rev'+(solved?"":" miss")+'"><div class="rv-main"><small>'+esc(S.msg)+(S.done?"":". Next clue.")+'</small>'+(S.done?'<h2 data-fit>'+spl(p.n)+'</h2><p>'+esc(p.nat)+', '+esc(p.ft)+'</p>':"")+'</div></div>'
@@ -112,6 +113,7 @@ function simRender(){
     $("gb").onclick=simLock;$("sk").onclick=simPass;
     if($("hl"))$("hl").onclick=()=>{S.hl=true;draw()};
     wireClear("g",()=>setErr("er",""));
+    wireSuggest("g","gsugg",()=>simLock());
     $("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")simLock()};
     $("g").focus({preventScroll:true});runT(simTimeout)}
   else{$("nx").onclick=simAdvance}}

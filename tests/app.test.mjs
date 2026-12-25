@@ -337,7 +337,7 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.match(home.headers.get("vary") || "", /accept-encoding/i);
   assert.equal(home.headers.get("content-encoding"), "gzip");
 
-  const coreBr = await fetch(`${baseUrl}/js/core.js?v=60`, { headers: { "Accept-Encoding": "br, gzip" } });
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=64`, { headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(coreBr.status, 200);
   assert.equal(coreBr.headers.get("content-encoding"), "br");
   assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
@@ -381,20 +381,20 @@ test("server.js serves public assets with security headers and blocks private fi
 
   for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
     const diskBuf = fs.readFileSync(path.join(ROOT, rel));
-    const brRaw = await rawGet(`/${rel}?v=60`, { headers: { "Accept-Encoding": "br" } });
+    const brRaw = await rawGet(`/${rel}?v=64`, { headers: { "Accept-Encoding": "br" } });
     assert.equal(brRaw.status, 200);
     assert.equal(brRaw.headers["content-encoding"], "br");
     assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
 
-    const gzRaw = await rawGet(`/${rel}?v=60`, { headers: { "Accept-Encoding": "gzip" } });
+    const gzRaw = await rawGet(`/${rel}?v=64`, { headers: { "Accept-Encoding": "gzip" } });
     assert.equal(gzRaw.status, 200);
     assert.equal(gzRaw.headers["content-encoding"], "gzip");
     assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
   }
 
-  const headRes = await rawGet("/js/core.js?v=60", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  const headRes = await rawGet("/js/core.js?v=64", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers["content-encoding"], undefined);
   assert.equal(headRes.body.length, 0);
@@ -410,6 +410,9 @@ test("setTheme keeps #tg, #ktheme, aria attributes, and getCpal aligned with dar
   const tg = c.document.getElementById("tg");
   const tgl = c.document.getElementById("tgl");
   const kt = c.document.getElementById("ktheme");
+
+  assert.equal(c.document.documentElement.dataset.theme, "dark", "fresh context should default to dark futuristic theme");
+  assert.equal(vm.runInContext("getCpal().bg", c), "#060B18");
 
   c.setTheme(true, false);
   assert.equal(c.document.documentElement.dataset.theme, "light");
@@ -429,7 +432,7 @@ test("setTheme keeps #tg, #ktheme, aria attributes, and getCpal aligned with dar
   assert.equal(kt.getAttribute("aria-pressed"), "true");
   assert.equal(kt.getAttribute("aria-label"), "Switch to light theme");
   assert.equal(kt.textContent, "Light");
-  assert.equal(vm.runInContext("getCpal().bg", c), "#0A1120");
+  assert.equal(vm.runInContext("getCpal().bg", c), "#060B18");
 });
 
 test("runLazy skips post() on loading card and runs it once after async mode load completes", async () => {
@@ -671,7 +674,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   vm.runInContext(swCode, swCtx, { filename: "sw.js" });
 
   // Immutable cached hit makes zero network requests
-  const coreUrl = "https://ykb.test/js/core.js?v=60";
+  const coreUrl = "https://ykb.test/js/core.js?v=64";
   cacheStore.set(coreUrl, makeRes(200, "basic"));
   let responded = null;
   handlers.fetch({
@@ -724,7 +727,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
   assert.ok(waited, "WARM should run on normal 4g connections");
   await waited;
-  assert.ok(added.includes("js/krillion-data.js?v=60"));
+  assert.ok(added.includes("js/krillion-data.js?v=64"));
 });
 
 test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
@@ -833,3 +836,202 @@ test("findRosterSuggest, krAvg, allDailiesToday, and new local badges work", () 
   c.achCheck();
   assert.ok(vm.runInContext("ST.ach.krworldie && ST.ach.grid9 && ST.ach.day3 && ST.ach.streak7", c));
 });
+
+test("findKrillionSuggest is spoiler-free, covers clubs and players, and burst respects low-FX", () => {
+  const c = loadAppContext();
+  const { KDATA, findKrillionSuggest, findRosterSuggest, burst } = vm.runInContext(
+    "({ KDATA: window.KDATA, findKrillionSuggest, findRosterSuggest, burst })",
+    c
+  );
+  const messi = KDATA.prompts.find(p => p.id === "fc-lionel-messi");
+  const ronaldo = KDATA.prompts.find(p => p.id === "fc-cristiano-ronaldo");
+  const barca = KDATA.prompts.find(p => p.id === "pc-fc-barcelona");
+  assert.ok(messi && ronaldo && barca, "expected Messi, Ronaldo, and Barcelona prompts");
+
+  assert.equal(findKrillionSuggest(messi, "m", 6).length, 0);
+
+  const mHits = Array.from(findKrillionSuggest(messi, "ma", 6)).map(x => ({
+    label: x.label, value: x.value, sub: x.sub,
+  }));
+  const rHits = Array.from(findKrillionSuggest(ronaldo, "ma", 6)).map(x => ({
+    label: x.label, value: x.value, sub: x.sub,
+  }));
+  assert.ok(mHits.length >= 2 && mHits.length <= 6);
+  assert.deepEqual(mHits, rHits, "suggestions must be identical across fc-* prompts so valid answers are never leaked");
+  assert.ok(mHits.every(x => x.sub === "Club"), "club prompt suggestions must only show 'Club' with no rarity/points");
+  const messiAnswers = new Set(messi.a.map(a => a[0]));
+  assert.ok(mHits.some(x => !messiAnswers.has(x.value)), "club suggestions should include decoys alongside valid answers");
+
+  const pHits = Array.from(findKrillionSuggest(barca, "me", 6));
+  assert.ok(pHits.length >= 1 && pHits.length <= 6);
+  assert.ok(pHits.every(x => x.sub === "Player"), "player prompt suggestions must only show 'Player'");
+
+  const rosterHits = Array.from(findRosterSuggest("me", 6));
+  assert.ok(rosterHits.length >= 1 && rosterHits.length <= 6);
+  assert.ok(Array.from(findRosterSuggest("cr7", 6)).some(p => p.n === "Cristiano Ronaldo"));
+
+  // burst() must be defined and safely no-op under low-FX mode
+  assert.equal(typeof burst, "function");
+  let appended = 0;
+  c.document.body.dataset.low = "1";
+  c.document.body.appendChild = () => { appended++; };
+  const fakeEl = makeElement("div");
+  fakeEl.getBoundingClientRect = () => ({ left: 100, top: 100, width: 80, height: 40 });
+  burst(fakeEl, 10);
+  assert.equal(appended, 0, "burst() must not append sparks when FX low is enabled");
+});
+
+test("Futuristic HUD and Matchday Paper visual accents exist, are cached in sw.js, and render", () => {
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  for (const rel of [
+    "media/paper-grain.webp",
+    "media/cover-art.webp",
+    "media/krillion/rare-crest.webp",
+    "media/arena-backdrop.webp",
+    "media/hero-tactical.webp",
+    "media/trophy-emblem.webp",
+    "media/crest-emblem.webp",
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing visual asset: ${rel}`);
+    assert.ok(sw.includes(`"${rel}"`), `sw.js must cache ${rel}`);
+  }
+  const c = loadAppContext();
+  const hub = vm.runInContext("hubHtml()", c);
+  assert.match(hub, /hero-tactical\.webp/);
+  assert.match(hub, /trophy-emblem\.webp/);
+  assert.match(hub, /rankbar/);
+  assert.match(hub, /hud-corners/);
+  assert.match(hub, /referrerpolicy="no-referrer"/i);
+  const scene = vm.runInContext("krScene()", c);
+  assert.match(scene, /kbeams/);
+  const hud = vm.runInContext('krHud({ i: 2, ans: [{ ok: true }, { ok: false }], total: 100, phase: "answer", tl: 5.2 })', c);
+  assert.match(hud, /id="kt"/);
+  assert.match(hud, /ktimer lo/);
+});
+
+test("Krillion unfinished dive renders conflict card instead of staying stuck loading", () => {
+  const c = loadAppContext();
+  const today = vm.runInContext("dkey(new Date())", c);
+  vm.runInContext(`
+    const deck = window.KDATA.prompts.slice(0, 7);
+    ST.rgk = {
+      v: 1,
+      kr: {
+        daily: true,
+        dk: "${today}",
+        deck,
+        i: 2,
+        phase: "answer",
+        tl: 15,
+        end: Date.now() + 15000,
+        ans: [{ q: deck[0].q, id: deck[0].id, ok: true, pts: 60, name: "X", typed: "x" }, { q: deck[1].q, id: deck[1].id, ok: false, pts: 0, name: "", typed: "y" }],
+        total: 60,
+        tries: 0,
+        typed: "",
+        picks: [],
+        confirm: null,
+        msg: ""
+      }
+    };
+    document.getElementById("app").innerHTML = "<div>Loading — Preparing this mode…</div>";
+    krStart(true);
+  `, c);
+  const html = c.document.getElementById("app").innerHTML;
+  assert.doesNotMatch(html, /Preparing this mode/);
+  assert.match(html, /conflict-card/);
+  assert.match(html, /Dive in progress/);
+  assert.match(html, /id="kcres"/);
+  assert.match(html, /id="kcrep"/);
+  assert.match(html, /id="kchome"/);
+});
+
+test("v63 symmetry and richer screen markup renders across Krillion, Stats, Wordle, and Grid", () => {
+  const c = loadAppContext();
+  const today = vm.runInContext("dkey(new Date())", c);
+
+  // Empty logbook
+  vm.runInContext("ST.klog = []; krLogRender();", c);
+  assert.match(c.document.getElementById("app").innerHTML, /empty-box/);
+
+  // Populated logbook KPI strip + tag
+  vm.runInContext(`
+    ST.kb = 420;
+    ST.klog = [{ d: "${today}", s: 420, g: [100, 60, 30, 85, 60, 85, 0], a: [{ q: "Q1", typed: "A", name: "A", pts: 100 }] }];
+    krLogRender();
+  `, c);
+  const logHtml = c.document.getElementById("app").innerHTML;
+  assert.match(logHtml, /stat cols3/);
+  assert.match(logHtml, /lgdx-tag daily/);
+
+  // Krillion summary sheet 2-col layout & balanced buttons
+  const fullHtml = vm.runInContext(`
+    krFull({
+      daily: true,
+      dk: "${today}",
+      saved: { s: 420, g: [100, 60, 30, 85, 60, 85, 0], log: [{ q: "Q1", id: window.KDATA.prompts[0].id, pts: 100 }] },
+      ans: []
+    })
+  `, c);
+  assert.match(fullHtml, /ksheet-cols/);
+  assert.match(fullHtml, /klegend cols3/);
+  assert.match(fullHtml, /btn-grid cols2/);
+
+  // Stats screen balanced Personal Bests & badge progress bar
+  vm.runInContext('S = { ph: "st" }; draw0();', c);
+  const stHtml = c.document.getElementById("app").innerHTML;
+  assert.match(stHtml, /stat cols2/);
+  assert.match(stHtml, /ach-prog/);
+
+  // Daily setup header
+  vm.runInContext('hubOpen = false; cfg.mode = "d"; setup();', c);
+  assert.match(c.document.getElementById("app").innerHTML, /mode-hd/);
+
+  // Wordle & Grid framed boards
+  vm.runInContext('wordleStart(null, true); wordleRender();', c);
+  assert.match(c.document.getElementById("app").innerHTML, /wboard/);
+  vm.runInContext('cfg.gd = "e"; cfg.pool = "x"; gridStart(); gridRender();', c);
+  assert.match(c.document.getElementById("app").innerHTML, /gboard/);
+});
+
+test("v64 rankInfo progression, arcade FX low-mode guards, and balanced Classic/Sim actions", () => {
+  const c = loadAppContext();
+  const r0 = vm.runInContext('ST = { g: 0, solved: 0, best: 0, daily: {}, wd: {}, kdaily: {}, kb: 0, gb: 0, ach: {} }; rankInfo();', c);
+  assert.equal(r0.lvl, 1);
+  assert.equal(r0.title, "Sunday League");
+  assert.equal(r0.xp, 0);
+
+  const rMid = vm.runInContext('ST = { g: 12, solved: 40, best: 6, daily: { "2026-01-01": {} }, wd: {}, kdaily: {}, kb: 500, gb: 9, ach: { first: 1, kr500: 1 } }; rankInfo();', c);
+  assert.ok(rMid.xp >= 1400 && rMid.lvl >= 4, `expected Captain+ tier, got ${JSON.stringify(rMid)}`);
+  assert.ok(rMid.pct >= 0 && rMid.pct <= 100);
+
+  // Stats screen shows rank-card and crest-emblem
+  vm.runInContext('S = { ph: "st" }; draw0();', c);
+  const stHtml = c.document.getElementById("app").innerHTML;
+  assert.match(stHtml, /rank-card/);
+  assert.match(stHtml, /trophy-emblem\.webp/);
+  assert.match(stHtml, /crest-emblem\.webp/);
+
+  // Classic play screen uses balanced .play-acts + .btn-grid.cols2
+  vm.runInContext('cfg.names = ["Alex"]; cfg.R = 5; cfg.T = 0; cfg.gmo = "turns"; cfg.pool = "x"; start("c");', c);
+  const clHtml = c.document.getElementById("app").innerHTML;
+  assert.match(clHtml, /play-acts/);
+  assert.match(clHtml, /btn-grid cols2/);
+
+  // Simultaneous mode uses balanced .play-acts + .btn-grid.cols2
+  vm.runInContext('cfg.names = ["Alex", "Sam"]; cfg.gmo = "sim"; start("c"); simStart();', c);
+  const simHtml = c.document.getElementById("app").innerHTML;
+  assert.match(simHtml, /play-acts/);
+  assert.match(simHtml, /btn-grid cols2/);
+
+  // Arcade FX helpers must safely no-op when FX low is enabled
+  let appended = 0;
+  c.document.body.dataset.low = "1";
+  c.document.body.appendChild = () => { appended++; };
+  const fxedge = c.document.getElementById("fxedge");
+  vm.runInContext('fxCallout("+100 PTS", null, "rare"); fxEdge("goal"); fxUrgent(true);', c);
+  assert.equal(appended, 0);
+  if (fxedge) assert.equal(fxedge.classList.contains("urgent"), false);
+});
+
+
+

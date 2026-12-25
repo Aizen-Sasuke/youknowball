@@ -65,23 +65,46 @@ const MODEICON={
  d:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 14h.01M12 17h.01"/>',
  k:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
  o:'<circle cx="8" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M14.5 20a4.5 4.5 0 0 1 7 0"/>'};
-function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),dc=!!(ST.daily&&ST.daily[key]),dw=!!(ST.wd&&ST.wd[key]),s=krStreak(),allDone=allDailiesToday(key);
- const dchk=(ok,lb)=>'<span class="'+(ok?"ok":"")+'" aria-label="'+lb+(ok?" complete":" not yet played")+'">'+(ok?"✓ ":"○ ")+lb+'</span>';
- return '<div class="hub">'+rgBanner()+'<section class="cover" aria-labelledby="covertitle"><div class="covermain">'
+function modeHd(m,title,desc){const info=MODES.find(a=>a[0]===m)||MODES[0];
+ return '<div class="mode-hd"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[m]||"")+'</svg></i><div class="mode-hd-in"><span class="mode-k">Mode '+esc(info[3])+'</span><h3>'+esc(title||info[1])+'</h3><p class="who mdesc">'+esc(desc)+'</p></div></div>'}
+const RANKS=[
+ [0,"Sunday League"],
+ [250,"Academy"],
+ [700,"First Team"],
+ [1400,"Captain"],
+ [2500,"World Class"],
+ [4200,"Legend"]
+];
+function rankInfo(){
+ const xp=(ST.solved||0)*25+(ST.g||0)*15+dailyCount()*40+Math.round((ST.kb||0)/2)+(ST.gb||0)*20+(ST.best||0)*20+achEarnedCount()*50;
+ let idx=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i][0])idx=i;
+ const cur=RANKS[idx][0],nextObj=RANKS[idx+1]||null,next=nextObj?nextObj[0]:cur;
+ const max=!nextObj,pct=max?100:Math.min(100,Math.max(0,Math.round((xp-cur)/(next-cur)*100)));
+ return {lvl:idx+1,title:RANKS[idx][1],xp,next,nextTitle:nextObj?nextObj[1]:"Max tier",pct,rem:max?0:Math.max(0,next-xp),max};
+}
+function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),dc=!!(ST.daily&&ST.daily[key]),dw=!!(ST.wd&&ST.wd[key]),s=krStreak(),allDone=allDailiesToday(key),rk=rankInfo();
+ const dchk=(ok,lb)=>'<span class="dchip'+(ok?" ok":"")+'" aria-label="'+lb+(ok?" complete":" not yet played")+'"><i aria-hidden="true">'+(ok?"✓":"○")+'</i><b>'+lb+'</b></span>';
+ return '<div class="hub">'+rgBanner()+'<section class="cover hud-corners" aria-labelledby="covertitle"><div class="cover-art" aria-hidden="true"><img src="media/hero-tactical.webp" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></div><div class="covermain">'
   +'<div class="covertop"><span class="hubday">Krillion daily &middot; Dive #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'
   +'<h2 id="covertitle">'+(done?"Today's dive is in the bag":"Today's Krillion dive")+'</h2>'
   +'<p class="who">Seven prompts, 25 seconds each. Rarer answers score more.</p>'
-  +'<div class="hubdailies" role="status" aria-label="Today\'s dailies: '+allDone+' of 3 done">'+dchk(done,"Krillion")+dchk(dc,"Classic")+dchk(dw,"Wordle")+'</div>'
+  +'<div class="hubdailies" role="status" aria-label="Today\'s dailies: '+allDone+' of 3 done">'+dchk(done,"Krillion")+dchk(dc,"Classic")+dchk(dw,"Wordle")+'<span class="dcount">'+allDone+'/3 today</span></div>'
   +'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p>'
   +'<div class="r"><button class="btn" id="hgo" type="button">'+(done?'See Krillion result':'Play Krillion dive')+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':'')+'<button class="gh" id="hlog" type="button">Dive logbook</button></div>'
   +'</div><div class="coverstub" aria-hidden="true"><span class="stubk">7</span><span class="stubw">prompts</span><span class="stubsub">700 pts</span></div></section>'
-  +(cfg.onb?'':'<div class="onb"><div class="onbtop"><h3>Start here</h3><span class="onbmark">New</span></div><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily Krillion dive for one fixed set of prompts, or practise any time.</li></ol><button class="gh" id="ongot" type="button">Got it</button></div>')
-  +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map(a=>'<button type="button" data-m="'+a[0]+'"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[a[0]]||"")+'</svg></i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div></div>'}
+  +'<button class="rankbar tilt" id="hrank" type="button" aria-label="Open stats for '+esc(rk.title)+' rank, '+rk.xp+' XP">'
+  +'<span class="rk-emb" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span>'
+  +'<span class="rk-meta"><small>Tier '+rk.lvl+' &middot; Ball knowledge</small><b>'+esc(rk.title)+'</b></span>'
+  +'<span class="rk-meter"><i style="width:'+rk.pct+'%"></i></span>'
+  +'<span class="rk-xp"><b>'+rk.xp+'</b> XP</span></button>'
+  +(cfg.onb?'':'<div class="onb"><div class="onbtop"><h3>Start here</h3><span class="onbmark">New</span></div><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily Krillion dive for one fixed set of prompts, or practise any time.</li></ol><div class="onbfoot"><button class="gh" id="ongot" type="button">Got it</button></div></div>')
+  +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map((a,i)=>'<button type="button" data-m="'+a[0]+'" style="--i:'+i+'"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[a[0]]||"")+'</svg></i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div></div>'}
 
 function wireHub(){
  if($("hgo"))$("hgo").onclick=()=>runLazy("kr",()=>krStart(true),true);
  if($("hprac"))$("hprac").onclick=()=>runLazy("kr",()=>krStart(false),true);
  if($("hlog"))$("hlog").onclick=()=>{clearInterval(homeIv);S={ph:"klog"};enter=true;draw()};
+ if($("hrank"))$("hrank").onclick=()=>openTab("stats");
  if($("ongot"))$("ongot").onclick=()=>{cfg.onb=1;save();setup();post()};
  document.querySelectorAll(".hubmodes .seg button").forEach(b=>b.onclick=()=>{hubOpen=false;cfg.mode=b.dataset.m;save();enter=true;S={ph:"setup"};setup();post();try{window.scrollTo(0,0)}catch(e){}});
  if($("hcd")){clearInterval(homeIv);homeIv=setInterval(()=>{const e=$("hcd");if(e)e.textContent=krClock()},1000)}
@@ -91,14 +114,15 @@ function setup0(){
  stopT();clearInterval(homeIv);homeIv=null;const m=cfg.mode;
  if(showHub()){$("app").innerHTML=hubHtml();wireHub();post();return}
  const back='<button class="gh hback" id="hmback" type="button">&larr; Matchday home</button>';
- let h=chBanner()+'<div class="card setup">'+back+rgBanner()+'<div class="step"><i>01</i>Set up '+(MODES.find(a=>a[0]===m)||MODES[0])[1]+'</div><p class="who mdesc">'+({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m]+'</p>';
+ const desc=({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m];
+ let h=chBanner()+'<div class="card setup">'+back+rgBanner()+modeHd(m,(MODES.find(a=>a[0]===m)||MODES[0])[1],desc);
 if(m==="o"){runLazy("ol",()=>olSetup(h),true);return}
 if(m==="k"){runLazy("kr",()=>krSetup(h),true);return}
 if(m==="s"){soloSetup(h);return}
 if(m==="w"){runLazy("wg",()=>wordleSetup(h),true);return}
 if(m==="g"){runLazy("wg",()=>gridSetup(h),true);return}
-if(m!=="d")h+='<h3>Who is playing</h3><label class="sr" for="nm">Player name</label><div class="r"><input id="nm" placeholder="Add a name" maxlength="14" autocomplete="off"><button class="gh" id="ad" type="button" style="flex:0 0 auto">Add</button></div><div class="chips" id="ch"></div><div class="r">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[99,"All"]],cfg.R)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+(m==="c"?opt("gmo","Guessing",[["turns","Take turns"],["sim","Simultaneous"]],cfg.gmo||"turns"):"")+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool);
-h+='<div class="opts">'+(m!=="d"?[["teams","Teams, A vs B"],["pen","Wrong guess costs 1"],["ac","Easy mode, name hints"]]:[]).concat([["snd","Sound effects"],["hap","Vibration"]]).map(a=>'<label><input type="checkbox" id="o_'+a[0]+'"'+(cfg[a[0]]?" checked":"")+'>'+a[1]+'</label>').join("")+'</div><div class="err" aria-live="polite" id="er"></div><div class="step"><i>02</i>Kick off</div><div class="r"><button class="btn" id="go" type="button">'+(m==="d"?"Play today's challenge":"Kick off")+'</button><button class="gh" id="st" type="button" style="flex:0 0 auto">Stats</button></div></div>';
+if(m!=="d")h+='<div class="step"><i>01</i>Who is playing</div><label class="sr" for="nm">Player name</label><div class="input-act"><input id="nm" placeholder="Add a name" maxlength="14" autocomplete="off"><button class="gh" id="ad" type="button">Add</button></div><div class="chips" id="ch"></div><div class="form-grid '+(m==="c"?"cols2":"cols3")+'">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[99,"All"]],cfg.R)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+(m==="c"?opt("gmo","Guessing",[["turns","Take turns"],["sim","Simultaneous"]],cfg.gmo||"turns"):"")+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool);
+h+='<div class="opts">'+(m!=="d"?[["teams","Teams, A vs B"],["pen","Wrong guess costs 1"],["ac","Easy mode, name hints"]]:[]).concat([["snd","Sound effects"],["hap","Vibration"]]).map(a=>'<label><input type="checkbox" id="o_'+a[0]+'"'+(cfg[a[0]]?" checked":"")+'>'+a[1]+'</label>').join("")+'</div><div class="err" aria-live="polite" id="er"></div><div class="step"><i>'+(m==="d"?"01":"02")+'</i>Kick off</div><div class="btn-grid cols2"><button class="btn" id="go" type="button">'+(m==="d"?"Play today's challenge":"Kick off")+'</button><button class="gh" id="st" type="button">Stats</button></div></div>';
 $("app").innerHTML=h;
  wireHub();
 document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
@@ -108,9 +132,10 @@ if(m!=="d"){chips();add=()=>{const v=$("nm").value.trim();if(!v)return;if(cfg.na
 $("go").onclick=()=>{if(m==="d"){start("d");return}const v=$("nm").value.trim();if(v)add();if(!cfg.names.length){setErr("er","Add at least one player");return}if(cfg.teams&&cfg.names.length<2){setErr("er","Teams need at least two players");return}cfg.R=+$("rd").value;cfg.T=+$("tm").value;if($("gmo"))cfg.gmo=$("gmo").value;cfg.pool=$("pl").value;save();start(m)}}
 function soloSetup(h){
 const sb=ST.sb||0,sg=ST.sg||0;
-h+='<div class="stat" style="margin-top:0"><div><b>'+sb+'</b><span>Personal best</span></div><div><b>'+sg+'</b><span>Solo runs</span></div></div><div class="r">'+opt("sr","Run length",[[10,"10 rounds"],[20,"20 rounds"],[99,"Endless, 3 strikes"]],cfg.sr||10)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool)+'<div class="opts"><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div><div class="step"><i>02</i>Kick off</div><button class="btn" id="go" type="button" style="width:100%">Start solo run</button></div>';
+h+='<div class="stat cols2" style="margin-top:0"><div><b>'+sb+'</b><span>Personal best</span></div><div><b>'+sg+'</b><span>Solo runs</span></div></div><div class="form-grid cols3">'+opt("sr","Run length",[[10,"10 rounds"],[20,"20 rounds"],[99,"Endless, 3 strikes"]],cfg.sr||10)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool)+'<div class="opts"><label><input type="checkbox" id="o_snd"'+(cfg.snd?" checked":"")+'>Sound effects</label><label><input type="checkbox" id="o_hap"'+(cfg.hap?" checked":"")+'>Vibration</label></div><div class="step"><i>02</i>Kick off</div><div class="btn-grid cols2"><button class="btn" id="go" type="button">Start solo run</button><button class="gh" id="st" type="button">Stats</button></div></div>';
 $("app").innerHTML=h;
  wireHub();
+$("st").onclick=()=>openTab("stats");
 document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.slice(2)]=i.checked;save()});
 $("go").onclick=()=>{cfg.sr=+$("sr").value;cfg.T=+$("tm").value;cfg.pool=$("pl").value;save();start("s")}}
 function chips(){$("ch").innerHTML=cfg.names.map((n,k)=>'<span class="chip">'+esc(n)+'<button type="button" data-k="'+k+'" aria-label="Remove '+esc(n)+'">&times;</button></span>').join("");$("ch").querySelectorAll("button").forEach(b=>b.onclick=()=>{cfg.names.splice(+b.dataset.k,1);chips()})}
@@ -122,7 +147,7 @@ post.n=(post.n||0)+1;
 document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.t==="stats"?S.ph==="st":b.dataset.t==="how"?S.ph==="how":b.dataset.t==="play"&&S.ph!=="st"&&S.ph!=="how";if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 document.title=PTITLES[S.ph]||"YouKnowBall";
 const c=$("app").firstElementChild;if(!c)return;
-if(post.ph!==S.ph){post.ph=S.ph;try{scrollTo(0,0)}catch(e){}const hd=$("app").querySelector("h2,h3");if(hd){hd.setAttribute("tabindex","-1");const ae=document.activeElement;if(!ae||ae===document.body||!$("app").contains(ae))hd.focus({preventScroll:true})}}
+if(post.ph!==S.ph){post.ph=S.ph;if(typeof fxUrgent==="function"&&!["play","kr","ol"].includes(S.ph))fxUrgent(false);try{scrollTo(0,0)}catch(e){}const hd=$("app").querySelector("h2,h3");if(hd){hd.setAttribute("tabindex","-1");const ae=document.activeElement;if(!ae||ae===document.body||!$("app").contains(ae))hd.focus({preventScroll:true})}}
 if(enter){c.classList.add("ent");enter=false}
 if(S.fx){c.classList.add(S.fx);S.fx=null}
 $("app").querySelectorAll("b[data-to]").forEach(e=>tweenNum(e));
@@ -138,17 +163,17 @@ if(S.ph==="kr"){runLazy("kr",()=>krRender(),true);return}
 stopT();
 if(S.ph==="how"){$("app").innerHTML='<div class="card narrow"><details class="how" id="howbox" open><summary>How to play</summary><p>'+esc(HOWTXT)+'</p></details><button class="btn" id="hkb" type="button">Back</button></div>';$("hkb").onclick=restoreBack;return}
 if(S.ph==="st"){
-const ka=krAvg(),gbs='E '+gbest("e")+'/9 · M '+gbest("m")+'/9 · H '+gbest("h")+'/9';
-$("app").innerHTML='<div class="card narrow"><h3>Your stats on this device</h3><div class="stat"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak in a game</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+dailyCount()+'</b><span>Dailies played</span></div></div><h3 style="margin:22px 0 10px">Personal bests</h3><div class="stat"><div><b>'+(ST.sb||0)+'</b><span>Solo best</span></div><div><b>'+(ST.kb||0)+'</b><span>Krillion best</span></div><div><b>'+(ka?ka+"/700":"None yet")+'</b><span>Krillion avg</span></div><div><b>'+gbs+'</b><span>Grid best</span></div></div>'+distHtml()+achList()+aboutData()+'<button class="btn" id="psh" type="button" style="width:100%;margin:4px 0 12px">Share profile card</button><button class="gh" id="bk" type="button">Back</button></div>';
+const ka=krAvg(),gbs='E '+gbest("e")+'/9 · M '+gbest("m")+'/9 · H '+gbest("h")+'/9',rk=rankInfo();
+$("app").innerHTML='<div class="card narrow"><section class="rank-card hud-corners tilt" aria-label="Rank tier: '+esc(rk.title)+'"><span class="rk-trophy" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="rk-info"><span class="mode-k">Tier '+rk.lvl+' of '+RANKS.length+'</span><h3>'+esc(rk.title)+'</h3><div class="rk-bar" role="img" aria-label="'+rk.pct+' percent to '+esc(rk.nextTitle)+'"><i style="width:'+rk.pct+'%"></i></div><p class="who">'+(rk.max?'Maximum rank unlocked &middot; <b>'+rk.xp+' XP</b>':'<b>'+rk.xp+'</b> / '+rk.next+' XP &middot; '+rk.rem+' XP to <b>'+esc(rk.nextTitle)+'</b>')+'</p></div></section><h3>Your stats on this device</h3><div class="stat cols3"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak in a game</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+dailyCount()+'</b><span>Dailies played</span></div></div><div class="crest-hd"><span class="crest-mini" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><h3>Personal bests</h3></div><div class="stat cols2"><div><b>'+(ST.sb||0)+'</b><span>Solo best</span></div><div><b>'+(ST.kb||0)+'</b><span>Krillion best</span></div><div><b>'+(ka?ka+"/700":"None yet")+'</b><span>Krillion avg</span></div><div><b>'+gbs+'</b><span>Grid best</span></div></div>'+distHtml()+achList()+aboutData()+'<div class="btn-grid cols2" style="margin-top:8px"><button class="btn" id="psh" type="button">Share profile card</button><button class="gh" id="bk" type="button">Back</button></div></div>';
 $("psh").onclick=()=>shareProfile($("psh"));$("bk").onclick=restoreBack;return}
 if(S.ph==="dd"||(S.ph==="end"&&S.mode==="d")){
 const k=S.dk||dkey(new Date()),d=ST.daily[k],t="YouKnowBall daily "+k+"\n"+d.g+"\nScore "+d.s+"\n"+location.origin+location.pathname+"?d="+k;
-$("app").innerHTML='<div class="card narrow"><h3>'+(S.ph==="dd"?"You already played today":"Daily complete")+'</h3><div class="grid">'+esc(d.g)+'</div><div class="row"><span>Score</span><b>'+esc(d.s)+'</b></div><p class="who">Daily streak: <b>'+streak()+'</b>. New players tomorrow.</p><div class="r"><button class="btn" id="cp" type="button">Share result</button><button class="gh" id="sc" type="button">Back</button></div></div>';
+$("app").innerHTML='<div class="card narrow end"><div class="end-hero hud-corners"><span class="rk-trophy sm" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><span class="mode-k">Daily '+esc(k)+'</span><h3>'+(S.ph==="dd"?"Already played today":"Daily complete")+'</h3><div class="end-score"><b>'+esc(d.s)+'</b><span>points</span></div></div><div class="grid" aria-label="Round results">'+esc(d.g)+'</div><p class="who" style="text-align:center">Daily streak: <b>'+streak()+'</b>. New players tomorrow.</p><div class="btn-grid cols2"><button class="btn" id="cp" type="button">Share result</button><button class="gh" id="sc" type="button">Back</button></div></div>';
 $("cp").onclick=()=>share(t,$("cp"));$("sc").onclick=()=>{S={ph:"setup"};enter=true;draw()};return}
 if(S.ph==="end"){
 const L=S.pl.slice().sort((a,b)=>b.s-a.s),a=tm(0),b=tm(1);
 const w=S.teams?(a===b?"The teams tie.":"<b>Team "+(a>b?"A":"B")+"</b> wins."):(()=>{const x=L.filter(y=>y.s===L[0].s).map(y=>esc(y.n)).join(" and ");return L.length>1?(x.includes(" and ")?x+" share the win.":"<b>"+x+"</b> takes it."):(S.mode==="s"?(S.nb?"Run over. New personal best!":"Run over. Personal best "+(ST.sb||0)):(CH?"Challenge finished.":"Game finished."))})();
-$("app").innerHTML='<div class="card narrow end">'+chBanner()+'<h3>Full time</h3>'+(S.teams?'<div class="stat"><div><b>'+a+'</b><span>Team A</span></div><div><b>'+b+'</b><span>Team B</span></div></div>':"")+L.map((x,k)=>'<div class="row'+(k?"":" top1")+'" style="animation-delay:'+k*40+'ms"><span><i class="rk">'+(k+1)+'</i>'+esc(x.n)+'</span><b data-to="'+x.s+'" data-from="0">'+x.s+'</b></div>').join("")+'<div class="grid" aria-label="Round results">'+grid(S.res)+'</div><p class="who">'+w+'</p><div class="r"><button class="btn" id="ag" type="button">Play again</button><button class="gh" id="cp" type="button">Share results</button><button class="gh" id="chf" type="button">Challenge a friend</button><button class="gh" id="sc" type="button">Settings</button></div></div>';
+$("app").innerHTML='<div class="card narrow end">'+chBanner()+'<div class="end-hero hud-corners"><span class="rk-trophy sm" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><span class="mode-k">'+(S.mode==="p"?"Career path":S.mode==="s"?"Solo":"Classic")+'</span><h3>Full time</h3></div>'+(S.teams?'<div class="stat cols2"><div><b>'+a+'</b><span>Team A</span></div><div><b>'+b+'</b><span>Team B</span></div></div>':"")+L.map((x,k)=>'<div class="row'+(k===0?" top1":k===1?" top2":k===2?" top3":"")+'" style="animation-delay:'+k*40+'ms"><span><i class="rk">'+(k+1)+'</i>'+esc(x.n)+'</span><b data-to="'+x.s+'" data-from="0">'+x.s+'</b></div>').join("")+'<div class="grid" aria-label="Round results">'+grid(S.res)+'</div><p class="who">'+w+'</p><div class="btn-grid cols2"><button class="btn" id="ag" type="button">Play again</button><button class="gh" id="cp" type="button">Share results</button><button class="gh" id="chf" type="button">Challenge a friend</button><button class="gh" id="sc" type="button">Settings</button></div></div>';
 $("ag").onclick=()=>start(S.mode);$("sc").onclick=()=>{S={ph:"setup"};enter=true;draw()};
 const lab=S.mode==="p"?"Career path":S.mode==="s"?"Solo":"Classic";
 const solved=S.res.filter(x=>x>0).length,top=Math.max(...S.pl.map(x=>x.s));
@@ -160,7 +185,7 @@ if(!S.t0)S.t0=Date.now();if(S.T&&!S.dl&&!S.done)S.dl=Date.now()+S.T*1000;
 const fresh=S.nk!==S.i+":"+S.sh;S.nk=S.i+":"+S.sh;
 const sk=S.last===S.t&&S.run>0?S.run:0,skNew=sk&&S.sk!==sk;S.sk=sk;
 const nPrev=S.done?S.sh:S.sh-1;
-let h='<div class="card play'+(sk?" has-streak":"")+'">'+chBanner()+''
+let h='<div class="card play hud-corners'+(sk?" has-streak":"")+'">'+chBanner()+''
 +'<div class="hd bug"><span class="rd">Round <b>'+(S.i+1)+'</b>'+(S.solo&&S.solo.endless?'':' / '+N)+'</span><span class="badge'+(tr===2?" h":"")+'">'+(S.mode==="p"?"Career":TN[tr]+(tr?" +"+tr:""))+'</span>'+(S.solo?'<span class="stk">Strikes <b>'+S.solo.miss+'</b>/3</span>':'')+'<span class="wp">'+(S.done?"Round over":"Worth <b>"+pts()+'</b> '+(pts()===1?"pt":"pts"))+'</span>'+(!S.done&&S.T?'<span id="tl" class="tn">'+S.T+'s</span>':'')+'</div>';
 if(sk)h+='<div class="streak'+(skNew?" in":"")+'"><b>'+sk+'</b><span>Streak</span></div>';
 h+='<div class="dots">'+S.deck.map((_,k)=>'<i class="'+(k<S.i?"d":k===S.i?"c":"")+'"></i>').join("")+'</div><div class="stack">';
@@ -170,7 +195,7 @@ h+='</div>';
 if(S.hl&&!S.done)h+='<div class="cl hint"><em>?</em><span>First name starts with '+p.n[0]+', '+p.n.replace(/ /g,"").length+' letters in all</span></div>';
 if(!S.done&&S.T)h+='<div class="bar"><i id="tb"></i></div>';
 if(S.done){const mm=/scored (\d+)/.exec(S.msg);h+='<div class="rev'+(mm?"":" miss")+'"><div class="rv-main"><small>'+esc(S.msg)+'</small><h2 data-fit>'+spl(p.n)+'</h2><p>'+esc(p.nat)+', '+esc(p.ft)+'</p></div><div class="pts">'+(mm?'<span>+</span><b data-to="'+mm[1]+'" data-from="0">'+mm[1]+'</b>':'<b>0</b>')+'<em>pts</em></div></div>'+pcard(p)+reportBtn(S.mode==="d"?"Daily":rgLab(S.mode),p.n,S.typed)+'<button class="btn" id="nx" type="button">'+(S.i+1>=N?"See results":"Next player")+'</button>'}
-else{h+='<p class="who">'+(S.pl[S.t].n==="You"?"<b>Your</b> turn":"<b>"+esc(S.pl[S.t].n)+"</b>'s turn")+'</p>'+inWrapHtml("g",'placeholder="Type a name" aria-label="Your guess"')+'<div class="sugg" id="gsugg" role="listbox" aria-label="Player suggestions" hidden></div><div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div>'+(S.pick?pickHtml(S.pick):"")+'<div class="r"><button class="btn" id="gb" type="button">Guess</button><button class="gh" id="sk" type="button">'+(S.sh<5?"Skip to next clue":"Give up")+'</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint, -1 point</button>')+'</div>'}
+else{h+='<p class="who">'+(S.pl[S.t].n==="You"?"<b>Your</b> turn":"<b>"+esc(S.pl[S.t].n)+"</b>'s turn")+'</p>'+inWrapHtml("g",'placeholder="Type a name" aria-label="Your guess"')+'<div class="sugg" id="gsugg" role="listbox" aria-label="Player suggestions" hidden></div><div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div>'+(S.pick?pickHtml(S.pick):"")+'<div class="play-acts"><button class="btn" id="gb" type="button">Guess</button><div class="'+(S.hl?"":"btn-grid cols2")+'"><button class="gh" id="sk" type="button" style="width:100%">'+(S.sh<5?"Skip to next clue":"Give up")+'</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint (-1 pt)</button>')+'</div></div>'}
 h+='<div class="qrow"><button class="gh qt" type="button">Quit game</button></div>';
 if(S.teams)h+='<p class="who tmline">Team A <b>'+tm(0)+'</b> and Team B <b>'+tm(1)+'</b></p>';
 h+='<div class="chips strip">'+S.pl.map((x,k)=>'<span class="chip'+(!S.done&&k===S.t?' on':'')+'">'+(S.teams?'<i class="tm">'+(k%2?"B":"A")+'</i>':'')+'<span class="nm">'+esc(x.n)+'</span> <b data-to="'+x.s+'" data-from="'+(S.pv&&S.pv[k]!=null?S.pv[k]:x.s)+'">'+x.s+'</b></span>').join("")+'</div></div>';
@@ -181,10 +206,10 @@ if(S.pick)wirePicks(i=>{const chosen=S.pickRaw[i];S.pick=null;S.pickRaw=null;if(
 if(S.done){$("nx").onclick=next}else{$("gb").onclick=()=>guess(false);$("sk").onclick=()=>guess(true);if($("hl"))$("hl").onclick=()=>{S.hl=true;draw()};wireClear("g",()=>setErr("er",""));wireSuggest("g","gsugg",()=>guess(false));$("g").onkeydown=e=>{setErr("er","");if(e.key==="Enter")guess(false)};$("g").focus({preventScroll:true});runT()}}
 function setup(){setup0();if(cfg.mode==="d"){dailyCal();addArchive()}}
 function dailyCal(){const card=$("app").querySelector(".card");if(!card)return;const now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),today=now.getDate();
-let cells="";for(let i=0;i<first;i++)cells+='<span class="cd"></span>';
+let cells="",playedM=0;for(let i=0;i<first;i++)cells+='<span class="cd empty"></span>';
 for(let d=1;d<=days;d++){const k=dkey(new Date(y,m,d)),pl=ST.daily[k],cls=d===today?" today":"";
-  if(pl)cells+='<span class="cd ok'+cls+'" title="Played, '+pl.s+' pts">'+d+'</span>';else if(d<today)cells+='<span class="cd no'+cls+'">'+d+'</span>';else cells+='<span class="cd'+cls+'">'+d+'</span>'}
-const box=document.createElement("div");box.className="dcal";box.innerHTML='<h3 style="margin:26px 0 12px">'+now.toLocaleDateString(undefined,{month:"long",year:"numeric"})+'</h3><div class="cdh"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cgrid">'+cells+'</div><p class="who">Daily streak: <b>'+streak()+'</b>. Green days are played.</p>';card.appendChild(box)}
+  if(pl){playedM++;cells+='<span class="cd ok'+cls+'" title="Played, '+pl.s+' pts">'+d+'</span>'}else if(d<today)cells+='<span class="cd no'+cls+'">'+d+'</span>';else cells+='<span class="cd'+cls+'">'+d+'</span>'}
+const box=document.createElement("div");box.className="dcal dcal-card";box.innerHTML='<div class="dcal-hd"><h3>'+now.toLocaleDateString(undefined,{month:"long",year:"numeric"})+'</h3><span class="badge">'+playedM+' played</span></div><div class="cdh"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="cgrid">'+cells+'</div><p class="who" style="margin:10px 0 0">Daily streak: <b>'+streak()+'</b>. Green days are played.</p>';card.appendChild(box)}
 const dailyCount=()=>{const s=new Set();[ST.daily,ST.wd,ST.kdaily].forEach(o=>Object.keys(o||{}).forEach(k=>s.add(k)));return s.size};
 function streak(){const has=k=>!!((ST.daily&&ST.daily[k])||(ST.wd&&ST.wd[k])||(ST.kdaily&&ST.kdaily[k]));let d=new Date();if(!has(dkey(d)))d.setDate(d.getDate()-1);let n=0;while(has(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
 /* guess distribution: rounds solved at clue 1..5, per clue-based mode. One increment per solved
@@ -244,7 +269,7 @@ function achCheck(){ST.ach=ST.ach||{};const got=[];
  if(!got.length)return;
  sv();beep(990,.2);toast("Badge earned: "+got.map(a=>a[1]).join(", "))}
 const achEarnedCount=()=>ACH.filter(a=>achOn(a[0])).length;
-function achList(){return '<h3 style="margin:24px 0 10px">Badges</h3><p class="who" style="margin:0 0 10px">'+achEarnedCount()+' of '+ACH.length+' earned on this device.</p><ul class="ach">'+ACH.map(a=>'<li'+(achOn(a[0])?' class="on"':"")+'><b>'+esc(a[1])+'</b><span>'+(achOn(a[0])?"Earned "+new Date(ST.ach[a[0]]).toLocaleDateString():(a[2]))+'</span></li>').join("")+'</ul>'}
+function achList(){const cnt=achEarnedCount(),pct=Math.round(cnt/ACH.length*100);return '<div class="ach-hd"><h3 style="margin:24px 0 10px">Badges</h3><span class="ach-cnt">'+cnt+' / '+ACH.length+'</span></div><div class="ach-prog" role="img" aria-label="'+cnt+' of '+ACH.length+' badges earned"><i style="width:'+pct+'%"></i></div><ul class="ach">'+ACH.map((a,i)=>'<li style="--i:'+i+'"'+(achOn(a[0])?' class="on"':"")+'><b>'+esc(a[1])+'</b><span>'+(achOn(a[0])?"Earned "+new Date(ST.ach[a[0]]).toLocaleDateString():(a[2]))+'</span></li>').join("")+'</ul>'}
 /* word-wrap for the canvas card (measureText-based, so it can never overflow) */
 function wrapTxt(x,txt,maxw){const out=[];let cur="";txt.split(" ").forEach(w=>{const t=cur?cur+" "+w:w;if(cur&&x.measureText(t).width>maxw){out.push(cur);cur=w}else cur=t});if(cur)out.push(cur);return out}
 const profileText=()=>"YouKnowBall ⚽ my profile\nPlayers solved "+(ST.solved||0)+" · Games played "+(ST.g||0)+" · Best streak "+(ST.best||0)+"\nBadges "+achEarnedCount()+"/"+ACH.length+": "+(ACH.filter(a=>achOn(a[0])).map(a=>a[1]).join(", ")||"none yet")+"\n"+location.origin+location.pathname;
@@ -345,7 +370,7 @@ function rgResume(){const r=rgGet();if(!r){enter=true;draw();return}
   T:r.T||0,dl:(r.T&&Number.isFinite(r.dl)&&r.dl>0)?r.dl:0,solo:r.solo||null};
  enter=true;draw()}
 function rgDiscard(){rgClear();enter=true;draw()}
-function addArchive(){const card=$("app").querySelector(".card");if(!card)return;const box=document.createElement("div");box.className="arch";box.innerHTML='<h3 style="margin:18px 0 8px">Previous days</h3><div class="chips" id="ar" style="margin:0"></div>';card.appendChild(box);const w=$("ar");for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d),done=ST.daily[k];const b=document.createElement("button");b.type="button";b.className="gh";b.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+(done?" ✓":"");b.onclick=()=>start("d",k);w.appendChild(b)}}
+function addArchive(){const card=$("app").querySelector(".card");if(!card)return;const box=document.createElement("div");box.className="arch";box.innerHTML='<h3 style="margin:20px 0 10px">Previous days</h3><div class="arch-grid" id="ar"></div>';card.appendChild(box);const w=$("ar");for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d),done=ST.daily[k];const b=document.createElement("button");b.type="button";b.className="gh"+(done?" done":"");b.textContent=d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+(done?" ✓":"");b.onclick=()=>start("d",k);w.appendChild(b)}}
 const CPAL={bg:"#F3E7CF",ink:"#111A2C",mut:"#4F5A6E",accent:"#1B3BD6",accentSoft:"#DEE5FF",soft:"#FBF4E4",ok:"#0B6B45",okInk:"#FFFBF0",mid:"#F5B400",midInk:"#111A2C"};
 const CFONT='"Bricolage Grotesque",system-ui,sans-serif';
 function cardImg(title,sub,draw){const C=getCpal(),c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext&&c.getContext("2d");if(!x)return null; /* canvas blocked: skip the share image */
@@ -359,12 +384,12 @@ function addShot(c){const card=$("app").querySelector(".card");if(!c||!card)retu
   box.innerHTML='<p class="who">Your result card</p><img alt="Result card" src="'+url+'"><div class="r"><button class="gh" id="shr" type="button">Share</button></div>';card.appendChild(box);
   $("shr").onclick=()=>c.toBlob(b=>{if(!b){toast("Long-press the image to save it");return}const f=new File([b],"youknowball.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"YouKnowBall"}).catch(()=>{});else toast("Long-press the image to save it")})}
 let BACK=null;
-function stopAll(){clearInterval(homeIv);stopT();if(typeof krStop==="function")krStop();if(typeof kcdIv!=="undefined")clearInterval(kcdIv)}
+function stopAll(){clearInterval(homeIv);stopT();if(typeof krStop==="function")krStop();if(typeof kcdIv!=="undefined")clearInterval(kcdIv);if(typeof fxUrgent==="function")fxUrgent(false)}
 function restoreBack(){if(BACK){S=BACK;BACK=null;enter=true;draw();if(S.ph==="kr"&&S.kr&&["preview","answer"].includes(S.kr.phase)&&typeof krTimer==="function")krTimer()}else{S={ph:"setup"};enter=true;draw()}}
 function openTab(t){
  clearInterval(homeIv);
  if((typeof OL!=="undefined"&&OL)||(typeof R!=="undefined"&&R)){olLeave();return}
- stopT();if(typeof krStop==="function")krStop();if(typeof kcdIv!=="undefined")clearInterval(kcdIv);
+ stopT();if(typeof krStop==="function")krStop();if(typeof kcdIv!=="undefined")clearInterval(kcdIv);if(typeof fxUrgent==="function")fxUrgent(false);
  if(t==="stats"||t==="how"){if(S.ph!=="st"&&S.ph!=="how"&&S.ph!=="setup")BACK=S;S={ph:t==="stats"?"st":"how"};enter=true;draw();return}
  CH=null;BACK=null;hubOpen=true;enter=true;S={ph:"setup"};draw();
 }
