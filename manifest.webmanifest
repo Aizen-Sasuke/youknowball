@@ -1,13 +1,19 @@
 {
  "name": "YouKnowBall",
  "short_name": "YouKnowBall",
- "description": "Name the football player from five clues. Play Krillion dives, Wordle-style hints, grids, and online rooms.",
+ "description": "Name the footballer from five clues. Play Daily Gauntlet, Krillion dives, Draft 4-3-3, Wordle, Grids, Friend Leagues, and online rooms.",
  "id": "./",
  "scope": "./",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#F3E7CF",
- "theme_color": "#F3E7CF",
+ "background_color": "#060B18",
+ "theme_color": "#060B18",
+ "shortcuts": [
+  { "name": "Daily Gauntlet", "short_name": "Gauntlet", "url": "./?m=u" },
+  { "name": "Krillion Dive", "short_name": "Krillion", "url": "./?m=k" },
+  { "name": "Draft 4-3-3", "short_name": "Draft XI", "url": "./?m=f" },
+  { "name": "Classic Daily", "short_name": "Daily", "url": "./?m=d" }
+ ],
  "icons": [
   {
    "src": "icon-192.png",

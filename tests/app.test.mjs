@@ -337,7 +337,7 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.match(home.headers.get("vary") || "", /accept-encoding/i);
   assert.equal(home.headers.get("content-encoding"), "gzip");
 
-  const coreBr = await fetch(`${baseUrl}/js/core.js?v=66`, { headers: { "Accept-Encoding": "br, gzip" } });
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=67`, { headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(coreBr.status, 200);
   assert.equal(coreBr.headers.get("content-encoding"), "br");
   assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
@@ -381,20 +381,20 @@ test("server.js serves public assets with security headers and blocks private fi
 
   for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
     const diskBuf = fs.readFileSync(path.join(ROOT, rel));
-    const brRaw = await rawGet(`/${rel}?v=66`, { headers: { "Accept-Encoding": "br" } });
+    const brRaw = await rawGet(`/${rel}?v=67`, { headers: { "Accept-Encoding": "br" } });
     assert.equal(brRaw.status, 200);
     assert.equal(brRaw.headers["content-encoding"], "br");
     assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
 
-    const gzRaw = await rawGet(`/${rel}?v=66`, { headers: { "Accept-Encoding": "gzip" } });
+    const gzRaw = await rawGet(`/${rel}?v=67`, { headers: { "Accept-Encoding": "gzip" } });
     assert.equal(gzRaw.status, 200);
     assert.equal(gzRaw.headers["content-encoding"], "gzip");
     assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
   }
 
-  const headRes = await rawGet("/js/core.js?v=66", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  const headRes = await rawGet("/js/core.js?v=67", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers["content-encoding"], undefined);
   assert.equal(headRes.body.length, 0);
@@ -674,7 +674,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   vm.runInContext(swCode, swCtx, { filename: "sw.js" });
 
   // Immutable cached hit makes zero network requests
-  const coreUrl = "https://ykb.test/js/core.js?v=66";
+  const coreUrl = "https://ykb.test/js/core.js?v=67";
   cacheStore.set(coreUrl, makeRes(200, "basic"));
   let responded = null;
   handlers.fetch({
@@ -727,14 +727,16 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
   assert.ok(waited, "WARM should run on normal 4g connections");
   await waited;
-  assert.ok(added.includes("js/krillion-data.js?v=66"));
-  assert.ok(added.includes("js/extra-modes.js?v=66"));
-  assert.ok(added.includes("js/cloud.js?v=66"));
+  assert.ok(added.includes("js/krillion-data.js?v=67"));
+  assert.ok(added.includes("js/extra-modes.js?v=67"));
+  assert.ok(added.includes("js/arcade.js?v=67"));
+  assert.ok(added.includes("js/social.js?v=67"));
+  assert.ok(added.includes("js/cloud.js?v=67"));
 });
 
 test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
   const { P, RAW, KDATA, krMatchAll } = vm.runInContext("({ P, RAW, KDATA: window.KDATA, krMatchAll })", ctx);
-  assert.equal(P.length, 354, "expected expanded 354-player deck");
+  assert.equal(P.length, 483, "expected 483-player deck");
   const autoCount = RAW.split("\n").filter(l => /\|Auto~/.test(l)).length;
   assert.equal(autoCount, 0, "expected zero Auto~ placeholder facts");
 
@@ -1089,13 +1091,16 @@ test("v65 Krillion cards group header, result slabs, balanced action rows, and f
 test("v66 expansion: Higher-or-Lower, Blind Rank, Missing XI, Album, Quests, Online Krillion & cloud setup", () => {
   const c = loadAppContext([...APP_SCRIPTS.slice(0, -1), "js/extra-modes.js", "js/app.js"]);
 
-  // Hub displays 11 modes, Daily Quests strip, and Album/Leaderboard/Cloud Sync actions
+  // Hub displays 13 modes, Daily Quests strip, and Album/Leaderboard/Cloud Sync actions
   const hub = vm.runInContext("hubHtml()", c);
-  assert.equal(vm.runInContext("MODES.length", c), 11);
+  assert.equal(vm.runInContext("MODES.length", c), 13);
   assert.match(hub, /quests-card/);
   assert.match(hub, /id="halbum"/);
   assert.match(hub, /id="hlb"/);
   assert.match(hub, /id="hsync"/);
+  assert.match(hub, /id="hgnt"/);
+  assert.match(hub, /id="htrophy"/);
+  assert.match(hub, /id="hlg"/);
 
   // Higher-or-Lower factual duel & streak tracking
   vm.runInContext('ST.album = {}; ST.hlb = 0; cfg.hlm = "yr"; hlStart();', c);
@@ -1160,6 +1165,66 @@ test("v66 expansion: Higher-or-Lower, Blind Rank, Missing XI, Album, Quests, Onl
   }
 });
 
+test("v67 overhaul: 483 players, COMP pools, Daily Gauntlet, Draft 4-3-3, Trophy Cabinet, Leagues, PWA & shell", () => {
+  const c = loadAppContext([...APP_SCRIPTS.slice(0, -1), "js/arcade.js", "js/social.js", "js/app.js"]);
 
+  // COMP filtering
+  assert.equal(vm.runInContext("P.length", c), 483, "expected 483 players");
+  assert.ok(vm.runInContext("COMPS.length", c) >= 5, "expected populated competition filters");
 
+  // Trophy Cabinet (28 trophies + 5 card backs)
+  assert.equal(vm.runInContext("TROPHIES.length", c), 28);
+  assert.equal(vm.runInContext("CARDBACKS.length", c), 5);
+  vm.runInContext('S = { ph: "tr" }; trRender();', c);
+  const trHtml = c.document.getElementById("app").innerHTML;
+  assert.match(trHtml, /cbk-grid/);
+  assert.match(trHtml, /tr-grid/);
 
+  // Daily Gauntlet: 5 deterministic stages, bounded 0..500 score
+  vm.runInContext('ST.gnt = {}; ST.gntb = 0; gntStart("2026-12-26");', c);
+  assert.equal(vm.runInContext("S.ph", c), "gnt");
+  assert.equal(vm.runInContext("GNT.scores.length", c), 5);
+  assert.equal(vm.runInContext("Boolean(GNT.s1 && GNT.s2 && GNT.s3 && GNT.s4 && GNT.s5)", c), true);
+  const gntScore = vm.runInContext("gntFinish(); GNT.total", c);
+  assert.ok(gntScore >= 0 && gntScore <= 500, `expected Gauntlet score in [0,500], got ${gntScore}`);
+  assert.match(c.document.getElementById("app").innerHTML, /gnt-sum/);
+
+  // Draft 4-3-3: 11 slots, factual chemistry scoring
+  vm.runInContext('drfStart("test433");', c);
+  assert.equal(vm.runInContext("S.ph", c), "drf");
+  assert.equal(vm.runInContext("DRF.choices.length", c), 11);
+  assert.equal(vm.runInContext("DRF.choices.every(opts => opts.length === 3)", c), true);
+  for (let i = 0; i < 11; i++) {
+    vm.runInContext(`DRF.picks[${i}] = DRF.choices[${i}][0];`, c);
+  }
+  const chem = vm.runInContext("drfChem(DRF.picks).score", c);
+  assert.ok(chem >= 0 && chem <= 100, `expected Draft chemistry in [0,100], got ${chem}`);
+  vm.runInContext("drfFinish();", c);
+  assert.equal(vm.runInContext("DRF.done", c), true);
+  assert.match(c.document.getElementById("app").innerHTML, /drf-links/);
+
+  // Friend Leagues renders safely for guest users
+  vm.runInContext('S = { ph: "lg" }; lgRender();', c);
+  assert.match(c.document.getElementById("app").innerHTML, /Friend Leagues|Sign in/i);
+
+  // Audio cues for v67
+  for (const name of ["draft", "link", "trophy"]) {
+    assert.ok(vm.runInContext(`Boolean(CUES["${name}"])`, c), `missing v67 cue: ${name}`);
+  }
+
+  // Manifest theme & shortcuts + index.html boot script count & accessibility
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.background_color, "#060B18");
+  assert.equal(manifest.theme_color, "#060B18");
+  assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 4);
+
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const scriptSrcs = html.match(/<script\s+src="/g) || [];
+  assert.equal(scriptSrcs.length, 7, "index.html must keep exactly 7 boot script tags");
+  assert.match(html, /class="skip-link"/);
+  assert.match(html, /id="netstat"/);
+  assert.match(html, /tabbar-in cols4/);
+  assert.match(html, /data-t="social"/);
+  assert.match(html, /data-t="album"/);
+  assert.match(html, /v=67/);
+});

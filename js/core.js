@@ -9,7 +9,7 @@ const knorm=s=>foldStr(s).slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u03
 let KD=(typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))?KDATA:null;
 const syncKD=()=>{if(!KD&&typeof KDATA==="object"&&KDATA&&Array.isArray(KDATA.prompts))KD=KDATA;return KD};
 const SP={};SPR.split("\n").forEach(l=>{const[n,a,b]=l.split("~");SP[n]=[a,b]});
-const P=RAW.split("\n").map(l=>{const[n,nat,pos,yr,cl,f,x,r]=l.split("|");const[fl,ft]=f.includes("~")?f.split("~"):["Fact",f];const w=n.split(" ");const a=[norm(n)];if(w.length>1)a.push(norm(w[w.length-1]));(x||"").split(",").filter(Boolean).forEach(e=>a.push(norm(e)));return{n,nat,pos,yr,cl,fl,ft,r:+r,a,sp:SP[n],lg:LG[n]||"OT",ini:w.map(s=>s[0].toUpperCase()+".").join(" ")}});
+const P=RAW.split("\n").map(l=>{const[n,nat,pos,yr,cl,f,x,r]=l.split("|");const[fl,ft]=f.includes("~")?f.split("~"):["Fact",f];const w=n.split(" ");const a=[norm(n)];if(w.length>1)a.push(norm(w[w.length-1]));(x||"").split(",").filter(Boolean).forEach(e=>a.push(norm(e)));const lg=LG[n]||"OT";const cp=(typeof COMP==="object"&&COMP&&COMP[n])||"";return{n,nat,pos,yr,cl,fl,ft,r:+r,a,sp:SP[n],lg,comp:cp,ini:w.map(s=>s[0].toUpperCase()+".").join(" ")}});
 {const c={};P.forEach(p=>p.a.forEach(x=>{(c[x]=c[x]||new Set()).add(p.n)}));P.forEach(p=>{p.a=p.a.filter(x=>c[x].size===1)})}
 const HARD=new Set("Lev Yashin,Ferenc Puskas,Eusebio,Alfredo Di Stefano,Gerd Muller,Michel Platini,George Best,Eric Cantona,Dennis Bergkamp,Raul,Lothar Matthaus,Romario,Rivaldo,George Weah,Roberto Baggio,Luis Figo,Carles Puyol,Ryan Giggs,Marcelo,Yaya Toure,Riyad Mahrez,Yassine Bounou,Ruben Dias,Edinson Cavani,Samuel Eto'o,Paolo Maldini,Cafu,Mesut Ozil".split(","));
 const EASY=new Set("Lionel Messi,Cristiano Ronaldo,Neymar,Kylian Mbappe,Erling Haaland,Mohamed Salah,Diego Maradona,Pele,Ronaldinho,Zinedine Zidane,David Beckham,Thierry Henry,Zlatan Ibrahimovic,Harry Kane,Luka Modric,Jude Bellingham".split(","));
@@ -18,12 +18,13 @@ const TN=["Easy","Medium","Hard"];
    "League" column and every pool picker read from here, so labels can never drift. */
 const LGL={PL:"Premier League",LL:"La Liga",SA:"Serie A",BL:"Bundesliga",L1:"Ligue 1",OT:"Other"};
 const LGO=Object.entries(LGL);
-/* Filter pools beyond league/star/legend: a nation ("n:<name>") and a birth-decade era ("y:<decade>").
-   League codes stay bare so links made before these options existed still resolve. */
+/* Filter pools beyond league/star/legend: extended competition ("comp:<label>"),
+   nation ("n:<name>"), and birth-decade era ("y:<decade>"). League codes stay bare for old links. */
+const COMPS=[...new Set(P.map(p=>p.comp).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(c=>["comp:"+c,c]);
 const NATIONS=[...new Set(P.map(p=>p.nat))].sort((a,b)=>a.localeCompare(b)).map(n=>["n:"+n,n]);
 const ERAS=[...new Set(P.map(p=>Math.floor(+p.yr/10)*10))].filter(y=>y>=1900).sort((a,b)=>b-a).map(d=>["y:"+d,d+"s"]);
-const POOLNAME=v=>v==="x"?"Everyone":v==="0"?"Current stars":v==="1"?"Legends":v.indexOf("n:")===0?v.slice(2):v.indexOf("y:")===0?v.slice(2)+"s":(LGL[v]||v);
-const POOLSET=new Set(["x","0","1",...LGO.map(o=>o[0]),...NATIONS.map(o=>o[0]),...ERAS.map(o=>o[0])]);
+const POOLNAME=v=>v==="x"?"Everyone":v==="0"?"Current stars":v==="1"?"Legends":v.indexOf("comp:")===0?v.slice(5):v.indexOf("n:")===0?v.slice(2):v.indexOf("y:")===0?v.slice(2)+"s":(LGL[v]||v);
+const POOLSET=new Set(["x","0","1",...COMPS.map(o=>o[0]),...LGO.map(o=>o[0]),...NATIONS.map(o=>o[0]),...ERAS.map(o=>o[0])]);
 /* current club + "data refreshed" date come from the offline Wikidata refresh (js/data.js).
    CURTIDY is presentation only: Wikidata labels carry legal suffixes, and the stored value
    in CURRENT stays exactly as sourced. */
@@ -40,8 +41,9 @@ const TIERTXT=["Easy tier","Star tier","Legend tier"];
 const tier=p=>HARD.has(p.n)?2:EASY.has(p.n)?0:1;
 const DL='<datalist id="dl">'+P.map(p=>p.n).sort().map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>';
 const lev=(a,b)=>{a=String(a).slice(0,MAX_IN);b=String(b).slice(0,MAX_IN);const m=[];for(let i=0;i<=a.length;i++)m[i]=[i];for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]};
-/* filter pools: "x" everyone, "0"/"1" star pool, a bare league code, "n:<nation>" or "y:<decade>" */
+/* filter pools: "x" everyone, "0"/"1" star pool, "comp:<label>", bare league code, "n:<nation>" or "y:<decade>" */
 function inPool(p,pl){if(pl==="x")return true;if(pl==="0"||pl==="1")return String(p.r)===pl;
+ if(pl.indexOf("comp:")===0)return p.comp===pl.slice(5);
  if(pl.indexOf("n:")===0)return p.nat===pl.slice(2);
  if(pl.indexOf("y:")===0)return String(Math.floor(+p.yr/10)*10)===pl.slice(2);
  return p.lg===pl}
@@ -140,9 +142,9 @@ let qrP=null,peerP=null;
 const qrReady=()=>typeof qrcode==="function"?Promise.resolve(true):(qrP||(qrP=loadJs("js/qrcode.js"+VQ).then(()=>true,()=>{qrP=null;return false})));
 const PEER_SRI="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR";
 const peerReady=()=>window.Peer?Promise.resolve(true):(peerP||(peerP=loadJs("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",PEER_SRI).then(()=>true,()=>{peerP=null;return false})));
-const LAZY={kr:["js/krillion-data.js","js/krillion.js"],ol:["js/online.js"],wg:["js/wordle-grid.js"],ex:["js/extra-modes.js"],cl:["js/cloud.js"]};
+const LAZY={kr:["js/krillion-data.js","js/krillion.js"],ol:["js/online.js"],wg:["js/wordle-grid.js"],ex:["js/extra-modes.js"],cl:["js/cloud.js"],ar:["js/arcade.js"],so:["js/social.js"]};
 const lazyP={},lazyOk={};
-const hasMode=k=>(k==="kr"&&typeof krStart==="function"&&!!syncKD())||(k==="ol"&&typeof olSetup==="function")||(k==="wg"&&typeof wordleSetup==="function")||(k==="ex"&&typeof hlSetup==="function")||(k==="cl"&&typeof YKBCloud==="object"&&!!YKBCloud);
+const hasMode=k=>(k==="kr"&&typeof krStart==="function"&&!!syncKD())||(k==="ol"&&typeof olSetup==="function")||(k==="wg"&&typeof wordleSetup==="function")||(k==="ex"&&typeof hlSetup==="function")||(k==="cl"&&typeof YKBCloud==="object"&&!!YKBCloud)||(k==="ar"&&typeof gntStart==="function")||(k==="so"&&typeof lgRender==="function");
 function modeReady(k){
  if(lazyOk[k]||hasMode(k)){lazyOk[k]=true;if(k==="kr")syncKD();return Promise.resolve(true)}
  if(lazyP[k])return lazyP[k];
@@ -166,24 +168,28 @@ function runLazy(k,fn,showLoad){
 }
 const UNSAFE_KEYS=new Set(["__proto__","constructor","prototype"]);
 const safeAssign=(dst,src)=>{if(!src||typeof src!=="object"||Array.isArray(src))return dst;for(const k of Object.keys(src)){if(!UNSAFE_KEYS.has(k))dst[k]=src[k]}return dst};
-let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
-let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[],album:{},quests:{},qxp:0,hlb:0,hlg:0,brb:0,brg:0,mxg:0,mxfull:0};
+let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true,cbk:"classic"};
+let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[],album:{},quests:{},qxp:0,hlb:0,hlg:0,brb:0,brg:0,mxg:0,mxfull:0,gnt:{},gntb:0,drf:0,drfb:0,tr:{},cbk:"classic",lgs:[],shc:0};
 try{safeAssign(cfg,JSON.parse(localStorage.getItem("ykb")||"{}"));safeAssign(ST,JSON.parse(localStorage.getItem("ykbs")||"{}"))}catch(e){}
 if(!Array.isArray(cfg.names))cfg.names=[];
+if(!cfg.cbk||typeof cfg.cbk!=="string")cfg.cbk="classic";
 if(!ST.daily||typeof ST.daily!=="object"||Array.isArray(ST.daily))ST.daily={};
 if(!ST.kdaily||typeof ST.kdaily!=="object"||Array.isArray(ST.kdaily))ST.kdaily={};
 if(!ST.album||typeof ST.album!=="object"||Array.isArray(ST.album))ST.album={};
 if(!ST.quests||typeof ST.quests!=="object"||Array.isArray(ST.quests))ST.quests={};
+if(!ST.gnt||typeof ST.gnt!=="object"||Array.isArray(ST.gnt))ST.gnt={};
+if(!ST.tr||typeof ST.tr!=="object"||Array.isArray(ST.tr))ST.tr={};
+if(!Array.isArray(ST.lgs))ST.lgs=[];
 if(!Array.isArray(ST.krseen))ST.krseen=[];
 if(!Array.isArray(ST.klog))ST.klog=[];
 if(cfg.hap===undefined)cfg.hap=true; /* vibration on by default; toggled independently of sound */
 const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),invOk=/^[a-z0-9]{6}$/.test(INV);if(invOk)cfg.mode="o";
-/* Challenge links: ?seed=abc123&m=c|p|s|w|g[&r=rounds|&j=solo run][&gd=grid difficulty][&p=pool][&d=YYYY-MM-DD]
-   ?seed (with a challengeable mode) arms a challenge: deterministic deck + clue order via the js/hash PRNG.
-   Daily is unified on the same mechanism already: its seed IS the date (reproducible offline). */
+/* Challenge links: ?seed=abc123&m=c|p|s|w|g|f|u[&r=rounds|&j=solo run][&gd=grid difficulty][&p=pool][&d=YYYY-MM-DD]
+   League invite links: ?league=ABC123 */
 const QP=new URLSearchParams(location.search);
+const LEAGUEQ=(QP.get("league")||"").toUpperCase(),LEAGUEOK=/^[A-Z0-9]{6}$/.test(LEAGUEQ);
 const SEEDQ=(QP.get("seed")||"").toLowerCase(),SEEDOK=/^[a-z0-9]{6}$/.test(SEEDQ);
-const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k","d","h","b","x","o"].includes(MODEQ),MODEOPEN=MODEOK&&!invOk;
+const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k","d","h","b","x","f","u","o"].includes(MODEQ),MODEOPEN=MODEOK&&!invOk;
 let CH=null;
 const isDayKey=k=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||k>dkey(new Date()))return false;const [y,m,d]=k.split("-").map(Number),dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d};
 const DAILYQ=QP.get("d")||"",DAILYOK=isDayKey(DAILYQ);
@@ -198,7 +204,7 @@ const gbest=d=>(ST.gbd&&ST.gbd[d])||(d==="m"?ST.gb||0:0);
 const save=()=>{try{localStorage.setItem("ykb",JSON.stringify(cfg))}catch(e){}};
 const sv=()=>{try{localStorage.setItem("ykbs",JSON.stringify(ST))}catch(e){}};
 if(MODEOPEN)cfg.mode=MODEQ;
-if(SEEDOK&&MODEOPEN&&["c","p","s","w","g"].includes(MODEQ)){CH={code:SEEDQ};
+if(SEEDOK&&MODEOPEN&&["c","p","s","w","g","f"].includes(MODEQ)){CH={code:SEEDQ};
   if(MODEQ==="s"){const j=+QP.get("j")||0;if([10,20,99].includes(j))cfg.sr=j}
   else{const r=+QP.get("r")||0;if([5,10,15,20,99].includes(r))cfg.R=r}
   const gd=QP.get("gd");if(MODEQ==="g"&&["e","m","h"].includes(gd))cfg.gd=gd;
@@ -258,9 +264,10 @@ function questBump(kind,val,mode){
  if(chg)sv();
 }
 function cloudPushScore(boardId,score){if(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.submitScore)YKBCloud.submitScore(boardId,score).catch(()=>{})}
+function cloudPostLeague(delta){if(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.postLeagueScores)YKBCloud.postLeagueScores(delta).catch(()=>{})}
 function cloudSyncSoft(){if(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.syncProfile)YKBCloud.syncProfile(true).catch(()=>{})}
 
-/* Named cues: oscillators + procedural stadium noise for whistle, crowd cheer, post clang, card flips, locks, and fanfares. */
+/* Named cues: oscillators + procedural stadium noise for whistle, crowd cheer, post clang, card flips, locks, draft links, trophy fanfares. */
 const CUES={
  goal:pts=>({from:620+(pts||0)*3,to:880+(pts||0)*5,dur:.18,type:"triangle",vol:.13}),
  miss:{from:180,to:90,dur:.3,type:"square",vol:.1},
@@ -268,8 +275,11 @@ const CUES={
  clang:{from:440,to:110,dur:.22,type:"sawtooth",vol:.08},
  flip:{from:520,to:740,dur:.07,type:"triangle",vol:.07},
  lock:{notes:[320,480],dur:.07,gap:.05,type:"triangle",vol:.09},
+ draft:{notes:[260,390],dur:.08,gap:.045,type:"triangle",vol:.09},
+ link:{notes:[520,680,860],dur:.08,gap:.04,type:"sine",vol:.08},
  tick:{from:880,dur:.055,type:"sine",vol:.06},
  quest:{notes:[523,659,784],dur:.12,gap:.07,type:"triangle",vol:.1},
+ trophy:{notes:[523,659,784,988,1047],dur:.16,gap:.08,type:"triangle",vol:.11},
  rankup:{notes:[523,659,784,1047],dur:.18,gap:.09,type:"triangle",vol:.11},
  finish:{notes:[784,988,1175,1568],dur:.16,gap:.1,type:"triangle",vol:.09}
 };

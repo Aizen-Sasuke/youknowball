@@ -12,15 +12,15 @@ const src = readFileSync(file, "utf8");
 
 let data;
 try {
-  data = new Function(src + ";\nreturn { RAW, SPR, LG, CURRENT, DATA_UPDATED };")();
+  data = new Function(src + ";\nreturn { RAW, SPR, LG, CURRENT, DATA_UPDATED, COMP: (typeof COMP==='object'?COMP:{}) };")();
 } catch (e) {
   console.error("FAIL  data.js does not evaluate:", e.message);
   process.exit(1);
 }
-const { RAW, SPR, LG, CURRENT, DATA_UPDATED } = data;
+const { RAW, SPR, LG, CURRENT, DATA_UPDATED, COMP } = data;
 
 const LEAGUES = new Set(["PL", "LL", "SA", "BL", "L1", "OT"]);
-const EXPECTED_ROWS = 354;
+const EXPECTED_ROWS = 483;
 
 const fails = [];
 let shown = 0;
@@ -145,9 +145,18 @@ else bad("row count", "got " + recs.length + ", expected " + EXPECTED_ROWS);
   else if (entries.length) ok("every CURRENT value is a non-empty string");
 }
 
+// ---- v67 expansion map: COMP resolves to real players ----
+{
+  const names = new Set(recs.map(p => p.n));
+  const compEntries = Object.entries(COMP || {});
+  const strayComp = compEntries.filter(([k]) => !names.has(k)).map(([k]) => k);
+  if (strayComp.length) bad("every COMP key resolves to a real player", strayComp.join(", "));
+  else ok("COMP metadata valid", compEntries.length + " extended league tags");
+}
+
 console.log("");
 if (fails.length) {
   console.error(fails.length + " check(s) FAILED: " + fails.join(", "));
   process.exit(1);
 }
-console.log("All data checks passed — " + recs.length + " players, " + Object.keys(LG).length + " league tags, " + SPR.split("\n").filter(l => l.trim()).length + " special clues, " + Object.keys(CURRENT || {}).length + " current-club entries.");
+console.log("All data checks passed — " + recs.length + " players, " + Object.keys(LG).length + " league tags, " + Object.keys(COMP || {}).length + " extended comps, " + SPR.split("\n").filter(l => l.trim()).length + " special clues, " + Object.keys(CURRENT || {}).length + " current-club entries.");

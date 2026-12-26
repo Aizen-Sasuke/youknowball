@@ -26,6 +26,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidLeagueCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -44,9 +48,22 @@ service cloud.firestore {
 
     function isValidScoreForBoard(boardId, score) {
       return (boardId.matches('^kr-.*$') && isIntInRange(score, 0, 700))
-        || (boardId == 'br-best' && isIntInRange(score, 0, 100))
+        || (boardId.matches('^gauntlet-.*$') && isIntInRange(score, 0, 500))
+        || ((boardId == 'br-best' || boardId == 'draft-best') && isIntInRange(score, 0, 100))
         || (boardId == 'grid-best' && isIntInRange(score, 0, 9))
-        || (!boardId.matches('^kr-.*$') && boardId != 'br-best' && boardId != 'grid-best' && isIntInRange(score, 0, 50000));
+        || (!boardId.matches('^kr-.*$') && !boardId.matches('^gauntlet-.*$') && boardId != 'br-best' && boardId != 'draft-best' && boardId != 'grid-best' && isIntInRange(score, 0, 50000));
+    }
+
+    function isLeagueOwner(leagueId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/leagues/$(leagueId))
+        && get(/databases/$(database)/documents/leagues/$(leagueId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isLeagueMember(leagueId) {
+      return isSignedIn()
+        && (exists(/databases/$(database)/documents/leagues/$(leagueId)/members/$(request.auth.uid))
+          || isLeagueOwner(leagueId));
     }
 
     function isValidUserProfile(data, userId) {
@@ -59,7 +76,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'displayName', 'games', 'solved', 'bestStreak',
           'soloBest', 'krillionBest', 'gridBest', 'holBest', 'brBest',
-          'mxDone', 'questXp', 'rankTitle', 'album', 'dailyKeys',
+          'mxDone', 'gauntletBest', 'draftBest', 'questXp', 'rankTitle',
+          'cardBack', 'album', 'trophies', 'dailyKeys',
           'updatedAt', 'createdAt'
         ])
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
@@ -74,9 +92,13 @@ service cloud.firestore {
         && isIntInRange(data.holBest, 0, 5000)
         && isIntInRange(data.brBest, 0, 100)
         && isIntInRange(data.mxDone, 0, 10000)
+        && (!('gauntletBest' in data) || isIntInRange(data.gauntletBest, 0, 500))
+        && (!('draftBest' in data) || isIntInRange(data.draftBest, 0, 100))
         && isIntInRange(data.questXp, 0, 1000000)
         && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 32
-        && isBoundedStrList(data.album, 400)
+        && (!('cardBack' in data) || (data.cardBack is string && data.cardBack.size() >= 1 && data.cardBack.size() <= 24 && data.cardBack.matches('^[a-z0-9_\\-]+$')))
+        && isBoundedStrList(data.album, 700)
+        && (!('trophies' in data) || isBoundedStrList(data.trophies, 40))
         && isBoundedStrList(data.dailyKeys, 366)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -101,6 +123,53 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidLeagueCodeDoc(data, code) {
+      return data.keys().hasAll(['code', 'leagueId', 'name', 'ownerUid', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'leagueId', 'name', 'ownerUid', 'updatedAt'])
+        && data.code is string && data.code == code && isValidLeagueCode(data.code)
+        && data.leagueId is string && data.leagueId.size() >= 1 && data.leagueId.size() <= 64 && isValidId(data.leagueId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 40
+        && data.ownerUid is string && data.ownerUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeagueDoc(data, leagueId) {
+      return data.keys().hasAll(['leagueId', 'name', 'code', 'ownerUid', 'weekKey', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['leagueId', 'name', 'code', 'ownerUid', 'weekKey', 'createdAt', 'updatedAt'])
+        && data.leagueId is string && data.leagueId == leagueId && data.leagueId.size() <= 64 && isValidId(data.leagueId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 40
+        && isValidLeagueCode(data.code)
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.weekKey is string && data.weekKey.matches('^[0-9]{4}-W[0-9]{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeagueMember(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'rankTitle', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'rankTitle', 'joinedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+        && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 32
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidLeagueScore(data) {
+      return data.keys().hasAll(['uid', 'weekKey', 'displayName', 'rankTitle', 'gauntlet', 'krillion', 'draft', 'solo', 'total', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'weekKey', 'displayName', 'rankTitle', 'gauntlet', 'krillion', 'draft', 'solo', 'total', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid
+        && data.weekKey is string && data.weekKey.matches('^([0-9]{4}-W[0-9]{2}|ALL)$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+        && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 32
+        && isIntInRange(data.gauntlet, 0, 500)
+        && isIntInRange(data.krillion, 0, 700)
+        && isIntInRange(data.draft, 0, 100)
+        && isIntInRange(data.solo, 0, 50000)
+        && isIntInRange(data.total, 0, 60000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Private per-user sync profiles (strictly owner-only, no list scraping)
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -121,7 +190,8 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'games', 'solved', 'bestStreak',
           'soloBest', 'krillionBest', 'gridBest', 'holBest', 'brBest',
-          'mxDone', 'questXp', 'rankTitle', 'album', 'dailyKeys', 'updatedAt'
+          'mxDone', 'gauntletBest', 'draftBest', 'questXp', 'rankTitle',
+          'cardBack', 'album', 'trophies', 'dailyKeys', 'updatedAt'
         ]);
       allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
     }
@@ -151,6 +221,102 @@ service cloud.firestore {
           'displayName', 'score', 'rankTitle', 'updatedAt'
         ]);
       allow delete: if isVerified() && isValidBoardId(boardId) && isValidId(userId) && isOwner(userId);
+    }
+
+    // Exact-code lookup for Friend Leagues (no list scraping)
+    match /leagueCodes/{code} {
+      allow get: if isSignedIn() && isValidLeagueCode(code);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidLeagueCode(code)
+        && isValidLeagueCodeDoc(incoming(), code)
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/leagues/$(incoming().leagueId));
+      allow update: if isVerified()
+        && isValidLeagueCode(code)
+        && existing().ownerUid == request.auth.uid
+        && isValidLeagueCodeDoc(incoming(), code)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().leagueId == existing().leagueId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if isVerified() && isValidLeagueCode(code) && existing().ownerUid == request.auth.uid;
+    }
+
+    // Private Friend Leagues & Master Gate subcollections
+    match /leagues/{leagueId} {
+      allow get: if isValidId(leagueId) && isLeagueMember(leagueId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(leagueId)
+        && isValidLeagueDoc(incoming(), leagueId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(leagueId)
+        && existing().ownerUid == request.auth.uid
+        && isValidLeagueDoc(incoming(), leagueId)
+        && incoming().leagueId == existing().leagueId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'weekKey', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(leagueId) && existing().ownerUid == request.auth.uid;
+
+      match /members/{userId} {
+        allow get: if isValidId(leagueId) && isValidId(userId) && isLeagueMember(leagueId);
+        allow list: if isValidId(leagueId) && isLeagueMember(leagueId);
+        allow create: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidLeagueMember(incoming(), userId)
+          && incoming().joinedAt == request.time
+          && (exists(/databases/$(database)/documents/leagues/$(leagueId))
+            || existsAfter(/databases/$(database)/documents/leagues/$(leagueId)));
+        allow update: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidLeagueMember(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'rankTitle']);
+        allow delete: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(userId)
+          && (isOwner(userId) || isLeagueOwner(leagueId));
+      }
+
+      match /scores/{entryId} {
+        allow get: if isValidId(leagueId) && isValidId(entryId) && isLeagueMember(leagueId);
+        allow list: if isValidId(leagueId) && isLeagueMember(leagueId) && resource.data.total >= 0;
+        allow create: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(entryId)
+          && isLeagueMember(leagueId)
+          && isValidLeagueScore(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(entryId)
+          && isLeagueMember(leagueId)
+          && existing().uid == request.auth.uid
+          && isValidLeagueScore(incoming())
+          && incoming().uid == existing().uid
+          && incoming().weekKey == existing().weekKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'rankTitle', 'gauntlet', 'krillion', 'draft', 'solo', 'total', 'updatedAt'
+          ]);
+        allow delete: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(entryId)
+          && (existing().uid == request.auth.uid || isLeagueOwner(leagueId));
+      }
     }
   }
 }
