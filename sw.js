@@ -1,7 +1,7 @@
 /* YouKnowBall service worker - slim core precache + idle offline warm-up.
    Immutable versioned files and fonts serve cache-first with zero background refetch. */
-const VER = "ykb-v65";
-const XV = "65";
+const VER = "ykb-v66";
+const XV = "66";
 
 const SHELL = [
   "./",
@@ -43,6 +43,8 @@ const OPTIONAL_SHELL = [
   "js/krillion.js?v=" + XV,
   "js/online.js?v=" + XV,
   "js/wordle-grid.js?v=" + XV,
+  "js/extra-modes.js?v=" + XV,
+  "js/cloud.js?v=" + XV,
   "js/qrcode.js?v=" + XV,
   "media/krillion/krillion-bg.webp",
   "media/krillion/rare-crest.webp",

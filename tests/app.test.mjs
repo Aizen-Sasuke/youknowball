@@ -337,7 +337,7 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.match(home.headers.get("vary") || "", /accept-encoding/i);
   assert.equal(home.headers.get("content-encoding"), "gzip");
 
-  const coreBr = await fetch(`${baseUrl}/js/core.js?v=65`, { headers: { "Accept-Encoding": "br, gzip" } });
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=66`, { headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(coreBr.status, 200);
   assert.equal(coreBr.headers.get("content-encoding"), "br");
   assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
@@ -381,20 +381,20 @@ test("server.js serves public assets with security headers and blocks private fi
 
   for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
     const diskBuf = fs.readFileSync(path.join(ROOT, rel));
-    const brRaw = await rawGet(`/${rel}?v=65`, { headers: { "Accept-Encoding": "br" } });
+    const brRaw = await rawGet(`/${rel}?v=66`, { headers: { "Accept-Encoding": "br" } });
     assert.equal(brRaw.status, 200);
     assert.equal(brRaw.headers["content-encoding"], "br");
     assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
 
-    const gzRaw = await rawGet(`/${rel}?v=65`, { headers: { "Accept-Encoding": "gzip" } });
+    const gzRaw = await rawGet(`/${rel}?v=66`, { headers: { "Accept-Encoding": "gzip" } });
     assert.equal(gzRaw.status, 200);
     assert.equal(gzRaw.headers["content-encoding"], "gzip");
     assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
   }
 
-  const headRes = await rawGet("/js/core.js?v=65", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  const headRes = await rawGet("/js/core.js?v=66", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers["content-encoding"], undefined);
   assert.equal(headRes.body.length, 0);
@@ -674,7 +674,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   vm.runInContext(swCode, swCtx, { filename: "sw.js" });
 
   // Immutable cached hit makes zero network requests
-  const coreUrl = "https://ykb.test/js/core.js?v=65";
+  const coreUrl = "https://ykb.test/js/core.js?v=66";
   cacheStore.set(coreUrl, makeRes(200, "basic"));
   let responded = null;
   handlers.fetch({
@@ -727,7 +727,9 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
   assert.ok(waited, "WARM should run on normal 4g connections");
   await waited;
-  assert.ok(added.includes("js/krillion-data.js?v=65"));
+  assert.ok(added.includes("js/krillion-data.js?v=66"));
+  assert.ok(added.includes("js/extra-modes.js?v=66"));
+  assert.ok(added.includes("js/cloud.js?v=66"));
 });
 
 test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
@@ -1083,6 +1085,81 @@ test("v65 Krillion cards group header, result slabs, balanced action rows, and f
   assert.match(allHtml, /kall-list/);
   assert.match(allHtml, /class="kacts"><button class="btn" id="kback"/);
 });
+
+test("v66 expansion: Higher-or-Lower, Blind Rank, Missing XI, Album, Quests, Online Krillion & cloud setup", () => {
+  const c = loadAppContext([...APP_SCRIPTS.slice(0, -1), "js/extra-modes.js", "js/app.js"]);
+
+  // Hub displays 11 modes, Daily Quests strip, and Album/Leaderboard/Cloud Sync actions
+  const hub = vm.runInContext("hubHtml()", c);
+  assert.equal(vm.runInContext("MODES.length", c), 11);
+  assert.match(hub, /quests-card/);
+  assert.match(hub, /id="halbum"/);
+  assert.match(hub, /id="hlb"/);
+  assert.match(hub, /id="hsync"/);
+
+  // Higher-or-Lower factual duel & streak tracking
+  vm.runInContext('ST.album = {}; ST.hlb = 0; cfg.hlm = "yr"; hlStart();', c);
+  assert.equal(vm.runInContext("S.ph", c), "hl");
+  const expectedDir = vm.runInContext("(+HL.right.yr > +HL.left.yr) ? 'hi' : (+HL.right.yr < +HL.left.yr ? 'lo' : 'eq')", c);
+  vm.runInContext(`hlGuess("${expectedDir}");`, c);
+  assert.equal(vm.runInContext("HL.lastOk", c), true);
+  assert.equal(vm.runInContext("HL.streak", c), 1);
+  assert.ok(vm.runInContext("albumCount()", c) >= 2, "Higher-or-Lower correct guess should unlock stickers");
+  assert.match(c.document.getElementById("app").innerHTML, /vs-wrap/);
+
+  // Blind Rank 5-slot locking & bounded 0..100 score
+  vm.runInContext('cfg.brt = "clubs"; brStart();', c);
+  assert.equal(vm.runInContext("S.ph", c), "br");
+  for (let i = 0; i < 5; i++) vm.runInContext(`brPlace(${i});`, c);
+  assert.equal(vm.runInContext("BR.done", c), true);
+  const brScore = vm.runInContext("BR.score", c);
+  assert.ok(brScore >= 0 && brScore <= 100, `expected Blind Rank score in [0,100], got ${brScore}`);
+  assert.match(c.document.getElementById("app").innerHTML, /br-res/);
+
+  // Missing XI 4-3-3 tactical pitch solvability & slot fill
+  vm.runInContext('cfg.mxd = "6"; cfg.mxs = "auto"; mxStart();', c);
+  assert.equal(vm.runInContext("S.ph", c), "mx");
+  assert.equal(vm.runInContext("MX.slots.length", c), 11);
+  assert.equal(vm.runInContext("MX.slots.filter(s => s.filled).length", c), 5);
+  assert.equal(vm.runInContext("MX.slots.every(s => !!s.target)", c), true, "all 11 XI slots must have valid target players");
+  assert.match(c.document.getElementById("app").innerHTML, /mx-pitch/);
+
+  // Album filter & card rendering
+  vm.runInContext('S = { ph: "album" }; albumRender();', c);
+  const alHtml = c.document.getElementById("app").innerHTML;
+  assert.match(alHtml, /album-grid/);
+  assert.match(alHtml, /al-card on/);
+  assert.match(alHtml, /al-card off/);
+
+  // Daily Quests determinism & one-time XP claim
+  const qsA = vm.runInContext('dailyQuests("2026-12-26").map(q => q.id)', c);
+  const qsB = vm.runInContext('dailyQuests("2026-12-26").map(q => q.id)', c);
+  assert.equal(qsA.length, 3);
+  assert.deepEqual(Array.from(qsA), Array.from(qsB));
+  vm.runInContext('ST.qxp = 0; ST.quests = {};', c);
+  const firstQuest = vm.runInContext('dailyQuests()[0]', c);
+  const xpBefore = vm.runInContext('ST.qxp', c);
+  vm.runInContext(`questBump("${firstQuest.kind}", ${firstQuest.goal}, "max"); questBump("${firstQuest.kind}", ${firstQuest.goal}, "max");`, c);
+  assert.equal(vm.runInContext("ST.qxp", c), xpBefore + firstQuest.xp, "quest XP should be awarded once per day");
+
+  // Audio cue definitions exist
+  for (const name of ["clang", "flip", "lock", "quest", "rankup"]) {
+    assert.ok(vm.runInContext(`Boolean(CUES["${name}"])`, c), `missing cue definition: ${name}`);
+  }
+
+  // Online Krillion snapshot sanitization
+  const cleanKr = vm.runInContext('cleanSnap({ ph: "play", r: 1, N: 7, gmode: "kr", set: { r: 7, sp: 25, gmode: "kr" }, kr: { q: "Name a club", id: "fc-test", count: 12 }, sc: [["Ana", 85, "p1", null]] })', c);
+  assert.equal(cleanKr.gmode, "kr");
+  assert.equal(cleanKr.set.gmode, "kr");
+  assert.equal(cleanKr.kr.q, "Name a club");
+  assert.equal(cleanKr.kr.count, 12);
+
+  // Firebase config & rules files exist
+  for (const rel of ["js/cloud.js", "firebase-applet-config.json", "firestore.rules", "firebase-blueprint.json", "security_spec.md"]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing required Firebase file: ${rel}`);
+  }
+});
+
 
 
 

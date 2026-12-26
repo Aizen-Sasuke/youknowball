@@ -11,6 +11,7 @@ const PUBLIC_FILES = new Set([
   "index.html",
   "404.html",
   "config.js",
+  "firebase-applet-config.json",
   "sw.js",
   "manifest.webmanifest",
   "icon.svg",
@@ -184,12 +185,13 @@ const STATIC_OPTIONS = {
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.googleusercontent.com",
   "media-src 'self' blob:",
   "font-src 'self'",
   "connect-src 'self' https: wss:",
+  "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

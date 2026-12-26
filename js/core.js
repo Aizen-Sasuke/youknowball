@@ -140,9 +140,9 @@ let qrP=null,peerP=null;
 const qrReady=()=>typeof qrcode==="function"?Promise.resolve(true):(qrP||(qrP=loadJs("js/qrcode.js"+VQ).then(()=>true,()=>{qrP=null;return false})));
 const PEER_SRI="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR";
 const peerReady=()=>window.Peer?Promise.resolve(true):(peerP||(peerP=loadJs("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",PEER_SRI).then(()=>true,()=>{peerP=null;return false})));
-const LAZY={kr:["js/krillion-data.js","js/krillion.js"],ol:["js/online.js"],wg:["js/wordle-grid.js"]};
+const LAZY={kr:["js/krillion-data.js","js/krillion.js"],ol:["js/online.js"],wg:["js/wordle-grid.js"],ex:["js/extra-modes.js"],cl:["js/cloud.js"]};
 const lazyP={},lazyOk={};
-const hasMode=k=>(k==="kr"&&typeof krStart==="function"&&!!syncKD())||(k==="ol"&&typeof olSetup==="function")||(k==="wg"&&typeof wordleSetup==="function");
+const hasMode=k=>(k==="kr"&&typeof krStart==="function"&&!!syncKD())||(k==="ol"&&typeof olSetup==="function")||(k==="wg"&&typeof wordleSetup==="function")||(k==="ex"&&typeof hlSetup==="function")||(k==="cl"&&typeof YKBCloud==="object"&&!!YKBCloud);
 function modeReady(k){
  if(lazyOk[k]||hasMode(k)){lazyOk[k]=true;if(k==="kr")syncKD();return Promise.resolve(true)}
  if(lazyP[k])return lazyP[k];
@@ -167,11 +167,13 @@ function runLazy(k,fn,showLoad){
 const UNSAFE_KEYS=new Set(["__proto__","constructor","prototype"]);
 const safeAssign=(dst,src)=>{if(!src||typeof src!=="object"||Array.isArray(src))return dst;for(const k of Object.keys(src)){if(!UNSAFE_KEYS.has(k))dst[k]=src[k]}return dst};
 let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true};
-let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[]};
+let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[],album:{},quests:{},qxp:0,hlb:0,hlg:0,brb:0,brg:0,mxg:0,mxfull:0};
 try{safeAssign(cfg,JSON.parse(localStorage.getItem("ykb")||"{}"));safeAssign(ST,JSON.parse(localStorage.getItem("ykbs")||"{}"))}catch(e){}
 if(!Array.isArray(cfg.names))cfg.names=[];
 if(!ST.daily||typeof ST.daily!=="object"||Array.isArray(ST.daily))ST.daily={};
 if(!ST.kdaily||typeof ST.kdaily!=="object"||Array.isArray(ST.kdaily))ST.kdaily={};
+if(!ST.album||typeof ST.album!=="object"||Array.isArray(ST.album))ST.album={};
+if(!ST.quests||typeof ST.quests!=="object"||Array.isArray(ST.quests))ST.quests={};
 if(!Array.isArray(ST.krseen))ST.krseen=[];
 if(!Array.isArray(ST.klog))ST.klog=[];
 if(cfg.hap===undefined)cfg.hap=true; /* vibration on by default; toggled independently of sound */
@@ -181,7 +183,7 @@ const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),i
    Daily is unified on the same mechanism already: its seed IS the date (reproducible offline). */
 const QP=new URLSearchParams(location.search);
 const SEEDQ=(QP.get("seed")||"").toLowerCase(),SEEDOK=/^[a-z0-9]{6}$/.test(SEEDQ);
-const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k","d","o"].includes(MODEQ),MODEOPEN=MODEOK&&!invOk;
+const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k","d","h","b","x","o"].includes(MODEQ),MODEOPEN=MODEOK&&!invOk;
 let CH=null;
 const isDayKey=k=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||k>dkey(new Date()))return false;const [y,m,d]=k.split("-").map(Number),dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d};
 const DAILYQ=QP.get("d")||"",DAILYOK=isDayKey(DAILYQ);
@@ -219,15 +221,75 @@ function applyOpts(){const r=document.documentElement;if(cfg.cb)r.dataset.cb="1"
 setTheme(cfg.light===true,false);applyOpts();
 const setErr=(id,m)=>{const e=$(id);if(e)e.textContent=m;else if(m)toast(m)};
 function beep(f,d,t){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();const o=ax.createOscillator(),g=ax.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(ax.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ax.currentTime+d);o.stop(ax.currentTime+d)}catch(e){}}
-/* Named cues: one envelope per event, with optional pitch sweep and a short arpeggio. */
+/* Player Album & Daily Quests helpers (local-first; synced opportunistically when signed in) */
+function albumUnlock(p){
+ const name=typeof p==="string"?p:(p&&p.n);if(!name)return false;
+ if(!ST.album||typeof ST.album!=="object"||Array.isArray(ST.album))ST.album={};
+ if(ST.album[name])return false;
+ ST.album[name]=Date.now();sv();return true;
+}
+const albumCount=()=>Object.keys(ST.album||{}).length;
+const QPOOL=[
+ {id:"solve3",kind:"solve",goal:3,xp:60,label:"Solve 3 players in any clue mode"},
+ {id:"legend1",kind:"legend",goal:1,xp:70,label:"Unlock or solve 1 Legend tier player"},
+ {id:"kr180",kind:"kr",goal:180,xp:80,label:"Score 180+ in a Krillion dive"},
+ {id:"hol4",kind:"hol",goal:4,xp:70,label:"Reach a 4 streak in Higher-or-Lower"},
+ {id:"br70",kind:"br",goal:70,xp:80,label:"Score 70+ in a Blind Rank run"},
+ {id:"mx1",kind:"mx",goal:1,xp:90,label:"Finish a Missing XI pitch"},
+ {id:"grid5",kind:"grid",goal:5,xp:75,label:"Fill 5+ boxes in a Grid game"},
+ {id:"wordle1",kind:"wd",goal:1,xp:70,label:"Crack a Wordle puzzle"}
+];
+function dailyQuests(key){
+ const k=key||dkey(new Date());
+ const prev=seed;seed=hs("ykb-q:"+k);
+ const picked=shuf(QPOOL).slice(0,3);seed=prev;
+ const day=(ST.quests&&ST.quests[k])||{};
+ return picked.map(q=>{const cur=Math.min(q.goal,+(day[q.id]||0)),done=cur>=q.goal,claimed=!!(day["c_"+q.id]);return Object.assign({},q,{cur,done,claimed})});
+}
+function questBump(kind,val,mode){
+ const k=dkey(new Date());
+ ST.quests=ST.quests||{};const day=ST.quests[k]||(ST.quests[k]={});
+ const qs=dailyQuests(k);let chg=false;
+ qs.forEach(q=>{
+  if(q.kind!==kind)return;
+  const nxt=mode==="max"?Math.max(+(day[q.id]||0),+val||0):(+(day[q.id]||0)+(+val||1));
+  if(nxt>(+(day[q.id]||0))){day[q.id]=Math.min(q.goal,nxt);chg=true;if(day[q.id]>=q.goal&&!day["c_"+q.id]){day["c_"+q.id]=1;ST.qxp=(ST.qxp||0)+q.xp;cue("quest");toast("Quest complete (+ "+q.xp+" XP): "+q.label)}}
+ });
+ if(chg)sv();
+}
+function cloudPushScore(boardId,score){if(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.submitScore)YKBCloud.submitScore(boardId,score).catch(()=>{})}
+function cloudSyncSoft(){if(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.syncProfile)YKBCloud.syncProfile(true).catch(()=>{})}
+
+/* Named cues: oscillators + procedural stadium noise for whistle, crowd cheer, post clang, card flips, locks, and fanfares. */
 const CUES={
  goal:pts=>({from:620+(pts||0)*3,to:880+(pts||0)*5,dur:.18,type:"triangle",vol:.13}),
- miss:{from:180,to:90,dur:.3,type:"square",vol:.11},
- reject:{from:150,to:70,dur:.24,type:"square",vol:.10},
- tick:{from:880,dur:.06,type:"sine",vol:.06},
+ miss:{from:180,to:90,dur:.3,type:"square",vol:.1},
+ reject:{from:150,to:70,dur:.24,type:"square",vol:.09},
+ clang:{from:440,to:110,dur:.22,type:"sawtooth",vol:.08},
+ flip:{from:520,to:740,dur:.07,type:"triangle",vol:.07},
+ lock:{notes:[320,480],dur:.07,gap:.05,type:"triangle",vol:.09},
+ tick:{from:880,dur:.055,type:"sine",vol:.06},
+ quest:{notes:[523,659,784],dur:.12,gap:.07,type:"triangle",vol:.1},
+ rankup:{notes:[523,659,784,1047],dur:.18,gap:.09,type:"triangle",vol:.11},
  finish:{notes:[784,988,1175,1568],dur:.16,gap:.1,type:"triangle",vol:.09}
 };
-function cue(name,arg){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();const c=typeof CUES[name]==="function"?CUES[name](arg):CUES[name];if(!c)return;const t0=ax.currentTime,notes=c.notes||[c.from];notes.forEach((from,k)=>{const t=t0+(c.gap||0)*k,o=ax.createOscillator(),g=ax.createGain();o.type=c.type||"sine";o.frequency.setValueAtTime(from,t);if(c.to)o.frequency.exponentialRampToValueAtTime(c.to,t+c.dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c.vol||.1,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+c.dur);o.connect(g);g.connect(ax.destination);o.start(t);o.stop(t+c.dur+.02)})}catch(e){}}
+function playNoise(dur,freq,q,vol,attack){
+ if(!cfg.snd||!ax)return;
+ try{
+  const sr=ax.sampleRate||44100,len=Math.max(1,Math.floor(sr*dur)),buf=ax.createBuffer(1,len,sr),ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*0.65;
+  const src=ax.createBufferSource();src.buffer=buf;
+  const f=ax.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(freq,ax.currentTime);f.Q.setValueAtTime(q||1.2,ax.currentTime);
+  const g=ax.createGain();g.gain.setValueAtTime(0,ax.currentTime);
+  g.gain.linearRampToValueAtTime(vol||.08,ax.currentTime+(attack||.04));
+  g.gain.exponentialRampToValueAtTime(.0001,ax.currentTime+dur);
+  src.connect(f);f.connect(g);g.connect(ax.destination);src.start();src.stop(ax.currentTime+dur+.02);
+ }catch(e){}
+}
+function cue(name,arg){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();
+ if(name==="whistle"){const t0=ax.currentTime;[2780,2960].forEach(fr=>{const o=ax.createOscillator(),g=ax.createGain();o.type="sine";o.frequency.setValueAtTime(fr,t0);o.frequency.linearRampToValueAtTime(fr+110,t0+.14);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.055,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+.26);o.connect(g);g.connect(ax.destination);o.start(t0);o.stop(t0+.28)});playNoise(.2,2850,6,.03,.015);return}
+ if(name==="cheer"){playNoise(.65,1150,.9,.085,.12);cue("goal",arg||20);return}
+ const c=typeof CUES[name]==="function"?CUES[name](arg):CUES[name];if(!c)return;const t0=ax.currentTime,notes=c.notes||[c.from];notes.forEach((from,k)=>{const t=t0+(c.gap||0)*k,o=ax.createOscillator(),g=ax.createGain();o.type=c.type||"sine";o.frequency.setValueAtTime(from,t);if(c.to)o.frequency.exponentialRampToValueAtTime(c.to,t+c.dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c.vol||.1,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+c.dur);o.connect(g);g.connect(ax.destination);o.start(t);o.stop(t+c.dur+.02)})}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!ax)return;if(document.hidden)ax.suspend().catch(()=>{});else if(cfg.snd)ax.resume().catch(()=>{})});
 
 /* haptics: distinct patterns; cfg.hap gates them separately from sound.

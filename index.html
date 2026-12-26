@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="YouKnowBall">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="css/fonts/anton-400-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="css/fonts/bricolage-var-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="css/fonts/atkinson-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/main.css?v=65">
+<link rel="stylesheet" href="css/main.css?v=66">
 <script>try{var yc=JSON.parse(localStorage.getItem("ykb")||"{}");document.documentElement.dataset.theme=yc.light===true?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head>
 <body>
@@ -29,7 +29,7 @@
 <header class="hero"><div class="heromain"><p class="eyebrow">The football quiz</p><h1 data-fit><span>You</span><span class="hl">Know</span><span>Ball</span></h1><p class="tag">Five clues. Seven prompts. Rare answers.</p></div></header>
 <details class="how" id="howmain"><summary>How to play</summary><p>Type any answer that fits — accents, nicknames and small typos are fine, and if several players match you get to choose. Classic: guess the footballer from five clues, fewer clues means more points. Krillion: seven prompts where rarer correct answers score up to 100 each (700 total). Play solo, pass the phone, take a daily dive, or race friends online with a room code.</p></details>
 <main id="app"></main>
-<p class="foot"><a href="mailto:?subject=YouKnowBall%20player%20suggestion&body=Player%20name%3A%20%0AClub%20history%3A%20%0ANationality%3A%20%0APosition%3A%20%0AA%20fact%20or%20nickname%20for%20the%20first%20clue%3A%20">Suggest a player</a><span class="ver" id="ver">v65</span></p>
+<p class="foot"><a href="mailto:?subject=YouKnowBall%20player%20suggestion&body=Player%20name%3A%20%0AClub%20history%3A%20%0ANationality%3A%20%0APosition%3A%20%0AA%20fact%20or%20nickname%20for%20the%20first%20clue%3A%20">Suggest a player</a><span class="ver" id="ver">v66</span></p>
 <div id="live" class="sr" aria-live="polite"></div>
 </div>
 <nav id="tabbar" class="tabbar" aria-label="Main"><div class="tabbar-in">
@@ -38,12 +38,12 @@
 <button type="button" data-t="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 1 1 4.2 2.2c-1 .7-1.6 1.2-1.6 2.4"/><path d="M12 17.2h.01"/></svg><span>How to play</span></button>
 </div></nav>
 <script src="config.js"></script>
-<script src="js/data.js?v=65"></script>
-<script src="js/fx.js?v=65"></script>
-<script src="js/core.js?v=65"></script>
-<script src="js/ui.js?v=65"></script>
-<script src="js/classic.js?v=65"></script>
-<script src="js/app.js?v=65"></script>
+<script src="js/data.js?v=66"></script>
+<script src="js/fx.js?v=66"></script>
+<script src="js/core.js?v=66"></script>
+<script src="js/ui.js?v=66"></script>
+<script src="js/classic.js?v=66"></script>
+<script src="js/app.js?v=66"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>{const c=navigator.connection;if(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||"")))return;const w=()=>{const sw=r.active||navigator.serviceWorker.controller;if(sw)sw.postMessage({type:"WARM"})};if("requestIdleCallback" in window)requestIdleCallback(w,{timeout:4000});else setTimeout(w,2000)}).catch(()=>{}))</script>
 </body>
 </html>

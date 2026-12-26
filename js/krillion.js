@@ -85,7 +85,7 @@ function krStart(daily,dk){
  const deck=krPrompts(daily,key);
  if(deck.length<7){setErr("er","Not enough Krillion prompts in the answer bank.");return}
  S={ph:"kr",kr:{daily,dk:key,deck,i:0,phase:"preview",tl:KPREVIEW,end:Date.now()+KPREVIEW*1000,tries:0,typed:"",picks:[],confirm:null,ans:[],total:0,msg:""}};
- krSave();enter=true;draw();krTimer();
+ krSave();cue("whistle");enter=true;draw();krTimer();
 }
 function krTimer(){
  krStop();
@@ -420,7 +420,7 @@ function krResolve(i,typed){
  K.total+=pts;K.seenId=p.id;K.phase="result";
  K.msg=a?"+"+pts+" points · "+(KTL[KD.tiers.indexOf(pts)]||""):"0 points";
   K.resultAt=Date.now();
- if(a){beep(660,.15);buzz(VIB.solve);ST.kb=Math.max(ST.kb||0,K.total);sv();if(pts>=60)K.burst=pts;if(typeof fxEdge==="function")fxEdge(pts>=85?"rare":"goal");K.callout=pts>=100?"WORLDIE! +100":pts>=85?"PANENKA! +85":"+"+pts+" PTS"}else if(typeof fxEdge==="function")fxEdge("miss");
+ if(a){if(pts>=85)cue("cheer",pts);else cue("goal",pts);buzz(VIB.solve);ST.kb=Math.max(ST.kb||0,K.total);if(p.id.indexOf("pc-")===0){const mp=P.find(x=>x.n===a[0]);if(mp){albumUnlock(mp);if(tier(mp)===2)questBump("legend",1)}}sv();if(pts>=60)K.burst=pts;if(typeof fxEdge==="function")fxEdge(pts>=85?"rare":"goal");K.callout=pts>=100?"WORLDIE! +100":pts>=85?"PANENKA! +85":"+"+pts+" PTS"}else{cue("clang");if(typeof fxEdge==="function")fxEdge("miss")}
  if(krReelAllowed())krReelSet(K.ans[K.ans.length-1]);else krReel=null;
  krSave();krRender();
 }
@@ -453,7 +453,7 @@ function krFinish(){
  const K=S.kr,saved={s:K.total,g:K.ans.map(a=>a.pts),log:K.ans.map(a=>({q:a.q,id:a.id,pts:a.pts}))};
   (ST.klog=Array.isArray(ST.klog)?ST.klog:[]).unshift({d:K.daily?K.dk:"practice",t:Date.now(),s:K.total,g:saved.g,a:K.ans.map(a=>({q:a.q,typed:a.typed,name:a.name,pts:a.pts}))});if(ST.klog.length>30)ST.klog.length=30;
  if(K.daily){ST.kdaily=ST.kdaily||{};ST.kdaily[K.dk]=saved}
- ST.kg=(ST.kg||0)+1;ST.g=(ST.g||0)+1;ST.kb=Math.max(ST.kb||0,K.total);if(ST.rgk)ST.rgk=null;sv();if(typeof achCheck==="function")achCheck();
+ ST.kg=(ST.kg||0)+1;ST.g=(ST.g||0)+1;ST.kb=Math.max(ST.kb||0,K.total);questBump("kr",K.total,"max");if(K.daily&&K.dk)cloudPushScore("kr-"+K.dk,K.total);if(ST.rgk)ST.rgk=null;sv();if(typeof achCheck==="function")achCheck();cloudSyncSoft();
  K.phase="done";K.saved=saved;krRender();
 }
 function krSetup(h){

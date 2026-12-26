@@ -1,0 +1,156 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidBoardId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isBoundedStrList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidScoreForBoard(boardId, score) {
+      return (boardId.matches('^kr-.*$') && isIntInRange(score, 0, 700))
+        || (boardId == 'br-best' && isIntInRange(score, 0, 100))
+        || (boardId == 'grid-best' && isIntInRange(score, 0, 9))
+        || (!boardId.matches('^kr-.*$') && boardId != 'br-best' && boardId != 'grid-best' && isIntInRange(score, 0, 50000));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'games', 'solved', 'bestStreak',
+          'soloBest', 'krillionBest', 'gridBest', 'holBest', 'brBest',
+          'mxDone', 'questXp', 'rankTitle', 'album', 'dailyKeys',
+          'updatedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'games', 'solved', 'bestStreak',
+          'soloBest', 'krillionBest', 'gridBest', 'holBest', 'brBest',
+          'mxDone', 'questXp', 'rankTitle', 'album', 'dailyKeys',
+          'updatedAt', 'createdAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+        && isIntInRange(data.games, 0, 100000)
+        && isIntInRange(data.solved, 0, 100000)
+        && isIntInRange(data.bestStreak, 0, 5000)
+        && isIntInRange(data.soloBest, 0, 50000)
+        && isIntInRange(data.krillionBest, 0, 700)
+        && isIntInRange(data.gridBest, 0, 9)
+        && isIntInRange(data.holBest, 0, 5000)
+        && isIntInRange(data.brBest, 0, 100)
+        && isIntInRange(data.mxDone, 0, 10000)
+        && isIntInRange(data.questXp, 0, 1000000)
+        && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 32
+        && isBoundedStrList(data.album, 400)
+        && isBoundedStrList(data.dailyKeys, 366)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, boardId, userId) {
+      return data.keys().hasAll([
+          'uid', 'boardId', 'displayName', 'score', 'rankTitle',
+          'updatedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'boardId', 'displayName', 'score', 'rankTitle',
+          'updatedAt', 'createdAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == userId && data.uid == request.auth.uid
+        && data.boardId is string && data.boardId == boardId && isValidBoardId(data.boardId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
+        && isValidScoreForBoard(boardId, data.score)
+        && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private per-user sync profiles (strictly owner-only, no list scraping)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'games', 'solved', 'bestStreak',
+          'soloBest', 'krillionBest', 'gridBest', 'holBest', 'brBest',
+          'mxDone', 'questXp', 'rankTitle', 'album', 'dailyKeys', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Public non-PII global leaderboards (bounded queries enforced by client limit)
+    match /leaderboards/{boardId}/entries/{userId} {
+      allow get: if isValidBoardId(boardId) && isValidId(userId);
+      allow list: if isValidBoardId(boardId) && resource.data.boardId == boardId && resource.data.score >= 0;
+      allow create: if isVerified()
+        && isValidBoardId(boardId)
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), boardId, userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidBoardId(boardId)
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), boardId, userId)
+        && incoming().uid == existing().uid
+        && incoming().boardId == existing().boardId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().score >= existing().score
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'score', 'rankTitle', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidBoardId(boardId) && isValidId(userId) && isOwner(userId);
+    }
+  }
+}

@@ -28,9 +28,9 @@ else{seed=CH?hs(chSeedCode()):null;pool=P.filter(p=>inPool(p,cfg.pool)&&(mode!==
 S={ph:"play",mode,dk:key,pl:names.map(n=>({n,s:0})),deck:shuf(pool).slice(0,Math.min(R,pool.length)),i:0,sh:1,t:0,done:false,msg:"",err:"",last:-1,hl:false,cs:null,res:[],run:0,t0:0,dl:0,pen,ac,teams,T,solo:mode==="s"?{miss:0,endless:R>=99}:null};if(mode==="c"&&cfg.gmo==="sim"){S.sim=true;S.gs=Array(S.pl.length).fill(null);S.pend=0;S.step="gate"}enter=true;
 if(!S.deck.length){/* never let an empty pool start a round; go back and say why */
 S={ph:"setup"};enter=true;draw();setErr("er","No players match "+POOLNAME(cfg.pool)+(mode==="p"?" with a career path of 4+ clubs":"")+". Pick another filter (or Everyone).");return}
-draw()}
+draw();if(mode!=="w"&&mode!=="g")cue("whistle")}
 function classicGoal(){
-const p=S.deck[S.i],me=S.pl[S.t];stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);sv();achCheck();cue("goal",q);buzz(VIB.solve);confetti();S.fx="glow";draw();const anchor=$("app").querySelector(".pts")||$("app");if(typeof burst==="function")burst(anchor,16);if(typeof fxEdge==="function")fxEdge(S.run>=3?"rare":"goal");if(typeof fxCallout==="function")fxCallout(S.run>=2?"COMBO ×"+S.run:"+"+tot+" PTS",anchor,S.run>=2?"rare":"goal")}
+const p=S.deck[S.i],me=S.pl[S.t];stopT();const q=pts(),b=S.last===S.t?1:0,tb=tier(p),tot=q+b+tb;me.s+=tot;S.last=S.t;S.run++;S.done=true;S.res.push(S.sh);S.msg=me.n+" scored "+tot+" ("+q+(b?", +1 streak":"")+(tb?", +"+tb+" "+TN[tb].toLowerCase()+" bonus":"")+")";S.err="";ST.solved++;bumpDist(S.mode,S.sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;{const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1}const ms=Date.now()-S.t0;if(!ST.fast||ms<ST.fast)ST.fast=ms;ST.best=Math.max(ST.best,S.run);albumUnlock(p);questBump("solve",1);if(tb===2)questBump("legend",1);sv();achCheck();if(S.run>=3)cue("cheer",q);else cue("goal",q);buzz(VIB.solve);confetti();S.fx="glow";draw();const anchor=$("app").querySelector(".pts")||$("app");if(typeof burst==="function")burst(anchor,16);if(typeof fxEdge==="function")fxEdge(S.run>=3?"rare":"goal");if(typeof fxCallout==="function")fxCallout(S.run>=2?"COMBO ×"+S.run:"+"+tot+" PTS",anchor,S.run>=2?"rare":"goal")}
 function classicMiss(skip,pn){
 const me=S.pl[S.t];
 if(S.sh<5){S.sh++;S.t=(S.t+1)%S.pl.length;S.dl=0;S.err=(skip?"Skipped. ":"Not quite"+(pn?", minus 1. ":". "))+"Clue "+S.sh+" goes to "+S.pl[S.t].n+"."}
@@ -69,7 +69,7 @@ function simResolve(){ /* the single, shared reveal for this clue step */
   if(solvers.length){ /* one stats bump per solved round, exactly like the turn-based path */
     S.res.push(sh);S.msg=S.pl.filter((_,k)=>solvers.indexOf(k)>=0).map(x=>x.n).join(", ")+" solved it on clue "+sh;
     ST.solved++;bumpDist(S.mode,sh);ST.lg=ST.lg||{};ST.lg[p.lg]=(ST.lg[p.lg]||0)+1;
-    const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1;sv();achCheck();
+    const dc=Math.floor(+p.yr/10)*10;ST.era=ST.era||{};ST.era[dc]=(ST.era[dc]||0)+1;albumUnlock(p);questBump("solve",1);if(tier(p)===2)questBump("legend",1);sv();achCheck();
     cue("goal",Math.max.apply(null,solvers.map(k=>S.gs[k].pts)));buzz(VIB.solve);S.fx="glow"}
   else{S.run=0;S.last=-1;S.msg="Nobody got that one";if(sh>=5)S.res.push(0)}
   S.step="reveal";enter=true;draw();if(solvers.length){const anchor=$("app").querySelector(".rev")||$("app");if(typeof burst==="function")burst(anchor,16);if(typeof fxEdge==="function")fxEdge("goal");if(typeof fxCallout==="function")fxCallout("+"+Math.max.apply(null,solvers.map(k=>S.gs[k].pts))+" PTS",anchor,"goal")}else if(typeof fxEdge==="function")fxEdge("miss")}
@@ -81,8 +81,9 @@ function simRender(){
   if(!S.t0)S.t0=Date.now();
   const fresh=S.nk!==S.i+":"+S.sh;S.nk=S.i+":"+S.sh;
   const solved=S.gs.some(g=>g&&g.ok);
-  let h='<div class="card play sim hud-corners">'+chBanner()
+  let h='<div class="card play sim hud-corners kstyle">'+chBanner()
    +'<div class="hd bug"><span class="rd">Round <b>'+(S.i+1)+'</b> / '+N+'</span><span class="badge'+(tr===2?" h":"")+'">'+TN[tr]+(tr?" +"+tr:"")+'</span><span class="wp">'+(S.done?"Round over":'Worth <b>'+simPts()+'</b> '+(simPts()===1?"pt":"pts"))+'</span>'+(!S.done&&S.step==="input"&&S.T?'<span id="tl" class="tn"></span>':"")+'</div>'
+   +'<div class="khead"><div class="khead-k"><span>Simultaneous &middot; Clue '+S.sh+' of 5</span><em class="'+(S.done?(solved?"ok":"miss"):S.step==="reveal"?"ok":"live")+'">'+(S.done?(solved?"Solved":"Round over"):S.step==="reveal"?"Reveal":S.step==="gate"?"Pass phone":"Sealed guess")+'</em></div></div>'
    +'<div class="dots">'+S.deck.map((_,k)=>'<i class="'+(k<S.i?"d":k===S.i?"c":"")+'"></i>').join("")+'</div><div class="stack">';
   const nPrev=(S.step==="reveal"||S.done)?S.sh:S.sh-1;
   for(let k=0;k<nPrev;k++)h+='<div class="cl tk'+(fresh&&k===nPrev-1?" dr":"")+'" style="--age:'+(nPrev-k)+'"><em>'+(k+1)+'</em><span>'+esc(cs[k])+'</span></div>';
@@ -102,10 +103,9 @@ function simRender(){
      +'<p class="who">Everyone\'s guesses for clue '+S.sh+'</p><div class="simrev">'
      +S.pl.map((x,k)=>{const g=S.gs[k];return '<div class="row"><span>'+esc(x.n)+'</span><b>'+(g?(g.ok?"✓ ":"✗ ")+(g.t?esc(g.t):"no guess"):"— no guess (timed out)")+'</b></div>'}).join("")
      +'</div>'+(S.done?pcard(p):"")
-     +'<button class="btn" id="nx" type="button">'+(S.done?(S.i+1>=N?"See results":"Next player"):"Next clue")+'</button>'}
-  h+='<div class="qrow"><button class="gh qt" type="button">Quit game</button></div>';
+     +'<div class="kacts"><button class="btn" id="nx" type="button">'+(S.done?(S.i+1>=N?"See results":"Next player"):"Next clue")+'</button></div>'}
   if(S.teams)h+='<p class="who tmline">Team A <b>'+tm(0)+'</b> and Team B <b>'+tm(1)+'</b></p>';
-  h+='<div class="chips strip">'+S.pl.map((x,k)=>'<span class="chip'+(!S.done&&S.step!=="reveal"&&k===S.pend?' on':'')+'">'+(S.teams?'<i class="tm">'+(k%2?"B":"A")+'</i>':'')+'<span class="nm">'+esc(x.n)+'</span> <b data-to="'+x.s+'" data-from="'+(S.pv&&S.pv[k]!=null?S.pv[k]:x.s)+'">'+x.s+'</b></span>').join("")+'</div></div>'+(S.ac?DL:"");
+  h+='<div class="chips strip">'+S.pl.map((x,k)=>'<span class="chip'+(!S.done&&S.step!=="reveal"&&k===S.pend?' on':'')+'">'+(S.teams?'<i class="tm">'+(k%2?"B":"A")+'</i>':'')+'<span class="nm">'+esc(x.n)+'</span> <b data-to="'+x.s+'" data-from="'+(S.pv&&S.pv[k]!=null?S.pv[k]:x.s)+'">'+x.s+'</b></span>').join("")+'</div><div class="kfoot-row"><button class="gh qt" type="button">Quit game</button></div></div>'+(S.ac?DL:"");
   $("app").innerHTML=h;
   say(S.done?S.msg+". The answer was "+p.n:S.step==="reveal"?"Reveal for clue "+S.sh+". "+S.msg:"Clue "+S.sh+". "+cs[S.sh-1]);
   if(!S.done&&S.step==="gate"){$("simg").onclick=simStart}
@@ -118,6 +118,6 @@ function simRender(){
     $("g").focus({preventScroll:true});runT(simTimeout)}
   else{$("nx").onclick=simAdvance}}
 function finish(){
-S.ph="end";ST.g++;seed=null;rgClear();if(S.mode==="s"){const sc=S.pl[0].s;ST.sg=(ST.sg||0)+1;if(sc>(ST.sb||0)){ST.sb=sc;S.nb=1}}
+S.ph="end";ST.g++;seed=null;rgClear();if(S.mode==="s"){const sc=S.pl[0].s;ST.sg=(ST.sg||0)+1;if(sc>(ST.sb||0)){ST.sb=sc;S.nb=1}cloudPushScore("solo-best",ST.sb||0)}
 if(S.mode==="d"){const k=S.dk||dkey(new Date());ST.daily[k]={s:S.pl[0].s,g:grid(S.res)};ST.ls=Math.max(ST.ls||0,streak())}
-sv();achCheck();enter=true;draw();if(Math.max(...S.pl.map(x=>x.s))>0)confetti()}
+sv();achCheck();cloudSyncSoft();if(Math.max(...S.pl.map(x=>x.s))>0)cue("cheer",20);else cue("finish");enter=true;draw();if(Math.max(...S.pl.map(x=>x.s))>0)confetti()}

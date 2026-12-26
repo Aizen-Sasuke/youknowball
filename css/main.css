@@ -1191,3 +1191,153 @@ body[data-low="1"] .tilting{transform:none!important}
   .tilting{transform:none!important}
 }
 
+/* ---------- v66 expansion: unified cards, Higher-Lower, Blind Rank, Missing XI, Quests, Album & Leaderboards ---------- */
+.card.kstyle{display:flex;flex-direction:column;gap:14px}
+.card.kstyle>.hd.bug{margin-bottom:0}
+.card.kstyle>.khead{padding-bottom:12px}
+.card.kstyle>.wboard,.card.kstyle>.gboard,.card.kstyle>.kinput-wrap{margin:0}
+.card.kstyle>.kfoot-row{margin-top:2px}
+.card.kstyle>.btn-grid{margin:0}
+.card.kstyle>.chips.strip{margin-top:2px}
+
+/* Hub quick actions (Album, Leaderboards, Cloud Sync) & Daily Quests strip */
+.hub>.hub-links{order:1;margin:0}
+.hub>.quests-card{order:2}
+.hub>.hubmodes{order:3}
+.hub>.onb{order:4}
+.hub-links .gh{min-height:46px;font-size:12.5px;letter-spacing:.04em}
+.hub-links .gh b{margin-left:4px;color:var(--accent)}
+
+.quests-card{padding:14px 16px;background:var(--paper) center/420px repeat var(--card);border:2px solid var(--edge);border-radius:16px;box-shadow:var(--shadow)}
+.qc-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.qc-hd h3{margin:0;font-size:20px}
+.qc-hd .badge.ok{color:var(--ok);background:var(--ok-soft);border-color:var(--ok)}
+.q-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.q-item{display:flex;flex-direction:column;gap:6px;padding:11px 12px;background:var(--field);border:1.5px solid var(--line-strong);border-radius:12px}
+.q-item.done{background:linear-gradient(180deg,var(--ok-soft),transparent 90%),var(--field);border-color:rgba(50,227,160,.45)}
+.q-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.q-top span{font:700 12.5px/1.3 var(--fb);color:var(--ink)}
+.q-top b{flex:none;font:800 11px/1.2 var(--fd);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+.q-item.done .q-top b{color:var(--ok)}
+.q-bar{display:block;height:7px;overflow:hidden;background:var(--soft);border:1px solid var(--line-strong);border-radius:999px}
+.q-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--pop-strong));border-radius:999px}
+.q-item.done .q-bar i{background:var(--ok)}
+.q-item small{font:700 11px/1.2 var(--fd);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+
+/* Higher-or-Lower duel cards */
+.vs-wrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+.vs-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:196px;padding:18px 14px;text-align:center;background:var(--field);border:2px solid var(--line-strong);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),3px 3px 0 var(--shade)}
+.vs-card.ok{background:linear-gradient(180deg,var(--ok-soft),transparent 90%),var(--field);border-color:rgba(50,227,160,.6)}
+.vs-card.miss{background:linear-gradient(180deg,var(--bad-soft),transparent 90%),var(--field);border-color:rgba(255,88,76,.6)}
+.vs-tag{padding:2px 9px;font:800 11px/1.2 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);background:var(--soft);border:1px solid var(--line-strong);border-radius:999px}
+.vs-card h4{margin:4px 0 0;font:400 clamp(22px,3vw,28px)/1.05 var(--fp);letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
+.vs-card small{font:700 12px/1.2 var(--fb);color:var(--mut)}
+.vs-val{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:8px}
+.vs-val b{font:400 clamp(30px,4.5vw,42px)/1 var(--fp);font-variant-numeric:tabular-nums;color:var(--accent)}
+.vs-val b.vs-q{color:var(--mut)}
+.vs-val span{font:800 11px/1.2 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.vs-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:grid;place-items:center;width:42px;height:42px;font:400 18px/1 var(--fp);letter-spacing:.04em;color:var(--pop-ink);background:var(--pop);border:2px solid var(--hard);border-radius:50%;box-shadow:0 6px 16px -4px rgba(0,0,0,.45)}
+.hl-acts .btn,.hl-acts .gh{min-height:50px}
+
+/* Blind Rank slots & results */
+.br-list,.br-res{display:flex;flex-direction:column;gap:8px}
+.br-slot{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;text-align:left;color:var(--ink);background:var(--field);border:2px solid var(--line-strong);border-radius:13px;transition:border-color .14s,transform .12s}
+.br-slot:not(:disabled):hover{border-color:var(--accent);transform:translateY(-1px)}
+.br-slot.filled{background:var(--soft);border-color:var(--accent-line);opacity:.92}
+.br-num{display:grid;place-items:center;width:36px;height:34px;font:400 18px/1 var(--fp);color:var(--pop-ink);background:var(--pop);border:1.5px solid var(--hard);border-radius:9px}
+.br-name{font:700 14.5px/1.25 var(--fb);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br-hint,.br-lock{font:800 11px/1.2 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.br-slot.filled .br-lock{color:var(--accent)}
+.br-res-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 13px;background:var(--field);border:1.5px solid var(--line-strong);border-radius:12px}
+.br-res-row.exact{background:linear-gradient(90deg,var(--ok-soft),transparent 75%),var(--field);border-color:rgba(50,227,160,.5)}
+.br-res-row.near{border-color:var(--pop)}
+.br-res-row.off{border-color:rgba(255,88,76,.4)}
+.br-rm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.br-rm b{font:700 14.5px/1.2 var(--fb);color:var(--ink)}
+.br-rm small{font:700 12px/1.2 var(--fb);color:var(--mut)}
+.br-delta{font:800 11px/1.2 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.br-res-row.exact .br-delta{color:var(--ok)}
+
+/* Missing XI 4-3-3 tactical pitch */
+.mx-pitch{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:20px 14px;background:
+  radial-gradient(circle at 50% 50%,transparent 0 42px,rgba(255,255,255,.16) 43px 45px,transparent 46px),
+  linear-gradient(to bottom,transparent calc(50% - 1px),rgba(255,255,255,.18) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+  repeating-linear-gradient(180deg,rgba(11,107,69,.28) 0 36px,rgba(7,82,53,.34) 36px 72px),
+  #092B1E;
+  border:2px solid rgba(50,227,160,.45);border-radius:16px;box-shadow:inset 0 0 42px rgba(0,0,0,.45)}
+:root[data-theme="light"] .mx-pitch{background:
+  radial-gradient(circle at 50% 50%,transparent 0 42px,rgba(255,255,255,.32) 43px 45px,transparent 46px),
+  linear-gradient(to bottom,transparent calc(50% - 1px),rgba(255,255,255,.34) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+  repeating-linear-gradient(180deg,#157A4B 0 36px,#126B41 36px 72px);
+  border-color:#0B5132}
+.mx-row{display:flex;align-items:center;justify-content:space-evenly;gap:8px;flex-wrap:nowrap}
+.mx-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:68px;max-width:118px;flex:1 1 0;min-height:60px;padding:7px 6px;text-align:center;color:#F5F8F6;background:rgba(6,16,28,.76);border:2px solid rgba(255,255,255,.34);border-radius:12px;cursor:pointer;transition:transform .12s,border-color .14s,box-shadow .14s}
+.mx-slot i{font:800 10px/1 var(--fd);font-style:normal;letter-spacing:.1em;color:rgba(255,255,255,.72)}
+.mx-slot b{font:700 12.5px/1.15 var(--fb);color:#FFFFFF;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-slot small{font:700 10px/1.1 var(--fb);color:rgba(255,255,255,.72);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-slot.anchor{background:rgba(12,32,68,.84);border-color:rgba(124,166,255,.65);cursor:default}
+.mx-slot.on{background:rgba(8,66,44,.9);border-color:#32E3A0}
+.mx-slot.active{border-color:#FFD040;box-shadow:0 0 0 2px rgba(255,208,64,.4),0 0 18px rgba(255,208,64,.45);transform:translateY(-2px)}
+.mx-dock{display:flex;flex-direction:column;gap:10px}
+.mx-target{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--field);border:1.5px solid var(--line-strong);border-radius:10px;font:700 12.5px/1.2 var(--fb);color:var(--ink)}
+.mx-target span{font:800 11px/1.2 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+
+/* Player Album & holographic Legend stickers */
+.album-bar{margin:0}
+.al-detail{display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--field);border:2px solid var(--accent-line);border-radius:14px}
+.album-tabs,.lb-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.album-tabs .gh,.lb-tabs .gh{min-height:38px;padding:0 11px;font-size:12px;letter-spacing:.04em}
+.album-tabs .gh.on,.lb-tabs .gh.on{color:var(--pop-ink);background:var(--pop);border-color:var(--hard)}
+.album-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:460px;overflow-y:auto;padding-right:2px}
+.al-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:74px;padding:9px 10px;text-align:left;background:var(--field);border:1.5px solid var(--line-strong);border-radius:11px;overflow:hidden}
+.al-card i{font:800 10px/1 var(--fd);font-style:normal;letter-spacing:.08em;color:var(--mut)}
+.al-card b{font:700 12.5px/1.18 var(--fb);color:var(--ink)}
+.al-card small{font:700 10.5px/1.2 var(--fb);color:var(--mut)}
+.al-card.on{border-color:var(--accent-line);cursor:pointer;transition:transform .12s,border-color .14s}
+.al-card.on:hover{border-color:var(--accent);transform:translateY(-1px)}
+.al-card.on.leg{position:relative;border-color:var(--pop);background:linear-gradient(135deg,rgba(255,208,64,.16),transparent 65%),var(--field)}
+.al-card.on.leg:after{content:"";position:absolute;inset:-40% -60%;pointer-events:none;background:linear-gradient(112deg,transparent 40%,rgba(255,208,64,.22) 50%,transparent 60%);animation:sheen 7s ease-in-out infinite}
+.al-card.off{opacity:.62}
+
+/* Global Leaderboards & Account Sync bar */
+.acct-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;padding:12px 14px;margin:0 0 4px;background:var(--field);border:1.5px solid var(--line-strong);border-radius:13px}
+.acct-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.acct-info b{font:700 14px/1.2 var(--fb);color:var(--ink)}
+.acct-info small{font:400 12px/1.3 var(--fb);color:var(--mut)}
+.acct-acts{display:flex;gap:8px;flex-wrap:wrap}
+.acct-acts .btn,.acct-acts .gh{min-height:40px;padding:0 13px;font-size:12.5px}
+.lb-list{display:flex;flex-direction:column;gap:7px}
+.lb-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 13px;background:var(--field);border:1.5px solid var(--line-strong);border-radius:12px}
+.lb-row.top1{border-color:var(--pop);background:linear-gradient(90deg,rgba(255,208,64,.16),transparent 75%),var(--field)}
+.lb-row.top2{border-color:rgba(168,186,216,.55)}
+.lb-row.top3{border-color:rgba(205,133,63,.5)}
+.lb-rk{display:grid;place-items:center;width:30px;height:30px;font:400 17px/1 var(--fp);color:var(--ink);background:var(--soft);border:1.5px solid var(--line-strong);border-radius:8px}
+.lb-row.top1 .lb-rk{color:var(--pop-ink);background:var(--pop);border-color:var(--hard)}
+.lb-nm{display:flex;flex-direction:column;gap:1px;min-width:0}
+.lb-nm b{font:700 14px/1.2 var(--fb);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-nm small{font:800 10.5px/1.2 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.lb-sc{font:400 26px/1 var(--fp);font-variant-numeric:tabular-nums;color:var(--accent)}
+
+/* Responsive adjustments for v66 screens */
+@media(max-width:760px){
+  .q-list{grid-template-columns:1fr}
+  .album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vs-wrap{grid-template-columns:1fr;gap:14px}
+  .vs-card{min-height:142px;padding:14px 12px}
+  .vs-badge{width:36px;height:36px;font-size:15px}
+  .mx-pitch{padding:14px 8px;gap:11px}
+  .mx-slot{min-width:0;min-height:54px;padding:5px 3px}
+  .mx-slot b{font-size:11.5px}
+  .mx-slot small{font-size:9.5px}
+}
+@media(max-width:440px){
+  .hub-links.btn-grid.cols3{grid-template-columns:1fr}
+  .acct-bar{flex-direction:column;align-items:stretch}
+  .acct-acts .btn,.acct-acts .gh{width:100%}
+}
+body[data-low="1"] .al-card.on.leg:after{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  .al-card.on.leg:after{display:none!important}
+}
+
+

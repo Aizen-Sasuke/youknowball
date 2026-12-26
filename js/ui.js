@@ -50,7 +50,7 @@ function poolCtl(cur){return '<div><label class="lab" for="pl">Players</label><s
  +'<optgroup label="Era">'+ERAS.map(poolOpt(cur)).join("")+'</optgroup></select></div>'}
 function poolExtra(cur){if(cur==="x")return"";const n=P.filter(p=>inPool(p,cur)).length,thin=n<3;
  return '<div class="poolbar'+(thin?" thin":"")+'" role="status"><span class="poollab">Filter: <b>'+esc(POOLNAME(cur))+'</b> · '+n+' player'+(n===1?"":"s")+(thin?" — short round set":"")+'</span><button class="gh" id="pclr" type="button">Clear filter</button></div>'}
-const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Practice & replay","07"],["o","Online","Race friends live","08"]];
+const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Practice & replay","07"],["h","Higher-Lower","Clubs & birth year streak","08"],["b","Blind Rank","Lock 5 players blind","09"],["x","Missing XI","Rebuild a 4-3-3 pitch","10"],["o","Online","Race friends & Krillion","11"]];
 let homeIv=null,hubOpen=!(MODEOPEN||DAILYOK||SEEDOK||invOk);
 const showHub=()=>hubOpen&&!CH;
 const krDay=()=>{const d=new Date();return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5+1};
@@ -64,6 +64,9 @@ const MODEICON={
  p:'<circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h5a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h8"/>',
  d:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 14h.01M12 17h.01"/>',
  k:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
+ h:'<path d="M7 17V7M7 7l-3 3M7 7l3 3M17 7v10M17 17l-3-3M17 17l3-3"/>',
+ b:'<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.2"/>',
+ x:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="12" cy="12" r="3"/>',
  o:'<circle cx="8" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M14.5 20a4.5 4.5 0 0 1 7 0"/>'};
 function modeHd(m,title,desc){const info=MODES.find(a=>a[0]===m)||MODES[0];
  return '<div class="mode-hd"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[m]||"")+'</svg></i><div class="mode-hd-in"><span class="mode-k">Mode '+esc(info[3])+'</span><h3>'+esc(title||info[1])+'</h3><p class="who mdesc">'+esc(desc)+'</p></div></div>'}
@@ -76,13 +79,20 @@ const RANKS=[
  [4200,"Legend"]
 ];
 function rankInfo(){
- const xp=(ST.solved||0)*25+(ST.g||0)*15+dailyCount()*40+Math.round((ST.kb||0)/2)+(ST.gb||0)*20+(ST.best||0)*20+achEarnedCount()*50;
+ const xp=(ST.solved||0)*25+(ST.g||0)*15+dailyCount()*40+Math.round((ST.kb||0)/2)+(ST.gb||0)*20+(ST.best||0)*20+achEarnedCount()*50+(ST.qxp||0)+(ST.hlb||0)*15+(ST.brb||0)+(ST.mxg||0)*40+albumCount()*5;
  let idx=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i][0])idx=i;
  const cur=RANKS[idx][0],nextObj=RANKS[idx+1]||null,next=nextObj?nextObj[0]:cur;
  const max=!nextObj,pct=max?100:Math.min(100,Math.max(0,Math.round((xp-cur)/(next-cur)*100)));
  return {lvl:idx+1,title:RANKS[idx][1],xp,next,nextTitle:nextObj?nextObj[1]:"Max tier",pct,rem:max?0:Math.max(0,next-xp),max};
 }
-function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),dc=!!(ST.daily&&ST.daily[key]),dw=!!(ST.wd&&ST.wd[key]),s=krStreak(),allDone=allDailiesToday(key),rk=rankInfo();
+function questsStripHtml(key){
+ const qs=dailyQuests(key),done=qs.filter(q=>q.done).length;
+ return '<section class="quests-card hud-corners" aria-label="Daily quests"><div class="qc-hd"><h3>Daily quests</h3><span class="badge'+(done===qs.length?" ok":"")+'">'+done+'/'+qs.length+' done</span></div><div class="q-list">'
+  +qs.map(q=>{const pct=Math.round(q.cur/q.goal*100);return '<div class="q-item'+(q.done?" done":"")+'"><div class="q-top"><span>'+esc(q.label)+'</span><b>+'+q.xp+' XP</b></div><div class="q-bar"><i style="width:'+pct+'%"></i></div><small>'+(q.done?"Completed":q.cur+" / "+q.goal)+'</small></div>'}).join("")
+  +'</div></section>';
+}
+function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),dc=!!(ST.daily&&ST.daily[key]),dw=!!(ST.wd&&ST.wd[key]),s=krStreak(),allDone=allDailiesToday(key),rk=rankInfo(),alN=albumCount();
+ const u=(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.getUser)?YKBCloud.getUser():null;
  const dchk=(ok,lb)=>'<span class="dchip'+(ok?" ok":"")+'" aria-label="'+lb+(ok?" complete":" not yet played")+'"><i aria-hidden="true">'+(ok?"✓":"○")+'</i><b>'+lb+'</b></span>';
  return '<div class="hub">'+rgBanner()+'<section class="cover hud-corners" aria-labelledby="covertitle"><div class="cover-art" aria-hidden="true"><img src="media/hero-tactical.webp" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></div><div class="covermain">'
   +'<div class="covertop"><span class="hubday">Krillion daily &middot; Dive #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'
@@ -97,6 +107,8 @@ function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key])
   +'<span class="rk-meta"><small>Tier '+rk.lvl+' &middot; Ball knowledge</small><b>'+esc(rk.title)+'</b></span>'
   +'<span class="rk-meter"><i style="width:'+rk.pct+'%"></i></span>'
   +'<span class="rk-xp"><b>'+rk.xp+'</b> XP</span></button>'
+  +'<div class="hub-links btn-grid cols3"><button class="gh" id="halbum" type="button">Album <b>'+alN+'/'+P.length+'</b></button><button class="gh" id="hlb" type="button">Leaderboards</button><button class="gh" id="hsync" type="button">'+(u?'Synced':'Cloud Sync')+'</button></div>'
+  +questsStripHtml(key)
   +(cfg.onb?'':'<div class="onb"><div class="onbtop"><h3>Start here</h3><span class="onbmark">New</span></div><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play the daily Krillion dive for one fixed set of prompts, or practise any time.</li></ol><div class="onbfoot"><button class="gh" id="ongot" type="button">Got it</button></div></div>')
   +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map((a,i)=>'<button type="button" data-m="'+a[0]+'" style="--i:'+i+'"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[a[0]]||"")+'</svg></i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div></div>'}
 
@@ -104,6 +116,9 @@ function wireHub(){
  if($("hgo"))$("hgo").onclick=()=>runLazy("kr",()=>krStart(true),true);
  if($("hprac"))$("hprac").onclick=()=>runLazy("kr",()=>krStart(false),true);
  if($("hlog"))$("hlog").onclick=()=>{clearInterval(homeIv);S={ph:"klog"};enter=true;draw()};
+ if($("halbum"))$("halbum").onclick=()=>{clearInterval(homeIv);S={ph:"album"};enter=true;draw()};
+ if($("hlb"))$("hlb").onclick=()=>{clearInterval(homeIv);S={ph:"lb"};enter=true;draw()};
+ if($("hsync"))$("hsync").onclick=()=>runLazy("cl",()=>{if(YKBCloud.getUser()){YKBCloud.syncProfile(false).then(()=>{if(S.ph==="setup"&&showHub())setup()})}else{YKBCloud.signIn().then(()=>{if(S.ph==="setup"&&showHub())setup()})}},false);
  if($("hrank"))$("hrank").onclick=()=>openTab("stats");
  if($("ongot"))$("ongot").onclick=()=>{cfg.onb=1;save();setup();post()};
  document.querySelectorAll(".hubmodes .seg button").forEach(b=>b.onclick=()=>{hubOpen=false;cfg.mode=b.dataset.m;save();enter=true;S={ph:"setup"};setup();post();try{window.scrollTo(0,0)}catch(e){}});
@@ -114,13 +129,16 @@ function setup0(){
  stopT();clearInterval(homeIv);homeIv=null;const m=cfg.mode;
  if(showHub()){$("app").innerHTML=hubHtml();wireHub();post();return}
  const back='<button class="gh hback" id="hmback" type="button">&larr; Matchday home</button>';
- const desc=({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",o:"Race your friends live on separate phones. First to name the player scores."})[m];
+ const desc=({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",h:"Compare two players on factual club counts or birth year. Keep your streak alive.",b:"Five players arrive one by one. Lock each into #1 to #5 without peeking ahead.",x:"Rebuild a 4-3-3 tactical pitch from the verified player roster.",o:"Race your friends live in Classic, Simultaneous, or 7-prompt Krillion rooms."})[m];
  let h=chBanner()+'<div class="card setup">'+back+rgBanner()+modeHd(m,(MODES.find(a=>a[0]===m)||MODES[0])[1],desc);
 if(m==="o"){runLazy("ol",()=>olSetup(h),true);return}
 if(m==="k"){runLazy("kr",()=>krSetup(h),true);return}
 if(m==="s"){soloSetup(h);return}
 if(m==="w"){runLazy("wg",()=>wordleSetup(h),true);return}
 if(m==="g"){runLazy("wg",()=>gridSetup(h),true);return}
+if(m==="h"){runLazy("ex",()=>hlSetup(h),true);return}
+if(m==="b"){runLazy("ex",()=>brSetup(h),true);return}
+if(m==="x"){runLazy("ex",()=>mxSetup(h),true);return}
 if(m!=="d")h+='<div class="step"><i>01</i>Who is playing</div><label class="sr" for="nm">Player name</label><div class="input-act"><input id="nm" placeholder="Add a name" maxlength="14" autocomplete="off"><button class="gh" id="ad" type="button">Add</button></div><div class="chips" id="ch"></div><div class="form-grid '+(m==="c"?"cols2":"cols3")+'">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[99,"All"]],cfg.R)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+(m==="c"?opt("gmo","Guessing",[["turns","Take turns"],["sim","Simultaneous"]],cfg.gmo||"turns"):"")+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool);
 h+='<div class="opts">'+(m!=="d"?[["teams","Teams, A vs B"],["pen","Wrong guess costs 1"],["ac","Easy mode, name hints"]]:[]).concat([["snd","Sound effects"],["hap","Vibration"]]).map(a=>'<label><input type="checkbox" id="o_'+a[0]+'"'+(cfg[a[0]]?" checked":"")+'>'+a[1]+'</label>').join("")+'</div><div class="err" aria-live="polite" id="er"></div><div class="step"><i>'+(m==="d"?"01":"02")+'</i>Kick off</div><div class="btn-grid cols2"><button class="btn" id="go" type="button">'+(m==="d"?"Play today's challenge":"Kick off")+'</button><button class="gh" id="st" type="button">Stats</button></div></div>';
 $("app").innerHTML=h;
@@ -140,18 +158,95 @@ document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.sli
 $("go").onclick=()=>{cfg.sr=+$("sr").value;cfg.T=+$("tm").value;cfg.pool=$("pl").value;save();start("s")}}
 function chips(){$("ch").innerHTML=cfg.names.map((n,k)=>'<span class="chip">'+esc(n)+'<button type="button" data-k="'+k+'" aria-label="Remove '+esc(n)+'">&times;</button></span>').join("");$("ch").querySelectorAll("button").forEach(b=>b.onclick=()=>{cfg.names.splice(+b.dataset.k,1);chips()})}
 const HOWTXT=(function(){const p=document.querySelector("#howmain p");return p?p.textContent:""})();
-const PTITLES={setup:"YouKnowBall",play:"Play — YouKnowBall",st:"Stats — YouKnowBall",ol:"Online room — YouKnowBall",wd:"Wordle — YouKnowBall",grid:"Grid — YouKnowBall",kr:"Krillion — YouKnowBall",end:"Full time — YouKnowBall",dd:"Daily result — YouKnowBall",klog:"Dive logbook — YouKnowBall",how:"How to play — YouKnowBall"};
+const PTITLES={setup:"YouKnowBall",play:"Play — YouKnowBall",st:"Stats — YouKnowBall",ol:"Online room — YouKnowBall",wd:"Wordle — YouKnowBall",grid:"Grid — YouKnowBall",kr:"Krillion — YouKnowBall",hl:"Higher-or-Lower — YouKnowBall",br:"Blind Rank — YouKnowBall",mx:"Missing XI — YouKnowBall",album:"Player Album — YouKnowBall",lb:"Leaderboards — YouKnowBall",end:"Full time — YouKnowBall",dd:"Daily result — YouKnowBall",klog:"Dive logbook — YouKnowBall",how:"How to play — YouKnowBall"};
 function post(){
 if(runLazy.busy)return;
 post.n=(post.n||0)+1;
 document.querySelectorAll("#tabbar button").forEach(b=>{const on=b.dataset.t==="stats"?S.ph==="st":b.dataset.t==="how"?S.ph==="how":b.dataset.t==="play"&&S.ph!=="st"&&S.ph!=="how";if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 document.title=PTITLES[S.ph]||"YouKnowBall";
 const c=$("app").firstElementChild;if(!c)return;
-if(post.ph!==S.ph){post.ph=S.ph;if(typeof fxUrgent==="function"&&!["play","kr","ol"].includes(S.ph))fxUrgent(false);try{scrollTo(0,0)}catch(e){}const hd=$("app").querySelector("h2,h3");if(hd){hd.setAttribute("tabindex","-1");const ae=document.activeElement;if(!ae||ae===document.body||!$("app").contains(ae))hd.focus({preventScroll:true})}}
+if(post.ph!==S.ph){post.ph=S.ph;if(typeof fxUrgent==="function"&&!["play","kr","ol","hl","br","mx"].includes(S.ph))fxUrgent(false);try{scrollTo(0,0)}catch(e){}const hd=$("app").querySelector("h2,h3");if(hd){hd.setAttribute("tabindex","-1");const ae=document.activeElement;if(!ae||ae===document.body||!$("app").contains(ae))hd.focus({preventScroll:true})}}
 if(enter){c.classList.add("ent");enter=false}
 if(S.fx){c.classList.add(S.fx);S.fx=null}
 $("app").querySelectorAll("b[data-to]").forEach(e=>tweenNum(e));
 if(S.pl&&S.ph==="play")S.pv=S.pl.map(x=>x.s);fit()}
+function acctBarHtml(){
+ const u=(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.getUser)?YKBCloud.getUser():null;
+ return '<div class="acct-bar"><div class="acct-info"><b>'+(u?esc(u.displayName||"Signed in"):"Guest (local only)")+'</b><small>'+(u?"Cloud sync & global leaderboards active":"Sign in with Google to back up progress & post scores")+'</small></div><div class="acct-acts">'+(u?'<button class="gh" id="acsync" type="button">Sync now</button><button class="gh" id="acout" type="button">Sign out</button>':'<button class="btn" id="acin" type="button">Sign in with Google</button>')+'</div></div>';
+}
+function wireAcctBar(onDone){
+ if($("acin"))$("acin").onclick=()=>runLazy("cl",()=>{YKBCloud.signIn().then(()=>onDone&&onDone())},false);
+ if($("acsync"))$("acsync").onclick=()=>runLazy("cl",()=>{YKBCloud.syncProfile(false).then(()=>onDone&&onDone())},false);
+ if($("acout"))$("acout").onclick=()=>runLazy("cl",()=>{YKBCloud.signOut().then(()=>onDone&&onDone())},false);
+}
+let albumState={flt:"all",q:"",open:null};
+function albumRender(){
+ const flt=albumState.flt,q=norm(albumState.q||"");
+ const total=P.length,unlockedN=albumCount(),pct=Math.round(unlockedN/total*100);
+ const list=P.filter(p=>{
+  const has=!!(ST.album&&ST.album[p.n]);
+  if(flt==="on"&&!has)return false;
+  if(flt==="off"&&has)return false;
+  if(flt==="leg"&&tier(p)!==2)return false;
+  if(["PL","LL","SA","BL","L1","OT"].includes(flt)&&p.lg!==flt)return false;
+  if(q&&!norm(p.n).includes(q)&&!norm(p.nat).includes(q)&&!norm(p.cl).includes(q))return false;
+  return true;
+ });
+ const tabs=[["all","All"],["on","Unlocked"],["off","Locked"],["leg","Legends"],["PL","PL"],["LL","La Liga"],["SA","Serie A"],["BL","Bundesliga"],["L1","Ligue 1"]];
+ const sel=albumState.open&&P.find(p=>p.n===albumState.open);
+ const cards=list.map(p=>{
+  const has=!!(ST.album&&ST.album[p.n]),tr=tier(p);
+  if(has)return '<button type="button" class="al-card on'+(tr===2?" leg":"")+'" data-pn="'+esc(p.n)+'"><i>'+esc(p.pos.split(" ").pop().slice(0,3).toUpperCase())+'</i><b>'+esc(p.n)+'</b><small>'+esc(LGL[p.lg]||p.lg)+(tr===2?" · ★ Legend":"")+'</small></button>';
+  return '<div class="al-card off" aria-label="Locked player"><i>?</i><b>Locked</b><small>'+esc(p.pos.split(" ").pop())+' · '+esc(LGL[p.lg]||p.lg)+'</small></div>';
+ }).join("");
+ $("app").innerHTML='<div class="card mid hud-corners kstyle">'
+  +'<div class="khead"><div class="khead-k"><span>Sticker Album</span><em class="live">'+unlockedN+' / '+total+' ('+pct+'%)</em></div><div class="kprompt">Player Collection</div></div>'
+  +'<div class="rk-bar album-bar"><i style="width:'+pct+'%"></i></div>'
+  +(sel?'<div class="al-detail">'+pcard(sel)+'<button class="gh" id="alclose" type="button" style="width:100%">Close card</button></div>':"")
+  +'<div class="lb-tabs album-tabs">'+tabs.map(t=>'<button type="button" class="gh'+(flt===t[0]?" on":"")+'" data-flt="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>'
+  +'<input id="alsearch" type="search" placeholder="Search unlocked name, club or nation..." value="'+esc(albumState.q||"")+'" aria-label="Search album">'
+  +'<div class="album-grid">'+(cards||'<div class="empty-box"><p class="who">No players match that filter.</p></div>')+'</div>'
+  +'<div class="kfoot-row"><button class="gh" id="albk" type="button">&larr; Matchday home</button></div></div>';
+ document.querySelectorAll(".album-tabs button").forEach(b=>b.onclick=()=>{albumState.flt=b.dataset.flt;albumState.open=null;albumRender()});
+ document.querySelectorAll(".al-card.on").forEach(b=>b.onclick=()=>{albumState.open=b.dataset.pn;albumRender();try{scrollTo(0,0)}catch(e){}});
+ if($("alclose"))$("alclose").onclick=()=>{albumState.open=null;albumRender()};
+ if($("alsearch"))$("alsearch").oninput=e=>{albumState.q=e.target.value;albumRender();const el=$("alsearch");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}};
+ $("albk").onclick=()=>{hubOpen=true;S={ph:"setup"};enter=true;draw()};
+}
+let lbState={board:null,rows:null,loading:false,err:""};
+function lbBoards(){const tk=dkey(new Date());return [["kr-"+tk,"Daily Krillion"],["solo-best","Solo Best"],["hol-best","Higher-Lower"],["br-best","Blind Rank"],["grid-best","Grid Best"]]}
+function lbRender(){
+ const boards=lbBoards();
+ if(!lbState.board||!boards.some(b=>b[0]===lbState.board))lbState.board=boards[0][0];
+ const cur=boards.find(b=>b[0]===lbState.board)||boards[0];
+ const rowsHtml=lbState.loading?'<p class="who" style="text-align:center">Loading global standings…</p>'
+  :lbState.err?'<div class="empty-box"><p class="who">'+esc(lbState.err)+'</p></div>'
+  :(lbState.rows&&lbState.rows.length)?'<div class="lb-list">'+lbState.rows.map((r,i)=>'<div class="lb-row'+(i===0?" top1":i===1?" top2":i===2?" top3":"")+'"><span class="lb-rk">'+(i+1)+'</span><div class="lb-nm"><b>'+esc(r.displayName||"Manager")+'</b><small>'+esc(r.rankTitle||"Sunday League")+'</small></div><strong class="lb-sc">'+Number(r.score||0)+'</strong></div>').join("")+'</div>'
+  :'<div class="empty-box"><p class="who">No scores posted yet on <b>'+esc(cur[1])+'</b>. Sign in and play to claim #1!</p></div>';
+ $("app").innerHTML='<div class="card mid hud-corners kstyle">'
+  +'<div class="khead"><div class="khead-k"><span>Global Standings</span><em class="live">'+esc(cur[1])+'</em></div><div class="kprompt">Leaderboards</div></div>'
+  +acctBarHtml()
+  +'<div class="lb-tabs">'+boards.map(b=>'<button type="button" class="gh'+(b[0]===cur[0]?" on":"")+'" data-b="'+esc(b[0])+'">'+esc(b[1])+'</button>').join("")+'</div>'
+  +rowsHtml
+  +'<div class="btn-grid cols2" style="margin-top:12px"><button class="gh" id="lbref" type="button">Refresh</button><button class="gh" id="lbbk" type="button">&larr; Matchday home</button></div></div>';
+ wireAcctBar(()=>lbLoad(lbState.board));
+ document.querySelectorAll(".lb-tabs button").forEach(b=>b.onclick=()=>lbLoad(b.dataset.b));
+ $("lbref").onclick=()=>lbLoad(lbState.board);
+ $("lbbk").onclick=()=>{hubOpen=true;S={ph:"setup"};enter=true;draw()};
+ if(lbState.rows===null&&!lbState.loading&&!lbState.err)lbLoad(lbState.board);
+}
+function lbLoad(boardId){
+ lbState.board=boardId;lbState.loading=true;lbState.err="";lbRender();
+ runLazy("cl",()=>{
+  YKBCloud.fetchBoard(boardId).then(res=>{
+   if(S.ph!=="lb"||lbState.board!==boardId)return;
+   lbState.loading=false;
+   if(res&&res.ok){lbState.rows=res.rows||[];lbState.err=""}
+   else{lbState.rows=[];lbState.err=(res&&res.err)||"Could not load leaderboard."}
+   lbRender();
+  });
+ },false);
+}
 function draw(){draw0();post();if(S.ph==="dd"||(S.ph==="end"&&S.mode==="d")){const k=S.dk||dkey(new Date()),d=ST.daily[k];if(d)addShot(dailyImg(d,k))}}
 function draw0(){
  if(S.ph==="klog"){runLazy("kr",()=>{stopT();krLogRender()},true);return}
@@ -160,12 +255,17 @@ if(S.ph==="ol"){runLazy("ol",()=>olRender(),true);return}
 if(S.ph==="wd"){runLazy("wg",()=>{stopT();wordleRender()},true);return}
 if(S.ph==="grid"){runLazy("wg",()=>{stopT();gridRender()},true);return}
 if(S.ph==="kr"){runLazy("kr",()=>krRender(),true);return}
+if(S.ph==="hl"){runLazy("ex",()=>{stopT();hlRender()},true);return}
+if(S.ph==="br"){runLazy("ex",()=>{stopT();brRender()},true);return}
+if(S.ph==="mx"){runLazy("ex",()=>{stopT();mxRender()},true);return}
+if(S.ph==="album"){stopT();albumRender();return}
+if(S.ph==="lb"){stopT();lbRender();return}
 stopT();
 if(S.ph==="how"){$("app").innerHTML='<div class="card narrow"><details class="how" id="howbox" open><summary>How to play</summary><p>'+esc(HOWTXT)+'</p></details><button class="btn" id="hkb" type="button">Back</button></div>';$("hkb").onclick=restoreBack;return}
 if(S.ph==="st"){
 const ka=krAvg(),gbs='E '+gbest("e")+'/9 · M '+gbest("m")+'/9 · H '+gbest("h")+'/9',rk=rankInfo();
-$("app").innerHTML='<div class="card narrow"><section class="rank-card hud-corners tilt" aria-label="Rank tier: '+esc(rk.title)+'"><span class="rk-trophy" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="rk-info"><span class="mode-k">Tier '+rk.lvl+' of '+RANKS.length+'</span><h3>'+esc(rk.title)+'</h3><div class="rk-bar" role="img" aria-label="'+rk.pct+' percent to '+esc(rk.nextTitle)+'"><i style="width:'+rk.pct+'%"></i></div><p class="who">'+(rk.max?'Maximum rank unlocked &middot; <b>'+rk.xp+' XP</b>':'<b>'+rk.xp+'</b> / '+rk.next+' XP &middot; '+rk.rem+' XP to <b>'+esc(rk.nextTitle)+'</b>')+'</p></div></section><h3>Your stats on this device</h3><div class="stat cols3"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak in a game</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+dailyCount()+'</b><span>Dailies played</span></div></div><div class="crest-hd"><span class="crest-mini" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><h3>Personal bests</h3></div><div class="stat cols2"><div><b>'+(ST.sb||0)+'</b><span>Solo best</span></div><div><b>'+(ST.kb||0)+'</b><span>Krillion best</span></div><div><b>'+(ka?ka+"/700":"None yet")+'</b><span>Krillion avg</span></div><div><b>'+gbs+'</b><span>Grid best</span></div></div>'+distHtml()+achList()+aboutData()+'<div class="btn-grid cols2" style="margin-top:8px"><button class="btn" id="psh" type="button">Share profile card</button><button class="gh" id="bk" type="button">Back</button></div></div>';
-$("psh").onclick=()=>shareProfile($("psh"));$("bk").onclick=restoreBack;return}
+$("app").innerHTML='<div class="card narrow"><section class="rank-card hud-corners tilt" aria-label="Rank tier: '+esc(rk.title)+'"><span class="rk-trophy" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="rk-info"><span class="mode-k">Tier '+rk.lvl+' of '+RANKS.length+'</span><h3>'+esc(rk.title)+'</h3><div class="rk-bar" role="img" aria-label="'+rk.pct+' percent to '+esc(rk.nextTitle)+'"><i style="width:'+rk.pct+'%"></i></div><p class="who">'+(rk.max?'Maximum rank unlocked &middot; <b>'+rk.xp+' XP</b>':'<b>'+rk.xp+'</b> / '+rk.next+' XP &middot; '+rk.rem+' XP to <b>'+esc(rk.nextTitle)+'</b>')+'</p></div></section>'+acctBarHtml()+'<h3>Your stats on this device</h3><div class="stat cols3"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+albumCount()+'/'+P.length+'</b><span>Album stickers</span></div></div><div class="crest-hd"><span class="crest-mini" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><h3>Personal bests</h3></div><div class="stat cols2"><div><b>'+(ST.sb||0)+'</b><span>Solo best</span></div><div><b>'+(ST.kb||0)+'</b><span>Krillion best</span></div><div><b>'+(ka?ka+"/700":"None yet")+'</b><span>Krillion avg</span></div><div><b>'+gbs+'</b><span>Grid best</span></div><div><b>'+(ST.hlb||0)+'</b><span>Higher-Lower</span></div><div><b>'+(ST.brb||0)+'/100</b><span>Blind Rank</span></div><div><b>'+(ST.mxg||0)+'</b><span>Missing XIs</span></div><div><b>'+(ST.qxp||0)+' XP</b><span>Quest XP</span></div></div>'+distHtml()+achList()+aboutData()+'<div class="btn-grid cols2" style="margin-top:8px"><button class="btn" id="psh" type="button">Share profile card</button><button class="gh" id="bk" type="button">Back</button></div></div>';
+wireAcctBar(()=>draw());$("psh").onclick=()=>shareProfile($("psh"));$("bk").onclick=restoreBack;return}
 if(S.ph==="dd"||(S.ph==="end"&&S.mode==="d")){
 const k=S.dk||dkey(new Date()),d=ST.daily[k],t="YouKnowBall daily "+k+"\n"+d.g+"\nScore "+d.s+"\n"+location.origin+location.pathname+"?d="+k;
 $("app").innerHTML='<div class="card narrow end"><div class="end-hero hud-corners"><span class="rk-trophy sm" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><span class="mode-k">Daily '+esc(k)+'</span><h3>'+(S.ph==="dd"?"Already played today":"Daily complete")+'</h3><div class="end-score"><b>'+esc(d.s)+'</b><span>points</span></div></div><div class="grid" aria-label="Round results">'+esc(d.g)+'</div><p class="who" style="text-align:center">Daily streak: <b>'+streak()+'</b>. New players tomorrow.</p><div class="btn-grid cols2"><button class="btn" id="cp" type="button">Share result</button><button class="gh" id="sc" type="button">Back</button></div></div>';
@@ -185,8 +285,9 @@ if(!S.t0)S.t0=Date.now();if(S.T&&!S.dl&&!S.done)S.dl=Date.now()+S.T*1000;
 const fresh=S.nk!==S.i+":"+S.sh;S.nk=S.i+":"+S.sh;
 const sk=S.last===S.t&&S.run>0?S.run:0,skNew=sk&&S.sk!==sk;S.sk=sk;
 const nPrev=S.done?S.sh:S.sh-1;
-let h='<div class="card play hud-corners'+(sk?" has-streak":"")+'">'+chBanner()+''
-+'<div class="hd bug"><span class="rd">Round <b>'+(S.i+1)+'</b>'+(S.solo&&S.solo.endless?'':' / '+N)+'</span><span class="badge'+(tr===2?" h":"")+'">'+(S.mode==="p"?"Career":TN[tr]+(tr?" +"+tr:""))+'</span>'+(S.solo?'<span class="stk">Strikes <b>'+S.solo.miss+'</b>/3</span>':'')+'<span class="wp">'+(S.done?"Round over":"Worth <b>"+pts()+'</b> '+(pts()===1?"pt":"pts"))+'</span>'+(!S.done&&S.T?'<span id="tl" class="tn">'+S.T+'s</span>':'')+'</div>';
+let h='<div class="card play hud-corners kstyle'+(sk?" has-streak":"")+'">'+chBanner()+''
++'<div class="hd bug"><span class="rd">Round <b>'+(S.i+1)+'</b>'+(S.solo&&S.solo.endless?'':' / '+N)+'</span><span class="badge'+(tr===2?" h":"")+'">'+(S.mode==="p"?"Career":TN[tr]+(tr?" +"+tr:""))+'</span>'+(S.solo?'<span class="stk">Strikes <b>'+S.solo.miss+'</b>/3</span>':'')+'<span class="wp">'+(S.done?"Round over":"Worth <b>"+pts()+'</b> '+(pts()===1?"pt":"pts"))+'</span>'+(!S.done&&S.T?'<span id="tl" class="tn">'+S.T+'s</span>':'')+'</div>'
++'<div class="khead"><div class="khead-k"><span>'+(S.mode==="p"?"Career path":S.mode==="s"?"Solo run":S.mode==="d"?"Daily classic":"Classic")+' &middot; Clue '+S.sh+' of 5</span><em class="'+(S.done?"ok":"live")+'">'+(S.done?"Reveal":"Live clue")+'</em></div></div>';
 if(sk)h+='<div class="streak'+(skNew?" in":"")+'"><b>'+sk+'</b><span>Streak</span></div>';
 h+='<div class="dots">'+S.deck.map((_,k)=>'<i class="'+(k<S.i?"d":k===S.i?"c":"")+'"></i>').join("")+'</div><div class="stack">';
 for(let k=0;k<nPrev;k++)h+='<div class="cl tk'+(fresh&&!S.done&&k===nPrev-1?" dr":"")+'" style="--age:'+(nPrev-k)+'"><em>'+(k+1)+'</em><span>'+esc(cs[k])+'</span></div>';
@@ -194,11 +295,10 @@ if(!S.done)h+='<div class="cl slab'+(fresh?" nw":"")+'"><em class="cn">Clue '+S.
 h+='</div>';
 if(S.hl&&!S.done)h+='<div class="cl hint"><em>?</em><span>First name starts with '+p.n[0]+', '+p.n.replace(/ /g,"").length+' letters in all</span></div>';
 if(!S.done&&S.T)h+='<div class="bar"><i id="tb"></i></div>';
-if(S.done){const mm=/scored (\d+)/.exec(S.msg);h+='<div class="rev'+(mm?"":" miss")+'"><div class="rv-main"><small>'+esc(S.msg)+'</small><h2 data-fit>'+spl(p.n)+'</h2><p>'+esc(p.nat)+', '+esc(p.ft)+'</p></div><div class="pts">'+(mm?'<span>+</span><b data-to="'+mm[1]+'" data-from="0">'+mm[1]+'</b>':'<b>0</b>')+'<em>pts</em></div></div>'+pcard(p)+reportBtn(S.mode==="d"?"Daily":rgLab(S.mode),p.n,S.typed)+'<button class="btn" id="nx" type="button">'+(S.i+1>=N?"See results":"Next player")+'</button>'}
+if(S.done){const mm=/scored (\d+)/.exec(S.msg);h+='<div class="rev'+(mm?"":" miss")+'"><div class="rv-main"><small>'+esc(S.msg)+'</small><h2 data-fit>'+spl(p.n)+'</h2><p>'+esc(p.nat)+', '+esc(p.ft)+'</p></div><div class="pts">'+(mm?'<span>+</span><b data-to="'+mm[1]+'" data-from="0">'+mm[1]+'</b>':'<b>0</b>')+'<em>pts</em></div></div>'+pcard(p)+reportBtn(S.mode==="d"?"Daily":rgLab(S.mode),p.n,S.typed)+'<div class="kacts"><button class="btn" id="nx" type="button">'+(S.i+1>=N?"See results":"Next player")+'</button></div>'}
 else{h+='<p class="who">'+(S.pl[S.t].n==="You"?"<b>Your</b> turn":"<b>"+esc(S.pl[S.t].n)+"</b>'s turn")+'</p>'+inWrapHtml("g",'placeholder="Type a name" aria-label="Your guess"')+'<div class="sugg" id="gsugg" role="listbox" aria-label="Player suggestions" hidden></div><div class="err" aria-live="polite" id="er">'+esc(S.err)+'</div>'+(S.pick?pickHtml(S.pick):"")+'<div class="play-acts"><button class="btn" id="gb" type="button">Guess</button><div class="'+(S.hl?"":"btn-grid cols2")+'"><button class="gh" id="sk" type="button" style="width:100%">'+(S.sh<5?"Skip to next clue":"Give up")+'</button>'+(S.hl?"":'<button class="gh" id="hl" type="button">Letter hint (-1 pt)</button>')+'</div></div>'}
-h+='<div class="qrow"><button class="gh qt" type="button">Quit game</button></div>';
 if(S.teams)h+='<p class="who tmline">Team A <b>'+tm(0)+'</b> and Team B <b>'+tm(1)+'</b></p>';
-h+='<div class="chips strip">'+S.pl.map((x,k)=>'<span class="chip'+(!S.done&&k===S.t?' on':'')+'">'+(S.teams?'<i class="tm">'+(k%2?"B":"A")+'</i>':'')+'<span class="nm">'+esc(x.n)+'</span> <b data-to="'+x.s+'" data-from="'+(S.pv&&S.pv[k]!=null?S.pv[k]:x.s)+'">'+x.s+'</b></span>').join("")+'</div></div>';
+h+='<div class="chips strip">'+S.pl.map((x,k)=>'<span class="chip'+(!S.done&&k===S.t?' on':'')+'">'+(S.teams?'<i class="tm">'+(k%2?"B":"A")+'</i>':'')+'<span class="nm">'+esc(x.n)+'</span> <b data-to="'+x.s+'" data-from="'+(S.pv&&S.pv[k]!=null?S.pv[k]:x.s)+'">'+x.s+'</b></span>').join("")+'</div><div class="kfoot-row"><button class="gh qt" type="button">Quit game</button></div></div>';
 $("app").innerHTML=h;
 rgSave();
 say(S.done?S.msg+". The answer was "+p.n:"Clue "+S.sh+". "+cs[S.sh-1]);

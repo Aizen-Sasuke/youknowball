@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private cross-device sync snapshot of a signed-in player's YouKnowBall progress, stats, album unlocks, and daily quest state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Publicly shown player display name.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "games": {
+          "type": "integer",
+          "description": "Total games played across all modes."
+        },
+        "solved": {
+          "type": "integer",
+          "description": "Total players solved across clue-based modes."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Best consecutive in-game solve streak."
+        },
+        "soloBest": {
+          "type": "integer",
+          "description": "Personal best score in Solo mode."
+        },
+        "krillionBest": {
+          "type": "integer",
+          "description": "Personal best Krillion dive score out of 700."
+        },
+        "gridBest": {
+          "type": "integer",
+          "description": "Best boxes filled out of 9 in Grid mode."
+        },
+        "holBest": {
+          "type": "integer",
+          "description": "Best streak in Higher-or-Lower mode."
+        },
+        "brBest": {
+          "type": "integer",
+          "description": "Best score out of 100 in Blind Rank mode."
+        },
+        "mxDone": {
+          "type": "integer",
+          "description": "Completed Missing XI squads."
+        },
+        "questXp": {
+          "type": "integer",
+          "description": "Bonus Rank XP earned from Daily Quests."
+        },
+        "rankTitle": {
+          "type": "string",
+          "description": "Current Rank tier title.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "album": {
+          "type": "array",
+          "description": "Bounded list of unlocked footballer names (max 400)."
+        },
+        "dailyKeys": {
+          "type": "array",
+          "description": "Bounded list of recent daily completion dates (max 366)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest sync write."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp of first profile creation."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "games",
+        "solved",
+        "bestStreak",
+        "soloBest",
+        "krillionBest",
+        "gridBest",
+        "holBest",
+        "brBest",
+        "mxDone",
+        "questXp",
+        "rankTitle",
+        "album",
+        "dailyKeys",
+        "updatedAt",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public leaderboard entry containing zero PII (no email, phone, or private tokens).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the entry owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "boardId": {
+          "type": "string",
+          "description": "Leaderboard identifier (e.g. solo-best, hol-best, kr-2026-12-26).",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Sanitized player display name.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "score": {
+          "type": "integer",
+          "description": "Numeric score recorded for the board."
+        },
+        "rankTitle": {
+          "type": "string",
+          "description": "Rank tier title at submission time.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest high-score submission."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp of first entry creation."
+        }
+      },
+      "required": [
+        "uid",
+        "boardId",
+        "displayName",
+        "score",
+        "rankTitle",
+        "updatedAt",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private player profile and cross-device progress sync document; strictly owner-only read and write."
+    },
+    "/leaderboards/{boardId}/entries/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Publicly readable high-score entries scoped by leaderboard ID; strictly owner-write and non-PII."
+    }
+  }
+}
