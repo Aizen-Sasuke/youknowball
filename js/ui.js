@@ -8,7 +8,7 @@ function pcard(p){const tr=tier(p),lg=p.comp||(LGL[p.lg]||p.lg),stars=tr?"★".r
  +'<div><dt>Nationality</dt><dd>'+esc(p.nat)+'</dd></div>'
  +'<div><dt>Position</dt><dd>'+esc(p.pos)+'</dd></div>'
  +'<div><dt>Born</dt><dd>'+esc(p.yr)+'</dd></div>'
- +(cur?'<div><dt>'+(cur==="Retired"?"Status":"Current club")+'</dt><dd>'+esc(cur)+'</dd></div>':'')
+ +(cur?'<div><dt>'+(cur==="Retired"||/^Free Agent|^In memoriam/i.test(cur)?"Status":"Current club")+'</dt><dd>'+esc(cur)+'</dd></div>':'')
  +'<div><dt>League</dt><dd>'+esc(lg)+'</dd></div>'
  +'<div class="wide"><dt>Clubs</dt><dd>'+esc(p.cl)+'</dd></div>'
  +'<div class="wide"><dt>'+esc(p.fl||"Fact")+'</dt><dd>'+esc(p.ft)+'</dd></div>'
@@ -111,31 +111,32 @@ function questsStripHtml(key){
   +qs.map(q=>{const pct=Math.round(q.cur/q.goal*100);return '<div class="q-item'+(q.done?" done":"")+'"><div class="q-top"><span>'+esc(q.label)+'</span><b>+'+q.xp+' XP</b></div><div class="q-bar"><i style="width:'+pct+'%"></i></div><small>'+(q.done?"Completed":q.cur+" / "+q.goal)+'</small></div>'}).join("")
   +'</div></section>';
 }
-function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),dc=!!(ST.daily&&ST.daily[key]),dw=!!(ST.wd&&ST.wd[key]),dg=!!(ST.gnt&&ST.gnt[key]),gd=dg?ST.gnt[key]:null,s=krStreak(),allDone=allDailiesToday(key),rk=rankInfo(),alN=albumCount(),trN=safeTrCount();
+function hubHtml(){const key=dkey(new Date()),done=!!(ST.kdaily&&ST.kdaily[key]),dc=!!(ST.daily&&ST.daily[key]),dw=!!(ST.wd&&ST.wd[key]),dg=!!(ST.gnt&&ST.gnt[key]),gd=dg?ST.gnt[key]:null,s=krStreak(),allDone=allDailiesToday(key)+(dg?1:0),rk=rankInfo(),trN=safeTrCount();
  const u=(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.getUser)?YKBCloud.getUser():null;
  const inst=pwaInstallBtnHtml("hinst");
  const dchk=(ok,lb)=>'<span class="dchip'+(ok?" ok":"")+'" aria-label="'+lb+(ok?" complete":" not yet played")+'"><i aria-hidden="true">'+(ok?"✓":"○")+'</i><b>'+lb+'</b></span>';
- return '<div class="hub">'+rgBanner()+'<div class="hub-heroes">'
+ return '<div class="hub">'+rgBanner()
   +'<section class="cover hud-corners" aria-labelledby="covertitle"><div class="cover-art" aria-hidden="true"><img src="media/hero-tactical.webp" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></div><div class="covermain">'
   +'<div class="covertop"><span class="hubday">Krillion daily &middot; Dive #'+krDay()+'</span><span class="hubstreak">'+(s?'<b>'+s+'</b> day streak':'Start a streak today')+'</span></div>'
   +'<h2 id="covertitle">'+(done?"Today's dive is in the bag":"Today's Krillion dive")+'</h2>'
   +'<p class="who">Seven prompts, 25 seconds each. Rarer answers score more.</p>'
-  +'<div class="hubdailies" role="status" aria-label="Today\'s dailies: '+allDone+' of 3 done">'+dchk(done,"Krillion")+dchk(dc,"Classic")+dchk(dw,"Wordle")+'<span class="dcount">'+allDone+'/3 today</span></div>'
+  +'<div class="hubdailies" role="status" aria-label="Today\'s dailies: '+allDone+' of 4 done">'+dchk(done,"Krillion")+dchk(dc,"Classic")+dchk(dw,"Wordle")+dchk(dg,"Gauntlet")+'<span class="dcount">'+allDone+'/4 today</span></div>'
   +'<p class="hubcd">Resets in <b id="hcd">'+krClock()+'</b></p>'
   +'<div class="r"><button class="btn" id="hgo" type="button">'+(done?'See Krillion result':'Play Krillion dive')+'</button>'+(done?'<button class="gh" id="hprac" type="button">Practice dive</button>':'')+'<button class="gh" id="hlog" type="button">Dive logbook</button></div>'
   +'</div><div class="coverstub" aria-hidden="true"><span class="stubk">7</span><span class="stubw">prompts</span><span class="stubsub">700 pts</span></div></section>'
-  +'<section class="gnt-hero hud-corners" aria-labelledby="gnttitle"><div class="gnt-hero-top"><span class="hubday">Daily Gauntlet &middot; '+esc(key)+'</span><span class="badge'+(dg?" ok":"")+'">'+(dg?"Completed":"5 stages")+'</span></div>'
-  +'<h2 id="gnttitle">'+(dg?'Scored '+(gd.s||0)+' / 500':'Global 5-Stage Medley')+'</h2>'
-  +'<p class="who">Clue sprint, career match, Higher-Lower, Blind Rank, and club link in one fixed daily run.</p>'
-  +'<div class="gnt-hero-meta"><span>Best <b>'+(ST.gntb||0)+'</b>/500</span><span>Draft <b>'+(ST.drfb||0)+'</b>/100</span></div>'
-  +'<div class="r"><button class="btn" id="hgnt" type="button">'+(dg?'See Gauntlet':'Play Gauntlet')+'</button><button class="gh" id="hdrf" type="button">Draft 4-3-3</button></div>'
-  +'</section></div>'
+  +'<div class="hub-strip">'
+  +'<button class="gnt-slim tilt" id="hgnt" type="button" aria-label="Open Daily Gauntlet">'
+  +'<span class="gnt-slim-k">Daily Gauntlet</span>'
+  +'<b>'+(dg?(gd.s||0)+'/500 today':'Play 5-stage medley')+'</b>'
+  +'<small>Best <strong>'+(ST.gntb||0)+'</strong>/500 &middot; '+(dg?'Completed':'Global seed')+'</small></button>'
   +'<button class="rankbar tilt" id="hrank" type="button" aria-label="Open stats for '+esc(rk.title)+' rank, '+rk.xp+' XP">'
   +'<span class="rk-emb" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span>'
   +'<span class="rk-meta"><small>Tier '+rk.lvl+' &middot; Ball knowledge</small><b>'+esc(rk.title)+'</b></span>'
   +'<span class="rk-meter"><i style="width:'+rk.pct+'%"></i></span>'
   +'<span class="rk-xp"><b>'+rk.xp+'</b> XP</span></button>'
-  +'<div class="hub-links btn-grid cols3"><button class="gh" id="halbum" type="button">Album <b>'+alN+'/'+P.length+'</b></button><button class="gh" id="htrophy" type="button">Trophies <b>'+trN+'/28</b></button><button class="gh" id="hlg" type="button">Leagues</button><button class="gh" id="hlb" type="button">Leaderboards</button><button class="gh" id="hsync" type="button">'+(u?'Synced':'Cloud Sync')+'</button>'+(inst||'<button class="gh" id="hdraft" type="button">Draft Squad</button>')+'</div>'
+  +'</div>'
+  +'<div class="hub-links btn-grid cols3"><button class="gh" id="htrophy" type="button">Trophies <b>'+trN+'/'+TR_TOTAL+'</b></button><button class="gh" id="hlb" type="button">Leaderboards</button><button class="gh" id="hsync" type="button">'+(u?'Synced':'Cloud Sync')+'</button></div>'
+  +(inst?'<div class="hub-inst">'+inst+'</div>':'')
   +questsStripHtml(key)
   +(cfg.onb?'':'<div class="onb"><div class="onbtop"><h3>Start here</h3><span class="onbmark">New</span></div><ol><li>Type any answer that fits the prompt.</li><li>The rarer the answer, the better the finish and the more points.</li><li>Play Daily Gauntlet, Krillion dives, or build a 4-3-3 Draft Squad for factual chemistry.</li></ol><div class="onbfoot"><button class="gh" id="ongot" type="button">Got it</button></div></div>')
   +'<div class="hubmodes"><div class="modeshead"><h3>More ways to play</h3><p>Pick a game and set up your matchday.</p></div><div class="seg">'+MODES.map((a,i)=>'<button type="button" data-m="'+a[0]+'" style="--i:'+i+'"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[a[0]]||"")+'</svg></i><b>'+a[1]+'</b><small>'+a[2]+'</small></button>').join('')+'</div></div></div>'}
@@ -145,11 +146,7 @@ function wireHub(){
  if($("hprac"))$("hprac").onclick=()=>runLazy("kr",()=>krStart(false),true);
  if($("hlog"))$("hlog").onclick=()=>{clearInterval(homeIv);S={ph:"klog"};enter=true;draw()};
  if($("hgnt"))$("hgnt").onclick=()=>runLazy("ar",()=>gntStart(),true);
- if($("hdrf"))$("hdrf").onclick=()=>runLazy("ar",()=>drfStart(),true);
- if($("hdraft"))$("hdraft").onclick=()=>runLazy("ar",()=>drfStart(),true);
- if($("halbum"))$("halbum").onclick=()=>{clearInterval(homeIv);S={ph:"album"};enter=true;draw()};
  if($("htrophy"))$("htrophy").onclick=()=>{clearInterval(homeIv);S={ph:"tr"};enter=true;draw()};
- if($("hlg"))$("hlg").onclick=()=>{clearInterval(homeIv);S={ph:"lg"};enter=true;draw()};
  if($("hlb"))$("hlb").onclick=()=>{clearInterval(homeIv);S={ph:"lb"};enter=true;draw()};
  if($("hsync"))$("hsync").onclick=()=>runLazy("cl",()=>{if(YKBCloud.getUser()){YKBCloud.syncProfile(false).then(()=>{if(S.ph==="setup"&&showHub())setup()})}else{YKBCloud.signIn().then(()=>{if(S.ph==="setup"&&showHub())setup()})}},false);
  if($("hrank"))$("hrank").onclick=()=>openTab("stats");
@@ -215,11 +212,10 @@ function wireAcctBar(onDone){
  if($("acsync"))$("acsync").onclick=()=>runLazy("cl",()=>{YKBCloud.syncProfile(false).then(()=>onDone&&onDone())},false);
  if($("acout"))$("acout").onclick=()=>runLazy("cl",()=>{YKBCloud.signOut().then(()=>onDone&&onDone())},false);
 }
-let albumState={flt:"all",q:"",open:null};
-function albumRender(){
+let albumState={flt:"all",q:"",open:null},albumTm=null;
+function albumFilter(){
  const flt=albumState.flt,q=norm(albumState.q||"");
- const total=P.length,unlockedN=albumCount(),pct=Math.round(unlockedN/total*100);
- const list=P.filter(p=>{
+ return P.filter(p=>{
   const has=!!(ST.album&&ST.album[p.n]);
   if(flt==="on"&&!has)return false;
   if(flt==="off"&&has)return false;
@@ -228,25 +224,42 @@ function albumRender(){
   if(q&&!norm(p.n).includes(q)&&!norm(p.nat).includes(q)&&!norm(p.cl).includes(q)&&!norm(p.comp||"").includes(q))return false;
   return true;
  });
- const tabs=[["all","All"],["on","Unlocked"],["off","Locked"],["leg","Legends"],["PL","PL"],["LL","La Liga"],["SA","Serie A"],["BL","Bundesliga"],["L1","Ligue 1"],["OT","Global"]];
- const sel=albumState.open&&P.find(p=>p.n===albumState.open);
- const cards=list.map(p=>{
+}
+function albumCardsHtml(list){
+ if(!list.length)return '<div class="empty-box"><p class="who">No players match that filter.</p></div>';
+ return list.map(p=>{
   const has=!!(ST.album&&ST.album[p.n]),tr=tier(p),lbl=p.comp||(LGL[p.lg]||p.lg);
   if(has)return '<button type="button" class="al-card on'+(tr===2?" leg":"")+'" data-pn="'+esc(p.n)+'"><i>'+esc(p.pos.split(" ").pop().slice(0,3).toUpperCase())+'</i><b>'+esc(p.n)+'</b><small>'+esc(lbl)+(tr===2?" · ★ Legend":"")+'</small></button>';
   return '<div class="al-card off" aria-label="Locked player"><i>?</i><b>Locked</b><small>'+esc(p.pos.split(" ").pop())+' · '+esc(lbl)+'</small></div>';
  }).join("");
+}
+function albumWireCards(){
+ document.querySelectorAll(".al-card.on").forEach(b=>b.onclick=()=>{albumState.open=b.dataset.pn;albumRender();try{scrollTo(0,0)}catch(e){}});
+}
+function albumFilterGrid(){
+ const g=document.querySelector(".album-grid");
+ if(!g){albumRender();return}
+ g.innerHTML=albumCardsHtml(albumFilter());
+ albumWireCards();
+}
+function albumRender(){
+ const flt=albumState.flt;
+ const total=P.length,unlockedN=albumCount(),pct=Math.round(unlockedN/total*100);
+ const list=albumFilter();
+ const tabs=[["all","All"],["on","Unlocked"],["off","Locked"],["leg","Legends"],["PL","PL"],["LL","La Liga"],["SA","Serie A"],["BL","Bundesliga"],["L1","Ligue 1"],["OT","Global"]];
+ const sel=albumState.open&&P.find(p=>p.n===albumState.open);
  $("app").innerHTML='<div class="card mid hud-corners kstyle">'
   +'<div class="khead"><div class="khead-k"><span>Sticker Album</span><em class="live">'+unlockedN+' / '+total+' ('+pct+'%)</em></div><div class="kprompt">Player Collection</div></div>'
   +'<div class="rk-bar album-bar"><i style="width:'+pct+'%"></i></div>'
   +(sel?'<div class="al-detail">'+pcard(sel)+'<button class="gh" id="alclose" type="button" style="width:100%">Close card</button></div>':"")
   +'<div class="lb-tabs album-tabs">'+tabs.map(t=>'<button type="button" class="gh'+(flt===t[0]?" on":"")+'" data-flt="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>'
   +'<input id="alsearch" type="search" placeholder="Search unlocked name, club, league or nation..." value="'+esc(albumState.q||"")+'" aria-label="Search album">'
-  +'<div class="album-grid">'+(cards||'<div class="empty-box"><p class="who">No players match that filter.</p></div>')+'</div>'
+  +'<div class="album-grid">'+albumCardsHtml(list)+'</div>'
   +'<div class="kfoot-row"><button class="gh" id="albk" type="button">&larr; Matchday home</button></div></div>';
  document.querySelectorAll(".album-tabs button").forEach(b=>b.onclick=()=>{albumState.flt=b.dataset.flt;albumState.open=null;albumRender()});
- document.querySelectorAll(".al-card.on").forEach(b=>b.onclick=()=>{albumState.open=b.dataset.pn;albumRender();try{scrollTo(0,0)}catch(e){}});
+ albumWireCards();
  if($("alclose"))$("alclose").onclick=()=>{albumState.open=null;albumRender()};
- if($("alsearch"))$("alsearch").oninput=e=>{albumState.q=e.target.value;albumRender();const el=$("alsearch");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}};
+ if($("alsearch"))$("alsearch").oninput=e=>{albumState.q=e.target.value;clearTimeout(albumTm);albumTm=setTimeout(albumFilterGrid,120)};
  $("albk").onclick=()=>{hubOpen=true;S={ph:"setup"};enter=true;draw()};
 }
 let lbState={board:null,rows:null,loading:false,err:""};
@@ -305,7 +318,7 @@ if(S.ph==="how"){$("app").innerHTML='<div class="card narrow"><details class="ho
 if(S.ph==="st"){
 if(typeof trCheck==="function")trCheck();
 const ka=krAvg(),gbs='E '+gbest("e")+'/9 · M '+gbest("m")+'/9 · H '+gbest("h")+'/9',rk=rankInfo(),trN=safeTrCount(),inst=pwaInstallBtnHtml("stinst");
-$("app").innerHTML='<div class="card narrow"><section class="rank-card hud-corners tilt" aria-label="Rank tier: '+esc(rk.title)+'"><span class="rk-trophy" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="rk-info"><span class="mode-k">Tier '+rk.lvl+' of '+RANKS.length+'</span><h3>'+esc(rk.title)+'</h3><div class="rk-bar" role="img" aria-label="'+rk.pct+' percent to '+esc(rk.nextTitle)+'"><i style="width:'+rk.pct+'%"></i></div><p class="who">'+(rk.max?'Maximum rank unlocked &middot; <b>'+rk.xp+' XP</b>':'<b>'+rk.xp+'</b> / '+rk.next+' XP &middot; '+rk.rem+' XP to <b>'+esc(rk.nextTitle)+'</b>')+'</p></div></section>'+acctBarHtml()+'<h3>Your stats on this device</h3><div class="stat cols3"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+albumCount()+'/'+P.length+'</b><span>Album stickers</span></div></div><div class="crest-hd"><span class="crest-mini" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><h3>Personal bests</h3></div><div class="stat cols2"><div><b>'+(ST.gntb||0)+'/500</b><span>Gauntlet best</span></div><div><b>'+(ST.drfb||0)+'/100</b><span>Draft 4-3-3</span></div><div><b>'+(ST.sb||0)+'</b><span>Solo best</span></div><div><b>'+(ST.kb||0)+'</b><span>Krillion best</span></div><div><b>'+(ka?ka+"/700":"None yet")+'</b><span>Krillion avg</span></div><div><b>'+gbs+'</b><span>Grid best</span></div><div><b>'+(ST.hlb||0)+'</b><span>Higher-Lower</span></div><div><b>'+(ST.brb||0)+'/100</b><span>Blind Rank</span></div><div><b>'+(ST.mxg||0)+'</b><span>Missing XIs</span></div><div><b>'+trN+'/28</b><span>Trophies</span></div></div><div class="btn-grid cols2" style="margin:12px 0 6px"><button class="gh" id="sttr" type="button">Trophy Cabinet</button><button class="gh" id="stlg" type="button">Friend Leagues</button></div>'+distHtml()+achList()+aboutData()+'<div class="btn-grid cols2" style="margin-top:8px"><button class="btn" id="psh" type="button">Share profile card</button>'+(inst||'<button class="gh" id="bk" type="button">Back</button>')+'</div>'+(inst?'<button class="gh" id="bk" type="button" style="width:100%;margin-top:8px">Back</button>':"")+'</div>';
+$("app").innerHTML='<div class="card narrow"><section class="rank-card hud-corners tilt" aria-label="Rank tier: '+esc(rk.title)+'"><span class="rk-trophy" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="rk-info"><span class="mode-k">Tier '+rk.lvl+' of '+RANKS.length+'</span><h3>'+esc(rk.title)+'</h3><div class="rk-bar" role="img" aria-label="'+rk.pct+' percent to '+esc(rk.nextTitle)+'"><i style="width:'+rk.pct+'%"></i></div><p class="who">'+(rk.max?'Maximum rank unlocked &middot; <b>'+rk.xp+' XP</b>':'<b>'+rk.xp+'</b> / '+rk.next+' XP &middot; '+rk.rem+' XP to <b>'+esc(rk.nextTitle)+'</b>')+'</p></div></section>'+acctBarHtml()+'<h3>Your stats on this device</h3><div class="stat cols3"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+albumCount()+'/'+P.length+'</b><span>Album stickers</span></div></div><div class="crest-hd"><span class="crest-mini" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><h3>Personal bests</h3></div><div class="stat cols2"><div><b>'+(ST.gntb||0)+'/500</b><span>Gauntlet best</span></div><div><b>'+(ST.drfb||0)+'/100</b><span>Draft 4-3-3</span></div><div><b>'+(ST.sb||0)+'</b><span>Solo best</span></div><div><b>'+(ST.kb||0)+'</b><span>Krillion best</span></div><div><b>'+(ka?ka+"/700":"None yet")+'</b><span>Krillion avg</span></div><div><b>'+gbs+'</b><span>Grid best</span></div><div><b>'+(ST.hlb||0)+'</b><span>Higher-Lower</span></div><div><b>'+(ST.brb||0)+'/100</b><span>Blind Rank</span></div><div><b>'+(ST.mxg||0)+'</b><span>Missing XIs</span></div><div><b>'+trN+'/'+TR_TOTAL+'</b><span>Trophies</span></div></div><div class="btn-grid cols2" style="margin:12px 0 6px"><button class="gh" id="sttr" type="button">Trophy Cabinet</button><button class="gh" id="stlg" type="button">Friend Leagues</button></div>'+distHtml()+achList()+aboutData()+'<div class="btn-grid cols2" style="margin-top:8px"><button class="btn" id="psh" type="button">Share profile card</button>'+(inst||'<button class="gh" id="bk" type="button">Back</button>')+'</div>'+(inst?'<button class="gh" id="bk" type="button" style="width:100%;margin-top:8px">Back</button>':"")+'</div>';
 wireAcctBar(()=>draw());wirePwaInstall();$("sttr").onclick=()=>{S={ph:"tr"};enter=true;draw()};$("stlg").onclick=()=>{S={ph:"lg"};enter=true;draw()};$("psh").onclick=()=>shareProfile($("psh"));$("bk").onclick=restoreBack;return}
 if(S.ph==="dd"||(S.ph==="end"&&S.mode==="d")){
 const k=S.dk||dkey(new Date()),d=ST.daily[k],t="YouKnowBall daily "+k+"\n"+d.g+"\nScore "+d.s+"\n"+location.origin+location.pathname+"?d="+k;
@@ -448,7 +461,7 @@ function rgSave(){try{
   seed:typeof seed==="number"?seed:null,ch:CH?CH.code:null,el:S.t0?Date.now()-S.t0:0,dl:S.dl||0};
  sv()}catch(e){}}
 function rgClear(){try{if(ST.rg){ST.rg=null;sv()}}catch(e){}}
-function rgQuit(){if(S&&RGM.indexOf(S.mode)>=0)rgClear();wsClear();ggClear();if(ST.rgk){ST.rgk=null;sv()}} /* quitting a resumable game abandons it */
+function rgQuit(){if(S&&RGM.indexOf(S.mode)>=0)rgClear();wsClear();ggClear();if(ST.rgk||ST.rggnt||ST.rgdrf||ST.rgmx){ST.rgk=null;ST.rggnt=null;ST.rgdrf=null;ST.rgmx=null;sv()}} /* quitting a resumable game abandons it */
 function rgGet(){try{const r=ST.rg;
  if(!r||typeof r!=="object"){rgClear();return null}
  const ok=r.v===RGV&&RGM.indexOf(r.m)>=0&&Array.isArray(r.deck)&&r.deck.length>0&&
@@ -500,6 +513,12 @@ function rgBanner(){const parts=[],r=rgGet();
  if(ST.rgg&&typeof ST.rgg==="object"&&ST.rgg.v===1&&Array.isArray(ST.rgg.f))parts.push('<section class="rgban" aria-label="Saved Grid"><span class="rg-t">Game in progress</span><b>Grid</b><span class="rg-s">'+ST.rgg.f.filter(Boolean).length+'/9 boxes</span><button class="btn" id="rgrg" type="button">Resume</button><button class="gh" id="rgdg" type="button">Discard</button></section>');
  const K=ST.rgk&&ST.rgk.v===1&&ST.rgk.kr;
  if(K&&typeof K==="object"&&Array.isArray(K.deck)&&K.deck.length===7&&Number.isInteger(K.i)&&K.i>=0&&K.i<7&&(!K.daily||K.dk===dkey(new Date())))parts.push('<section class="rgban" aria-label="Saved Krillion"><span class="rg-t">Game in progress</span><b>Krillion</b><span class="rg-s">'+(K.daily?"Daily "+esc(K.dk):"Practice")+' · prompt '+(K.i+1)+' of 7</span><button class="btn" id="rgrk" type="button">Resume</button><button class="gh" id="rgdk" type="button">Discard</button></section>');
+ const GN=ST.rggnt&&ST.rggnt.v===1&&ST.rggnt;
+ if(GN&&typeof GN.dk==="string"&&Array.isArray(GN.scores)&&GN.scores.length===5&&Number.isInteger(GN.stage)&&GN.stage>=0&&GN.stage<=4)parts.push('<section class="rgban" aria-label="Saved Daily Gauntlet"><span class="rg-t">Game in progress</span><b>Daily Gauntlet</b><span class="rg-s">'+esc(GN.dk)+' · Stage '+(GN.stage+1)+' of 5</span><button class="btn" id="rgrgnt" type="button">Resume</button><button class="gh" id="rgdgnt" type="button">Discard</button></section>');
+ const DR=ST.rgdrf&&ST.rgdrf.v===1&&ST.rgdrf;
+ if(DR&&typeof DR.code==="string"&&Array.isArray(DR.picks)&&DR.picks.length===11)parts.push('<section class="rgban" aria-label="Saved Draft Squad"><span class="rg-t">Game in progress</span><b>Draft 4-3-3</b><span class="rg-s">Seed '+esc(DR.code.toUpperCase())+' · '+DR.picks.filter(Boolean).length+'/11 picked</span><button class="btn" id="rgrdrf" type="button">Resume</button><button class="gh" id="rgddrf" type="button">Discard</button></section>');
+ const MXS=ST.rgmx&&ST.rgmx.v===1&&ST.rgmx;
+ if(MXS&&MXS.scope&&Array.isArray(MXS.slots)&&MXS.slots.length===11)parts.push('<section class="rgban" aria-label="Saved Missing XI"><span class="rg-t">Game in progress</span><b>Missing XI</b><span class="rg-s">'+esc(MXS.scope.name||"4-3-3")+' · '+MXS.slots.filter(s=>s&&s.filled).length+'/11 filled</span><button class="btn" id="rgrmx" type="button">Resume</button><button class="gh" id="rgdmx" type="button">Discard</button></section>');
  return parts.join("")}
 /* Resume restarts the current round's countdown but keeps the elapsed time, so a paused round
    cannot set a fake "fastest solve". Rounds, scores, turn, clue index and the current round's

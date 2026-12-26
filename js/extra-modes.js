@@ -1,5 +1,5 @@
 /* YouKnowBall — Higher-or-Lower (h), Blind Rank (b) & Missing XI (x) modes.
-   Strictly factual stats derived directly from the verified 354-player deck (P). */
+   Strictly factual stats derived directly from the verified 483-player deck (P). */
 
 const clubCount = p => String(p && p.cl || "").split(",").map(s => s.trim()).filter(Boolean).length;
 const posBucket = p => {
@@ -97,10 +97,7 @@ function hlGuess(dir) {
       ST.hlg = (ST.hlg || 0) + 1;
       ST.g = (ST.g || 0) + 1;
       ST.hlb = Math.max(ST.hlb || 0, HL.streak);
-      sv();
-      achCheck();
-      cloudPushScore("hol-best", ST.hlb || 0);
-      cloudSyncSoft();
+      onModeDone({ board: "hol-best", score: ST.hlb || 0 });
     }
     hlRender();
   }
@@ -129,7 +126,7 @@ function hlRender() {
   const lv = m.val(HL.left), rv = m.val(HL.right);
   const head = '<div class="khead"><div class="khead-k"><span>Higher-or-Lower &middot; ' + esc(m.label) + '</span><em class="' + (ended ? "miss" : rev ? "ok" : "live") + '">' + (ended ? "Streak ended" : rev ? "Correct" : "Live duel") + '</em></div>'
     + '<div class="kprompt">' + esc(m.ask) + '</div>'
-    + '<p class="kscope">Factual data from the verified 354-player deck</p></div>';
+    + '<p class="kscope">Factual data from the verified ' + P.length + '-player deck</p></div>';
   const leftCard = '<div class="vs-card left"><span class="vs-tag">' + esc(LGL[HL.left.lg] || HL.left.lg) + ' &middot; ' + esc(HL.left.nat) + '</span>'
     + '<h4>' + esc(HL.left.n) + '</h4><small>' + esc(HL.left.pos) + '</small>'
     + '<div class="vs-val"><b>' + esc(m.fmt(HL.left)) + '</b></div></div>';
@@ -244,10 +241,7 @@ function brPlace(slotIdx) {
       ST.g = (ST.g || 0) + 1;
       ST.brb = Math.max(ST.brb || 0, BR.score);
       questBump("br", BR.score, "max");
-      sv();
-      achCheck();
-      cloudPushScore("br-best", ST.brb || 0);
-      cloudSyncSoft();
+      onModeDone({ board: "br-best", score: ST.brb || 0 });
     }
     if (BR.score >= 80) cue("cheer", 20);
     else cue("finish");
@@ -346,6 +340,43 @@ function mxSetup(h) {
   $("go").onclick = () => { cfg.mxd = $("mxd").value; cfg.mxs = $("mxs").value; save(); mxStart(); };
 }
 
+function mxSave() {
+  try {
+    if (!MX || MX.done) { if (ST.rgmx) { ST.rgmx = null; sv(); } return; }
+    ST.rgmx = {
+      v: 1, scope: MX.scope, full: !!MX.full, active: MX.active, used: MX.used.slice(),
+      slots: MX.slots.map(s => ({
+        id: s.id, pos: s.pos, lab: s.lab, row: s.row, anchor: !!s.anchor,
+        filled: s.filled ? s.filled.n : null, target: s.target ? s.target.n : null, clue: s.clue || s.pos,
+      })),
+    };
+    sv();
+  } catch (e) {}
+}
+function mxClear() { try { if (ST.rgmx) { ST.rgmx = null; sv(); } } catch (e) {} }
+function mxResume() {
+  const r = ST.rgmx;
+  if (!r || r.v !== 1 || !r.scope || !Array.isArray(r.slots) || r.slots.length !== 11) {
+    mxClear(); enter = true; draw(); return;
+  }
+  const by = {}; P.forEach(p => by[p.n] = p);
+  const slots = r.slots.map(s => ({
+    id: s.id, pos: s.pos, lab: s.lab, row: s.row, anchor: !!s.anchor,
+    filled: s.filled && by[s.filled] ? by[s.filled] : null,
+    target: s.target && by[s.target] ? by[s.target] : null,
+    clue: s.clue || s.pos,
+  }));
+  MX = {
+    scope: r.scope, full: !!r.full, slots,
+    active: Number.isInteger(r.active) ? r.active : 0,
+    used: Array.isArray(r.used) ? r.used.filter(n => by[n]) : [],
+    msg: "", okMsg: false, done: false, counted: 0,
+  };
+  S = { ph: "mx" };
+  enter = true;
+  draw();
+}
+
 function mxStart() {
   const scope = mxPickScope(cfg.mxs || "auto");
   const full = (cfg.mxd || "6") === "11";
@@ -374,6 +405,7 @@ function mxStart() {
     clue: targets[idx] ? (scope.type === "lg" ? targets[idx].nat : (LGL[targets[idx].lg] || targets[idx].lg)) : s.pos,
   }));
   MX = { scope, full, slots, active: missingIds[0], used: slots.filter(s => s.anchor && s.filled).map(s => s.filled.n), msg: "", okMsg: false, done: false, counted: 0 };
+  mxSave();
   S = { ph: "mx" };
   cue("whistle");
   enter = true;
@@ -416,6 +448,7 @@ function mxFillGuess() {
 function mxFinish(won) {
   if (!MX) return;
   MX.done = true;
+  mxClear();
   if (!MX.counted) {
     MX.counted = 1;
     ST.g = (ST.g || 0) + 1;
@@ -426,9 +459,7 @@ function mxFinish(won) {
       cue("cheer", 25);
       if (typeof fxEdge === "function") fxEdge("rare");
     }
-    sv();
-    achCheck();
-    cloudSyncSoft();
+    onModeDone();
   }
   mxRender();
 }
@@ -461,6 +492,7 @@ function mxRender() {
     + '<div class="mx-pitch" role="group" aria-label="4-3-3 tactical pitch">' + rowsHtml + '</div>'
     + ctrl
     + '<div class="kfoot-row"><button class="gh qt" type="button">Quit game</button></div></div>';
+  if (!MX.done) mxSave();
   document.querySelectorAll(".mx-slot[data-id]").forEach(b => b.onclick = () => {
     const id = +b.dataset.id;
     if (MX.slots[id] && !MX.slots[id].filled) { MX.active = id; MX.msg = ""; mxRender(); }

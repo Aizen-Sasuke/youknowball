@@ -1,4 +1,4 @@
-/* YouKnowBall v67 — Arcade Module: Daily Gauntlet, Draft Squad Builder (4-3-3 factual chemistry) & Trophy Cabinet with Unlockable Card Backs. */
+/* YouKnowBall v68 — Arcade Module: Daily Gauntlet, Draft Squad Builder (4-3-3 factual chemistry) & Trophy Cabinet with Unlockable Card Backs. */
 
 const CARDBACKS = [
   { id: "classic", name: "Classic Pitch", req: 0, desc: "Default matchday arena trim", bg: "#0B162C", bg2: "#13264A", accent: "#FFD040", ink: "#F5F2E8", mut: "#A3B6D6", border: "rgba(255,208,64,.42)" },
@@ -180,8 +180,48 @@ function gntSetup(h) {
   $("gntlb").onclick = () => { lbState.board = "gauntlet-" + dk; lbState.rows = null; lbState.err = ""; S = { ph: "lb" }; enter = true; draw(); };
 }
 
+function gntSave() {
+  try {
+    if (!GNT || GNT.done) { if (ST.rggnt) { ST.rggnt = null; sv(); } return; }
+    ST.rggnt = {
+      v: 1, dk: GNT.dk, stage: GNT.stage, scores: GNT.scores.slice(),
+      s1: { step: GNT.s1.step, resolved: !!GNT.s1.resolved },
+      s2: { picked: GNT.s2.picked || "", resolved: !!GNT.s2.resolved },
+      s3: { idx: GNT.s3.idx, hits: GNT.s3.hits },
+      s4: { idx: GNT.s4.idx, slots: GNT.s4.slots.map(p => p ? p.n : null), resolved: !!GNT.s4.resolved },
+      s5: { hint: !!GNT.s5.hint, resolved: !!GNT.s5.resolved, ans: GNT.s5.ans || "" },
+    };
+    sv();
+  } catch (e) {}
+}
+function gntClear() { try { if (ST.rggnt) { ST.rggnt = null; sv(); } } catch (e) {} }
+function gntResume() {
+  const r = ST.rggnt;
+  if (!r || r.v !== 1 || typeof r.dk !== "string" || !Array.isArray(r.scores) || r.scores.length !== 5 || !Number.isInteger(r.stage) || r.stage < 0 || r.stage > 4) {
+    gntClear(); enter = true; draw(); return;
+  }
+  const built = gntSeedBuild(r.dk);
+  const by = {}; P.forEach(p => by[p.n] = p);
+  built.stage = r.stage;
+  built.scores = r.scores.map(x => Number.isFinite(+x) ? +x : 0);
+  if (r.s1) { built.s1.step = Math.min(2, Math.max(0, +r.s1.step || 0)); built.s1.resolved = !!r.s1.resolved; }
+  if (r.s2) { built.s2.picked = typeof r.s2.picked === "string" ? r.s2.picked : ""; built.s2.resolved = !!r.s2.resolved; }
+  if (r.s3) { built.s3.idx = Math.min(3, Math.max(0, +r.s3.idx || 0)); built.s3.hits = Math.min(3, Math.max(0, +r.s3.hits || 0)); }
+  if (r.s4 && Array.isArray(r.s4.slots) && r.s4.slots.length === 3) {
+    built.s4.idx = Math.min(3, Math.max(0, +r.s4.idx || 0));
+    built.s4.slots = r.s4.slots.map(n => n && by[n] ? by[n] : null);
+    built.s4.resolved = !!r.s4.resolved;
+  }
+  if (r.s5) { built.s5.hint = !!r.s5.hint; built.s5.resolved = !!r.s5.resolved; built.s5.ans = typeof r.s5.ans === "string" ? r.s5.ans : ""; }
+  GNT = built;
+  S = { ph: "gnt" };
+  enter = true;
+  draw();
+}
+
 function gntStart(dayKey) {
   GNT = gntSeedBuild(dayKey || dkey(new Date()));
+  gntSave();
   S = { ph: "gnt" };
   enter = true;
   cue("whistle");
@@ -198,12 +238,8 @@ function gntFinish() {
   }
   ST.gntb = Math.max(ST.gntb || 0, GNT.total);
   ST.g = (ST.g || 0) + 1;
-  sv();
-  if (typeof achCheck === "function") achCheck();
-  trCheck();
-  cloudPushScore("gauntlet-" + GNT.dk, GNT.total);
-  cloudPostLeague({ gauntlet: GNT.total });
-  cloudSyncSoft();
+  gntClear();
+  onModeDone({ board: "gauntlet-" + GNT.dk, score: GNT.total, leagueDelta: { gauntlet: GNT.total } });
   cue("finish");
   gntRender();
 }
@@ -283,7 +319,8 @@ function gntRender() {
     + (!GNT.done ? '<div class="kfoot-row"><button class="gh qt" id="gntqt" type="button">Quit Gauntlet</button></div>' : '')
     + '</div>';
 
-  if ($("gntqt")) $("gntqt").onclick = () => { hubOpen = true; S = { ph: "setup" }; enter = true; draw(); };
+  if (!GNT.done) gntSave();
+  if ($("gntqt")) $("gntqt").onclick = () => { gntClear(); hubOpen = true; S = { ph: "setup" }; enter = true; draw(); };
   if ($("gntnx")) $("gntnx").onclick = () => { GNT.stage++; cue("flip"); gntRender(); };
   if ($("gntfin")) $("gntfin").onclick = () => gntFinish();
   if ($("gntbk")) $("gntbk").onclick = () => { hubOpen = true; S = { ph: "setup" }; enter = true; draw(); };
@@ -485,8 +522,32 @@ function drfSetup(h) {
   $("drflb").onclick = () => { lbState.board = "draft-best"; lbState.rows = null; lbState.err = ""; S = { ph: "lb" }; enter = true; draw(); };
 }
 
+function drfSave() {
+  try {
+    if (!DRF || DRF.done) { if (ST.rgdrf) { ST.rgdrf = null; sv(); } return; }
+    ST.rgdrf = { v: 1, code: DRF.code, sel: DRF.sel, picks: DRF.picks.map(p => p ? p.n : null) };
+    sv();
+  } catch (e) {}
+}
+function drfClear() { try { if (ST.rgdrf) { ST.rgdrf = null; sv(); } } catch (e) {} }
+function drfResume() {
+  const r = ST.rgdrf;
+  if (!r || r.v !== 1 || typeof r.code !== "string" || !Array.isArray(r.picks) || r.picks.length !== 11) {
+    drfClear(); enter = true; draw(); return;
+  }
+  const built = drfBuild(r.code);
+  const by = {}; P.forEach(p => by[p.n] = p);
+  built.picks = r.picks.map(n => n && by[n] ? by[n] : null);
+  built.sel = Math.min(10, Math.max(0, +r.sel || 0));
+  DRF = built;
+  S = { ph: "drf" };
+  enter = true;
+  draw();
+}
+
 function drfStart(seedCode) {
   DRF = drfBuild(seedCode || (CH ? CH.code : null));
+  drfSave();
   S = { ph: "drf" };
   enter = true;
   cue("whistle");
@@ -500,12 +561,8 @@ function drfFinish() {
   ST.drf = (ST.drf || 0) + 1;
   ST.drfb = Math.max(ST.drfb || 0, ch.score);
   DRF.picks.forEach(p => { if (p) albumUnlock(p); });
-  sv();
-  if (typeof achCheck === "function") achCheck();
-  trCheck();
-  cloudPushScore("draft-best", ch.score);
-  cloudPostLeague({ draft: ch.score });
-  cloudSyncSoft();
+  drfClear();
+  onModeDone({ board: "draft-best", score: ch.score, leagueDelta: { draft: ch.score } });
   cue("finish");
   drfRender();
 }
@@ -561,7 +618,8 @@ function drfRender() {
     + (!DRF.done ? '<div class="kfoot-row"><button class="gh qt" id="drfqt" type="button">Quit draft</button></div>' : '')
     + '</div>';
 
-  if ($("drfqt")) $("drfqt").onclick = () => { hubOpen = true; S = { ph: "setup" }; enter = true; draw(); };
+  if (!DRF.done) drfSave();
+  if ($("drfqt")) $("drfqt").onclick = () => { drfClear(); hubOpen = true; S = { ph: "setup" }; enter = true; draw(); };
   if ($("drffin")) $("drffin").onclick = () => drfFinish();
   if ($("drfnew")) $("drfnew").onclick = () => drfStart(null);
   if ($("drfbk")) $("drfbk").onclick = () => { hubOpen = true; S = { ph: "setup" }; enter = true; draw(); };

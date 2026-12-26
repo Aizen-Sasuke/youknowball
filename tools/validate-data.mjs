@@ -137,12 +137,29 @@ else bad("row count", "got " + recs.length + ", expected " + EXPECTED_ROWS);
   const entries = Object.entries(CURRENT || {});
   const stray = entries.filter(([k]) => !names.has(k)).map(([k]) => k);
   const empty = entries.filter(([, v]) => typeof v !== "string" || !v.trim()).map(([k]) => k);
+  const missing = recs.filter(p => !(p.n in (CURRENT || {}))).map(p => p.n);
+  const retiredActive = recs.filter(p => p.r === "0" && CURRENT && /^Retired$|^In memoriam/i.test(CURRENT[p.n] || "")).map(p => p.n);
   const retired = entries.filter(([, v]) => v === "Retired").length;
   if (!entries.length) bad("CURRENT has entries", "CURRENT is empty");
   else if (stray.length) bad("every CURRENT key resolves to a real player", stray.length + " stray: " + stray.slice(0, 6).join(", ") + (stray.length > 6 ? " ..." : ""));
-  else ok("every CURRENT key resolves to a real player", entries.length + " entries (" + retired + " retired, " + (entries.length - retired) + " current clubs)");
+  else ok("every CURRENT key resolves to a real player", entries.length + " entries (" + retired + " retired, " + (entries.length - retired) + " active/status)");
+  if (missing.length) bad("every player has a CURRENT entry", missing.length + " missing: " + missing.slice(0, 8).join(", "));
+  else ok("every player has a CURRENT entry", recs.length + "/" + recs.length + " covered");
+  if (retiredActive.length) bad("no retired/in-memoriam player tagged active (r=0)", retiredActive.join(", "));
+  else ok("no retired/in-memoriam player tagged active (r=0)");
   if (empty.length) bad("every CURRENT value is a non-empty string", empty.slice(0, 6).join(", "));
   else if (entries.length) ok("every CURRENT value is a non-empty string");
+}
+
+// ---- no duplicate clubs within a single player row ----
+{
+  const dupClubs = [];
+  for (const p of recs) {
+    const cs = p.cl.split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+    if (new Set(cs).size !== cs.length) dupClubs.push(p.n);
+  }
+  if (dupClubs.length) bad("no duplicate clubs within a player row", dupClubs.join(", "));
+  else ok("no duplicate clubs within a player row");
 }
 
 // ---- v67 expansion map: COMP resolves to real players ----

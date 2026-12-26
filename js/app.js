@@ -94,6 +94,12 @@ document.addEventListener("click",e=>{
  if(e.target.closest("#rgdg")){ggClear();enter=true;draw();return}
  if(e.target.closest("#rgrk")){runLazy("kr",krResume,true);return}
  if(e.target.closest("#rgdk")){if(ST.rgk){ST.rgk=null;sv()}enter=true;draw();return}
+ if(e.target.closest("#rgrgnt")){runLazy("ar",()=>gntResume(),true);return}
+ if(e.target.closest("#rgdgnt")){if(ST.rggnt){ST.rggnt=null;sv()}enter=true;draw();return}
+ if(e.target.closest("#rgrdrf")){runLazy("ar",()=>drfResume(),true);return}
+ if(e.target.closest("#rgddrf")){if(ST.rgdrf){ST.rgdrf=null;sv()}enter=true;draw();return}
+ if(e.target.closest("#rgrmx")){runLazy("ex",()=>mxResume(),true);return}
+ if(e.target.closest("#rgdmx")){if(ST.rgmx){ST.rgmx=null;sv()}enter=true;draw();return}
  if(e.target.closest("#pclr")){cfg.pool="x";save();enter=true;S={ph:"setup"};draw();return}
  if(e.target.closest("#hmback")){CH=null;hubOpen=true;enter=true;S={ph:"setup"};draw();return}
  if(!e.target.closest("#cown"))return;

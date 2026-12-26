@@ -179,9 +179,11 @@ if(!ST.album||typeof ST.album!=="object"||Array.isArray(ST.album))ST.album={};
 if(!ST.quests||typeof ST.quests!=="object"||Array.isArray(ST.quests))ST.quests={};
 if(!ST.gnt||typeof ST.gnt!=="object"||Array.isArray(ST.gnt))ST.gnt={};
 if(!ST.tr||typeof ST.tr!=="object"||Array.isArray(ST.tr))ST.tr={};
+if(ST.tr.t_wom5){delete ST.tr.t_wom5;try{localStorage.setItem("ykbs",JSON.stringify(ST))}catch(e){}}
 if(!Array.isArray(ST.lgs))ST.lgs=[];
 if(!Array.isArray(ST.krseen))ST.krseen=[];
 if(!Array.isArray(ST.klog))ST.klog=[];
+const TR_TOTAL=28;
 if(cfg.hap===undefined)cfg.hap=true; /* vibration on by default; toggled independently of sound */
 const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),invOk=/^[a-z0-9]{6}$/.test(INV);if(invOk)cfg.mode="o";
 /* Challenge links: ?seed=abc123&m=c|p|s|w|g|f|u[&r=rounds|&j=solo run][&gd=grid difficulty][&p=pool][&d=YYYY-MM-DD]
@@ -266,6 +268,14 @@ function questBump(kind,val,mode){
 function cloudPushScore(boardId,score){if(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.submitScore)YKBCloud.submitScore(boardId,score).catch(()=>{})}
 function cloudPostLeague(delta){if(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.postLeagueScores)YKBCloud.postLeagueScores(delta).catch(()=>{})}
 function cloudSyncSoft(){if(typeof YKBCloud==="object"&&YKBCloud&&YKBCloud.syncProfile)YKBCloud.syncProfile(true).catch(()=>{})}
+function onModeDone(opts){
+ sv();
+ if(typeof achCheck==="function")achCheck();
+ if(typeof trCheck==="function")trCheck();
+ if(opts&&opts.board)cloudPushScore(opts.board,opts.score||0);
+ if(opts&&opts.leagueDelta)cloudPostLeague(opts.leagueDelta);
+ cloudSyncSoft();
+}
 
 /* Named cues: oscillators + procedural stadium noise for whistle, crowd cheer, post clang, card flips, locks, draft links, trophy fanfares. */
 const CUES={
