@@ -244,8 +244,15 @@ function gntFinish() {
   ST.g = (ST.g || 0) + 1;
   gntClear();
   onModeDone({ board: "gauntlet-" + GNT.dk, score: GNT.total, leagueDelta: { gauntlet: GNT.total } });
-  cue("finish");
+  cue(GNT.total >= 350 ? "cheer" : "finish", 30);
+  if (GNT.total >= 350) buzz(VIB.combo);
   gntRender();
+  const anchor = $("app").querySelector(".kres-hero") || $("app");
+  if (typeof fxEdge === "function") fxEdge(GNT.total >= 400 ? "rare" : GNT.total >= 250 ? "goal" : "miss");
+  if (GNT.total >= 250) {
+    if (typeof burst === "function") burst(anchor, GNT.total >= 400 ? 24 : 16);
+    if (typeof fxCallout === "function") fxCallout(GNT.total >= 400 ? "GAUNTLET KING!" : "GAUNTLET DONE!", anchor, GNT.total >= 400 ? "rare" : "goal");
+  }
 }
 
 function gntRender() {
@@ -337,46 +344,60 @@ function gntRender() {
     title: "Daily Gauntlet",
     sub: GNT.dk + " · Global Seed",
     score: GNT.total + " / 500",
+    daily: true,
+    badge: "DAILY GAUNTLET",
+    visual: { type: "gauntlet", scores: GNT.scores.slice(), labels: stageNames },
     rows: stageNames.map((nm, i) => [nm, GNT.scores[i] + " / 100"]),
+    emojiLine: GNT.scores.map(sc => sc >= 80 ? "🟨" : sc >= 50 ? "🟩" : sc > 0 ? "🟦" : "⬛").join(""),
     cta: location.origin + location.pathname + "?m=u&d=" + GNT.dk,
   }), false);
 
   // Wire stage handlers
+  const gntHitFx = (txt, rare) => {
+    const anchor = $("app").querySelector(".kres-hero,.gnt-card,.khead") || $("app");
+    if (typeof burst === "function") burst(anchor, rare ? 20 : 14);
+    if (typeof fxEdge === "function") fxEdge(rare ? "rare" : "goal");
+    if (typeof fxCallout === "function") fxCallout(txt, anchor, rare ? "rare" : "goal");
+  };
+  const gntMissFx = () => { buzz(VIB.bad); if (typeof fxEdge === "function") fxEdge("miss"); };
   if (!GNT.done && GNT.stage === 0 && !GNT.s1.resolved) {
     const s = GNT.s1;
-    const resolveHit = () => { s.resolved = true; GNT.scores[0] = s.step === 0 ? 100 : s.step === 1 ? 70 : 40; albumUnlock(s.p); questBump("solve", 1); if (tier(s.p) === 2) questBump("legend", 1); cue("cheer", 40); gntRender(); };
+    const resolveHit = () => { s.resolved = true; GNT.scores[0] = s.step === 0 ? 100 : s.step === 1 ? 70 : 40; albumUnlock(s.p); questBump("solve", 1); if (tier(s.p) === 2) questBump("legend", 1); cue("cheer", 40); buzz(VIB.solve); gntRender(); gntHitFx("+" + GNT.scores[0] + " PTS", GNT.scores[0] >= 100); };
     const doGuess = () => {
       const inp = $("gnt1"); const v = norm(inp ? inp.value : "");
       if (!v) return;
       const ms = matchPlayers(v);
-      if (!ms.length) { s.err = "No player matches that name."; gntRender(); return; }
+      if (!ms.length) { s.err = "No player matches that name."; cue("reject"); gntMissFx(); gntRender(); return; }
       if (ms.length > 1) { s.pickRaw = ms; s.pick = ms.map(asPick); s.err = ambMsg(ms); gntRender(); return; }
       if (ms[0].n === s.p.n) resolveHit();
-      else { cue("miss"); s.err = "Not " + ms[0].n + "."; if (s.step < 2) s.step++; else s.resolved = true; gntRender(); }
+      else { cue("miss"); gntMissFx(); s.err = "Not " + ms[0].n + "."; if (s.step < 2) s.step++; else s.resolved = true; gntRender(); }
     };
     $("gnt1g").onclick = doGuess;
-    $("gnt1sk").onclick = () => { if (s.step < 2) { s.step++; s.err = ""; cue("flip"); } else { s.resolved = true; cue("miss"); } gntRender(); };
+    $("gnt1sk").onclick = () => { if (s.step < 2) { s.step++; s.err = ""; cue("flip"); } else { s.resolved = true; cue("miss"); gntMissFx(); } gntRender(); };
     wireClear("gnt1", () => {});
     wireSuggest("gnt1", "gnt1_sugg", doGuess);
     $("gnt1").onkeydown = e => { if (e.key === "Enter") doGuess(); };
-    if (s.pick) wirePicks(i => { const ch = s.pickRaw[i]; s.pick = null; s.pickRaw = null; if (ch && ch.n === s.p.n) resolveHit(); else { cue("miss"); s.err = "Not " + (ch ? ch.n : "that player") + "."; if (s.step < 2) s.step++; else s.resolved = true; gntRender(); } });
+    if (s.pick) wirePicks(i => { const ch = s.pickRaw[i]; s.pick = null; s.pickRaw = null; if (ch && ch.n === s.p.n) resolveHit(); else { cue("miss"); gntMissFx(); s.err = "Not " + (ch ? ch.n : "that player") + "."; if (s.step < 2) s.step++; else s.resolved = true; gntRender(); } });
   }
   if (!GNT.done && GNT.stage === 1 && !GNT.s2.resolved) {
     document.querySelectorAll("[data-gn]").forEach(b => b.onclick = () => {
       GNT.s2.picked = b.dataset.gn; GNT.s2.resolved = true;
-      if (b.dataset.gn === GNT.s2.p.n) { GNT.scores[1] = 100; albumUnlock(GNT.s2.p); questBump("solve", 1); cue("cheer", 50); }
-      else cue("miss");
+      const ok = b.dataset.gn === GNT.s2.p.n;
+      if (ok) { GNT.scores[1] = 100; albumUnlock(GNT.s2.p); questBump("solve", 1); cue("cheer", 50); buzz(VIB.solve); }
+      else { cue("miss"); gntMissFx(); }
       gntRender();
+      if (ok) gntHitFx("+100 PTS", true);
     });
   }
   if (!GNT.done && GNT.stage === 2 && GNT.s3.idx < 3) {
     const pickDir = dir => {
       const s = GNT.s3, pair = s.pairs[s.idx];
       const ok = dir === "hi" ? pair.vb >= pair.va : pair.vb < pair.va;
-      if (ok) { s.hits++; albumUnlock(pair.a); albumUnlock(pair.b); cue("goal", 25); } else cue("miss");
+      if (ok) { s.hits++; albumUnlock(pair.a); albumUnlock(pair.b); cue("combo", s.hits); buzz(VIB.good); } else { cue("miss"); gntMissFx(); }
       s.idx++;
       if (s.idx >= 3) GNT.scores[2] = s.hits === 3 ? 100 : s.hits === 2 ? 66 : s.hits === 1 ? 33 : 0;
       gntRender();
+      if (ok) gntHitFx(s.hits >= 2 ? "STREAK ×" + s.hits : "+1 HIT", s.hits >= 3);
     };
     $("gnt3hi").onclick = () => pickDir("hi");
     $("gnt3lo").onclick = () => pickDir("lo");
@@ -386,7 +407,7 @@ function gntRender() {
       const slot = +b.dataset.g4, s = GNT.s4;
       if (s.slots[slot]) return;
       s.slots[slot] = s.players[s.idx++];
-      cue("lock");
+      cue("lock"); buzz(VIB.good);
       if (s.idx >= 3) {
         s.resolved = true;
         const vals = s.slots.map(p => clubsOf(p).length);
@@ -396,38 +417,42 @@ function gntRender() {
         if (vals[0] >= vals[2]) pairOk++;
         GNT.scores[3] = Math.round(pairOk / 3 * 100);
         s.players.forEach(p => albumUnlock(p));
-        cue("cheer", 30);
+        cue("cheer", 30); buzz(VIB.solve);
       }
       gntRender();
+      if (s.resolved) gntHitFx("+" + GNT.scores[3] + " PTS", GNT.scores[3] >= 100);
     });
   }
   if (!GNT.done && GNT.stage === 4 && !GNT.s5.resolved) {
     const s = GNT.s5;
     const checkPlayer = ch => {
       if (!ch) return;
+      let hit = false;
       if (s.valid.includes(ch.n)) {
+        hit = true;
         s.resolved = true; s.ans = ch.n;
         GNT.scores[4] = s.hint ? 80 : 100;
         albumUnlock(ch);
         if (tier(ch) === 2) questBump("legend", 1);
-        cue("cheer", 60);
+        cue("cheer", 60); buzz(VIB.solve);
       } else {
-        cue("clang");
+        cue("clang"); gntMissFx();
         s.err = ch.n + " is not listed under " + s.club + ".";
       }
       gntRender();
+      if (hit) gntHitFx("+" + GNT.scores[4] + " PTS", GNT.scores[4] >= 100);
     };
     const doSub = () => {
       const inp = $("gnt5"); const v = norm(inp ? inp.value : "");
       if (!v) return;
       const ms = matchPlayers(v);
-      if (!ms.length) { s.err = "No player matches that name."; gntRender(); return; }
+      if (!ms.length) { s.err = "No player matches that name."; cue("reject"); gntMissFx(); gntRender(); return; }
       if (ms.length > 1) { s.pickRaw = ms; s.pick = ms.map(asPick); s.err = ambMsg(ms); gntRender(); return; }
       checkPlayer(ms[0]);
     };
     $("gnt5g").onclick = doSub;
     $("gnt5h").onclick = () => { s.hint = true; cue("flip"); gntRender(); };
-    $("gnt5sk").onclick = () => { s.resolved = true; cue("miss"); gntRender(); };
+    $("gnt5sk").onclick = () => { s.resolved = true; cue("miss"); gntMissFx(); gntRender(); };
     wireClear("gnt5", () => {});
     wireSuggest("gnt5", "gnt5_sugg", doSub);
     $("gnt5").onkeydown = e => { if (e.key === "Enter") doSub(); };
@@ -667,12 +692,24 @@ function drfRender() {
     title: "Draft Squad 4-3-3",
     sub: "Seed " + DRF.code.toUpperCase() + " · " + chem.activeLinks + " links",
     score: chem.score + " / 100",
+    badge: chem.score >= 85 ? "SUPER SQUAD" : "4-3-3 DRAFT",
+    visual: {
+      type: "draft",
+      slots: DRF_SLOTS.map((sl, i) => ({
+        row: sl.role === "FWD" ? 0 : sl.role === "MID" ? 1 : sl.role === "DEF" ? 2 : 3,
+        lab: sl.lbl,
+        role: sl.role,
+        filled: Boolean(DRF.picks[i]),
+        name: DRF.picks[i] ? DRF.picks[i].n.split(" ").pop() : "",
+      })),
+    },
     rows: [
       ["FWD", [8, 9, 10].map(i => DRF.picks[i] ? DRF.picks[i].n.split(" ").pop() : "-").join(" · ")],
       ["MID", [5, 6, 7].map(i => DRF.picks[i] ? DRF.picks[i].n.split(" ").pop() : "-").join(" · ")],
       ["DEF", [1, 2, 3, 4].map(i => DRF.picks[i] ? DRF.picks[i].n.split(" ").pop() : "-").join(" · ")],
       ["GK", DRF.picks[0] ? DRF.picks[0].n : "-"],
     ],
+    spoilerRows: [["Chemistry", chem.score + " / 100"], ["Active links", String(chem.activeLinks)], ["Seed", DRF.code.toUpperCase()]],
     cta: location.origin + location.pathname + "?m=f&seed=" + DRF.code,
   }), false);
 
@@ -681,14 +718,22 @@ function drfRender() {
     document.querySelectorAll("[data-dpick]").forEach(b => b.onclick = () => {
       const k = +b.dataset.dpick, p = (DRF.choices[DRF.sel] || [])[k];
       if (!p) return;
+      const placed = DRF.sel;
       const before = drfChem(DRF.picks).activeLinks;
-      DRF.picks[DRF.sel] = p;
+      DRF.picks[placed] = p;
       DRF.hintSlot = -1;
       const after = drfChem(DRF.picks).activeLinks;
-      if (after > before) cue("link"); else cue("draft");
+      const gained = after - before;
+      if (gained > 0) { cue("link"); buzz(VIB.solve); } else { cue("draft"); buzz(VIB.good); }
       const nextEmpty = DRF.picks.findIndex(x => !x);
       if (nextEmpty >= 0) DRF.sel = nextEmpty;
       drfRender();
+      if (gained > 0) {
+        const anchor = $("app").querySelector('.drf-slot[data-dslot="' + placed + '"]') || $("app");
+        if (typeof burst === "function") burst(anchor, 12);
+        if (typeof fxEdge === "function") fxEdge("rare");
+        if (typeof fxCallout === "function") fxCallout("+" + gained + " LINK" + (gained > 1 ? "S!" : "!"), anchor, "rare");
+      }
     });
   }
 }

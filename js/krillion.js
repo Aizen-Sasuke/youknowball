@@ -490,7 +490,7 @@ function krFull(K){
   +'<div class="kgrid">'+g.map((x,k)=>'<span class="ktile'+(x>=85?" rare":x>=30?" mid":"")+'"><i>'+(k+1)+'</i><b>'+x+'</b></span>').join("")+'</div>'
   +'<div class="stat cols3" style="margin:12px 0 14px"><div><b>'+scored+'/7</b><span>Scored</span></div><div><b>'+best+'</b><span>Hardest pick'+(bi>=0?' (#'+(bi+1)+')':'')+'</span></div><div><b>'+(ST.kb||0)+'</b><span>Personal best</span></div></div>'
   +(badges.length?'<div class="kbadges"><b>ROUND HONOURS</b><span>'+badges.map(x=>'<i>'+x+'</i>').join("")+'</span></div>':"")
-  +'<div class="btn-grid cols2" style="margin:16px 0 10px"><button class="btn" id="kagain" type="button">Play unlimited</button><button class="gh" id="ksh" type="button">Share score</button><button class="gh" id="kstory" type="button">Story card</button><button class="gh" id="klog2" type="button">Dive logbook</button></div>'
+  +'<div class="btn-grid cols2" style="margin:16px 0 10px"><button class="btn" id="kagain" type="button">Play unlimited</button><button class="gh" id="ksh" type="button">Share Match Card</button><button class="gh" id="kstory" type="button">Quick text</button><button class="gh" id="klog2" type="button">Dive logbook</button></div>'
   +(K.daily?'<div class="knextday"><b>NEXT DIVE TOMORROW</b><span id="kcd">'+krClock()+'</span><em>Dive #'+(krDay()+1)+'</em></div>':"")
   +'<div class="ksheet-cols">'
   +'<section class="ksheet-box"><h4>Ball knowledge</h4><div class="kknowbar" role="img" aria-label="'+pct+' percent of 700 points"><i style="width:'+pct+'%"></i><b>'+pct+'%</b></div><p class="who">Share of the 700 points available — fixed editorial tiers.</p></section>'
@@ -509,12 +509,16 @@ function krRender(){
   if(K.phase==="done"){
    document.body.dataset.ktier="";delete document.body.dataset.kv;
    const g=(K.saved&&K.saved.g)||[],total=(K.saved&&typeof K.saved.s==="number")?K.saved.s:(K.total||0);
+   const log=(K.saved&&K.saved.log)||K.ans||[];
    const link=location.origin+location.pathname+(K.daily?"?m=k&d="+K.dk:"?m=k");
-   const txt="YouKnowBall Krillion · "+(K.daily?"Daily "+K.dk:"Practice")+"\n"+total+"/700\n"+g.map(x=>x>=60?"▓":x>0?"▒":"░").join("")+"\n"+link;
+   const bars=g.map(x=>x>=85?"🟨":x>=60?"🟩":x>0?"🟦":"⬛").join("");
+   const txt="YouKnowBall Krillion · "+(K.daily?"Daily "+K.dk:"Practice")+"\n"+total+"/700\n"+bars+"\n"+link;
+   const scored=g.filter(x=>x>0).length,best=Math.max.apply(null,g.concat([0]));
+   const krSpec=()=>({title:"Krillion",sub:(K.daily?"Daily "+K.dk:"Practice Dive"),score:total+" / 700",daily:Boolean(K.daily),badge:total>=500?"WORLD-CLASS":K.daily?"DAILY DIVE":"PRACTICE",visual:{type:"krillion",shots:g},rows:[["Scored",scored+" / 7 prompts"],["Hardest pick",best+" pts"],["Personal best",(ST.kb||0)+" / 700"],["Top answer",log.reduce((a,b)=>(b.pts>(a.pts||0)?b:a),{name:"—",pts:-1}).name||"—"]],spoilerRows:[["Scored",scored+" / 7 prompts"],["Hardest pick",best+" pts"],["Personal best",(ST.kb||0)+" / 700"]],emojiLine:bars,cta:link});
    $("app").innerHTML=krScene()+'<div class="kwrap kdone">'+krFull(K)+'</div>';
-   $("ksh").onclick=()=>share(txt,$("ksh"));
-   $("kstory").onclick=()=>addShot(krStoryImg(total,g));
-    $("klog2").onclick=()=>{clearInterval(kcdIv);S={ph:"klog"};enter=true;draw()};
+   $("ksh").onclick=()=>runLazy("so",()=>openShareModal(krSpec()),false);
+   $("kstory").onclick=()=>share(txt,$("kstory"));
+   $("klog2").onclick=()=>{clearInterval(kcdIv);S={ph:"klog"};enter=true;draw()};
    $("kagain").onclick=()=>krStart(false);
    clearInterval(kcdIv);kcdIv=setInterval(()=>{const e=$("kcd");if(e)e.textContent=krClock()},1000);
    say("Full time. "+total+" of 700 points.");return
@@ -575,7 +579,7 @@ function krRender(){
  if(result){
  $("knx").onclick=krNext;
    if($("kreplay"))$("kreplay").onclick=()=>{const last=K.ans[K.ans.length-1];if(!last)return;krReelSet(last);krRender()};
-   if($("kmini"))$("kmini").onclick=()=>addShot(krStoryImg(K.total,K.ans.map(a=>a.pts)));
+   if($("kmini"))$("kmini").onclick=()=>runLazy("so",()=>openShareModal({title:"Krillion",sub:(K.daily?"Daily "+K.dk:"Practice Dive")+" · In Progress",score:K.total+" / 700",daily:Boolean(K.daily),badge:"LIVE DIVE",visual:{type:"krillion",shots:K.ans.map(a=>a.pts)},rows:[["Prompts played",K.ans.length+" / 7"],["Personal best",(ST.kb||0)+" / 700"]],cta:location.origin+location.pathname+(K.daily?"?m=k&d="+K.dk:"?m=k")}),false);
    if(K.burst){const pts=K.burst;K.burst=0;if(typeof burst==="function")setTimeout(()=>burst(document.querySelector(".kboard .kbig")||document.querySelector(".kboard"),pts>=85?20:14),40)}
    if(K.callout){const txt=K.callout,rare=last&&last.pts>=85;K.callout="";if(typeof fxCallout==="function")setTimeout(()=>fxCallout(txt,document.querySelector(".kboard .kbig")||document.querySelector(".kboard"),rare?"rare":"goal"),60)}
    if(krReelFocus){document.body.dataset.kv="1";const bd=document.querySelector(".kboard.res");if(bd){try{bd.focus({preventScroll:true})}catch(e){bd.focus()}}krReelFocus=false}

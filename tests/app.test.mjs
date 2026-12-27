@@ -337,7 +337,7 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.match(home.headers.get("vary") || "", /accept-encoding/i);
   assert.equal(home.headers.get("content-encoding"), "gzip");
 
-  const coreBr = await fetch(`${baseUrl}/js/core.js?v=72`, { headers: { "Accept-Encoding": "br, gzip" } });
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=74`, { headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(coreBr.status, 200);
   assert.equal(coreBr.headers.get("content-encoding"), "br");
   assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
@@ -381,20 +381,20 @@ test("server.js serves public assets with security headers and blocks private fi
 
   for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
     const diskBuf = fs.readFileSync(path.join(ROOT, rel));
-    const brRaw = await rawGet(`/${rel}?v=72`, { headers: { "Accept-Encoding": "br" } });
+    const brRaw = await rawGet(`/${rel}?v=74`, { headers: { "Accept-Encoding": "br" } });
     assert.equal(brRaw.status, 200);
     assert.equal(brRaw.headers["content-encoding"], "br");
     assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
 
-    const gzRaw = await rawGet(`/${rel}?v=72`, { headers: { "Accept-Encoding": "gzip" } });
+    const gzRaw = await rawGet(`/${rel}?v=74`, { headers: { "Accept-Encoding": "gzip" } });
     assert.equal(gzRaw.status, 200);
     assert.equal(gzRaw.headers["content-encoding"], "gzip");
     assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
   }
 
-  const headRes = await rawGet("/js/core.js?v=72", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  const headRes = await rawGet("/js/core.js?v=74", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers["content-encoding"], undefined);
   assert.equal(headRes.body.length, 0);
@@ -674,7 +674,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   vm.runInContext(swCode, swCtx, { filename: "sw.js" });
 
   // Immutable cached hit makes zero network requests
-  const coreUrl = "https://ykb.test/js/core.js?v=72";
+  const coreUrl = "https://ykb.test/js/core.js?v=74";
   cacheStore.set(coreUrl, makeRes(200, "basic"));
   let responded = null;
   handlers.fetch({
@@ -727,12 +727,12 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
   assert.ok(waited, "WARM should run on normal 4g connections");
   await waited;
-  assert.ok(added.includes("js/krillion-data.js?v=72"));
-  assert.ok(added.includes("js/extra-modes.js?v=72"));
-  assert.ok(added.includes("js/arcade.js?v=72"));
-  assert.ok(added.includes("js/social.js?v=72"));
-  assert.ok(added.includes("js/cloud.js?v=72"));
-  assert.ok(added.includes("js/puzzles.js?v=72"));
+  assert.ok(added.includes("js/krillion-data.js?v=74"));
+  assert.ok(added.includes("js/extra-modes.js?v=74"));
+  assert.ok(added.includes("js/arcade.js?v=74"));
+  assert.ok(added.includes("js/social.js?v=74"));
+  assert.ok(added.includes("js/cloud.js?v=74"));
+  assert.ok(added.includes("js/puzzles.js?v=74"));
 });
 
 test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
@@ -1227,7 +1227,7 @@ test("v67 overhaul: 483 players, COMP pools, Daily Gauntlet, Draft 4-3-3, Trophy
   assert.match(html, /tabbar-in cols4/);
   assert.match(html, /data-t="social"/);
   assert.match(html, /data-t="album"/);
-  assert.match(html, /v=72/);
+  assert.match(html, /v=74/);
 });
 
 test("v68 audit: 100% CURRENT coverage, Status labels, legacy trophy cleanup, resume states, onModeDone & in-place album search", () => {
@@ -1376,3 +1376,156 @@ test("v69 release: Connect 4x4 exclusivity, Club Timeline, upgraded pcard, Album
   assert.equal(b6.rounds.length, 3);
   assert.equal(b6.champion.uid, "a");
 });
+
+test("v73 Match Card Studio: spec normalization, 3 formats, spoiler masking & all visual strips render cleanly", () => {
+  const c = loadAppContext([...APP_SCRIPTS.slice(0, -1), "js/extra-modes.js", "js/arcade.js", "js/social.js", "js/puzzles.js", "js/app.js"]);
+
+  // Legacy mode/url aliases normalize cleanly
+  const leg = vm.runInContext('normalizeShareSpec({ mode: "Daily Classic", score: "18 PTS", url: "https://ykb.test/?d=1", daily: true })', c);
+  assert.equal(leg.title, "Daily Classic");
+  assert.equal(leg.cta, "https://ykb.test/?d=1");
+  assert.equal(leg.daily, true);
+  assert.equal(leg.hasSpoilers, false);
+  assert.match(leg.caption, /Daily Classic/);
+  assert.match(leg.caption, /18 PTS/);
+
+  // Spoiler detection distinguishes spoilerRows vs full rows
+  const sp = vm.runInContext(`normalizeShareSpec({
+    title: "Football Wordle",
+    score: "3 / 6",
+    daily: true,
+    rows: [["Answer", "Lionel Messi"], ["League", "La Liga"]],
+    spoilerRows: [["Result", "Solved in 3"], ["Streak", "5 days"]],
+    cta: "https://ykb.test/?m=w"
+  })`, c);
+  assert.equal(sp.hasSpoilers, true);
+  assert.equal(sp.spoilerRows[0][1], "Solved in 3");
+
+  // Mock 2D context recorder to verify dimensions, spoiler hiding, and zero errors across all formats + visuals
+  let drawnText = [];
+  const makeMockCtx = () => ({
+    fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", textAlign: "left", textBaseline: "alphabetic",
+    createLinearGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { return { addColorStop() {} }; },
+    fillRect() {}, strokeRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {},
+    quadraticCurveTo() {}, arc() {}, fill() {}, stroke() {}, roundRect() {},
+    measureText(s) { return { width: String(s || "").length * 10 }; },
+    fillText(s) { drawnText.push(String(s || "")); },
+  });
+  c.document.createElement = (tag) => {
+    const el = makeElement(tag);
+    if (tag === "canvas") {
+      el.width = 0; el.height = 0;
+      el.getContext = () => makeMockCtx();
+      el.toDataURL = () => "data:image/png;base64,MOCK";
+      el.toBlob = (cb) => cb({ type: "image/png" });
+    }
+    return el;
+  };
+
+  // Check exact dimensions for Square (1080x1080), Wide (1200x630), Story (1080x1920)
+  for (const [fmt, expW, expH] of [["square", 1080, 1080], ["wide", 1200, 630], ["story", 1080, 1920]]) {
+    drawnText = [];
+    const cv = vm.runInContext(`drawMatchCardCanvas({
+      title: "Football Wordle",
+      sub: "Daily 2026-12-27",
+      score: "3 / 6",
+      daily: true,
+      visual: { type: "wordle", grid: [["no","mid","no","no","ok"],["ok","ok","ok","ok","ok"]] },
+      rows: [["Answer", "SECRET PLAYER"], ["League", "Premier League"]],
+      spoilerRows: [["Result", "Solved in 2 tries"], ["Streak", "4 days"]]
+    }, "${fmt}", "classic", { hideSpoilers: true })`, c);
+    assert.equal(cv.width, expW, `${fmt} width must be ${expW}`);
+    assert.equal(cv.height, expH, `${fmt} height must be ${expH}`);
+    assert.ok(!drawnText.some(t => t.includes("SECRET PLAYER")), `${fmt} spoiler-free card must hide answer`);
+    assert.ok(drawnText.some(t => t.includes("Spoiler-free")), `${fmt} spoiler-free card should display badge`);
+
+    drawnText = [];
+    vm.runInContext(`drawMatchCardCanvas({
+      title: "Football Wordle",
+      score: "3 / 6",
+      daily: true,
+      rows: [["Answer", "SECRET PLAYER"]],
+      spoilerRows: [["Result", "Solved in 2 tries"]]
+    }, "${fmt}", "obsidian", { hideSpoilers: false })`, c);
+    assert.ok(drawnText.some(t => t.includes("SECRET PLAYER")), `${fmt} full details card should show answer`);
+  }
+
+  // Exercise all visual strip renderers without throwing
+  const visuals = [
+    { type: "wordle", grid: [["ok", "mid", "no", "ok", "ok"]] },
+    { type: "grid", cells: [true, true, false, true, false, true, true, false, true], labels: ["Messi", "Xavi", "", "Henry", "", "Kaka", "Pirlo", "", "Neuer"] },
+    { type: "krillion", shots: [100, 85, 60, 30, 15, 10, 0] },
+    { type: "connect", tiers: [0, 1, 2, 3], labels: ["Barca", "Milan", "WC Winners", "GKs"], history: [[0,0,0,0],[1,2,1,1],[1,1,1,1]] },
+    { type: "timeline", scores: [100, 80, 60, 40, 0], labels: ["Messi", "Modric", "Bale", "Kroos", "Kane"] },
+    { type: "gauntlet", scores: [100, 70, 67, 80, 100], labels: ["Clue", "Career", "H/L", "Rank", "Link"] },
+    { type: "draft", slots: Array.from({ length: 11 }, (_, i) => ({ row: i < 3 ? 0 : i < 6 ? 1 : i < 10 ? 2 : 3, lab: "P" + i, role: "MID", filled: true, name: "Star" })) },
+    { type: "missingxi", slots: Array.from({ length: 11 }, (_, i) => ({ row: i < 3 ? 0 : i < 6 ? 1 : i < 10 ? 2 : 3, lab: "P" + i, role: "DEF", filled: i % 2 === 0, name: "Star" })) },
+    { type: "blindrank", deltas: [0, 1, 2, 0, 1].map((d, i) => ({ slot: i + 1, exact: d === 0, near: d === 1, name: "P" + i })) },
+    { type: "clues", res: [1, 2, 3, 5, 0] },
+    { type: "duel", streak: 7, best: 12 },
+  ];
+  for (const v of visuals) {
+    c.__vis = v;
+    const ok = vm.runInContext('Boolean(drawMatchCardCanvas({ title: "Test", score: "99", visual: window.__vis, rows: [["A", "B"]] }, "square", "holo"))', c);
+    assert.equal(ok, true, `visual strip "${v.type}" must render cleanly`);
+  }
+});
+
+test("v74 Matchday Juice: new cues, combo pitch scaling, suspended AudioContext resume, gating & low-FX guards", () => {
+  const c = loadAppContext([...APP_SCRIPTS.slice(0, -1), "js/extra-modes.js", "js/arcade.js", "js/social.js", "js/puzzles.js", "js/app.js"]);
+
+  // All v74 cues and haptic patterns exist
+  assert.equal(vm.runInContext('Boolean(CUES.tap && CUES.copy && CUES.swish && typeof CUES.combo === "function")', c), true);
+  assert.equal(vm.runInContext('Boolean(VIB.tap && VIB.copy && Array.isArray(VIB.combo))', c), true);
+
+  // Combo cue scales frequency monotonically with streak
+  const f1 = vm.runInContext("CUES.combo(1).notes[0]", c);
+  const f4 = vm.runInContext("CUES.combo(4).notes[0]", c);
+  const f9 = vm.runInContext("CUES.combo(9).notes[0]", c);
+  assert.ok(f1 < f4 && f4 < f9, `expected rising combo frequencies, got ${f1}, ${f4}, ${f9}`);
+
+  // AudioContext auto-resumes when suspended, and respects cfg.snd = false
+  let resumed = 0, oscStarted = 0;
+  const fakeAx = {
+    state: "suspended",
+    currentTime: 0,
+    destination: {},
+    resume() { resumed++; this.state = "running"; return Promise.resolve(); },
+    suspend() { this.state = "suspended"; return Promise.resolve(); },
+    createOscillator() { return { type: "sine", frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, start() { oscStarted++; }, stop() {} }; },
+    createGain() { return { gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} }; },
+  };
+  c.__fakeAx = fakeAx;
+  vm.runInContext("ax = window.__fakeAx; cfg.snd = true; cue('swish');", c);
+  assert.equal(resumed, 1, "suspended AudioContext must auto-resume on cue");
+  assert.ok(oscStarted >= 3, "swish cue should play 3 layered notes");
+
+  // Respects cfg.snd = false (no oscillators started)
+  oscStarted = 0;
+  vm.runInContext("cfg.snd = false; cue('swish');", c);
+  assert.equal(oscStarted, 0, "muted sound setting must block oscillator playback");
+
+  // Tap rate limiter prevents double-firing inside 45ms
+  oscStarted = 0;
+  vm.runInContext("cfg.snd = true; _lastTapAt = 0; cue('tap'); cue('tap');", c);
+  assert.equal(oscStarted, 1, "tap cue must debounce duplicate triggers within 45ms");
+
+  // Haptics respect cfg.hap = false
+  const vibCalls = [];
+  c.navigator.vibrate = p => { vibCalls.push(p); return true; };
+  vm.runInContext("cfg.hap = true; buzz(VIB.copy); cfg.hap = false; buzz(VIB.bad);", c);
+  assert.deepEqual(vibCalls, [18], "buzz must fire when enabled and stay silent when cfg.hap is false");
+
+  // Low-FX mode suppresses fxOff-gated visual effects
+  c.document.body.dataset.low = "1";
+  assert.equal(vm.runInContext("fxOff()", c), true);
+  delete c.document.body.dataset.low;
+
+  // CSS contains v74 animations with reduced-motion and low-FX guards
+  const css = fs.readFileSync(path.join(ROOT, "css/main.css"), "utf8");
+  assert.match(css, /@keyframes ykbFlipIn/);
+  assert.match(css, /@keyframes ykbPopIn/);
+  assert.match(css, /body\[data-low="1"\] \.wr\.nw \.wc/);
+});
+

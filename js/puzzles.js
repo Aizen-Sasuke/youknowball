@@ -299,6 +299,12 @@ function cnFinish(won) {
   }
   if (won) cue("cheer", 35); else cue("finish");
   cnRender();
+  const anchor = $("app").querySelector(".kres-hero") || $("app");
+  if (typeof fxEdge === "function") fxEdge(won ? "rare" : "miss");
+  if (won) {
+    if (typeof burst === "function") burst(anchor, 22);
+    if (typeof fxCallout === "function") fxCallout("BOARD CLEARED!", anchor, "rare");
+  }
 }
 
 function cnSubmit() {
@@ -307,6 +313,9 @@ function cnSubmit() {
   if (CN.tries.includes(sig)) {
     CN.msg = "Already guessed that exact group.";
     CN.shake = true;
+    cue("reject");
+    buzz(VIB.bad);
+    if (typeof fxEdge === "function") fxEdge("miss");
     cnRender();
     return;
   }
@@ -341,6 +350,11 @@ function cnSubmit() {
     }
     cnSave();
     cnRender();
+    const bars = $("app").querySelectorAll(".cn-solved");
+    const anchor = bars.length ? bars[bars.length - 1] : $("app");
+    if (typeof burst === "function") burst(anchor, 16);
+    if (typeof fxEdge === "function") fxEdge("goal");
+    if (typeof fxCallout === "function") fxCallout("GROUP SOLVED!", anchor, "goal");
   } else {
     CN.mistakes++;
     CN.shake = true;
@@ -354,6 +368,8 @@ function cnSubmit() {
     }
     cnSave();
     cnRender();
+    if (typeof fxEdge === "function") fxEdge("miss");
+    if (typeof fxCallout === "function") fxCallout(bestOverlap === 3 ? "ONE AWAY!" : "NO MATCH", $("app").querySelector(".cn-grid") || $("app"), "miss");
   }
 }
 
@@ -411,7 +427,17 @@ function cnRender() {
     title: "Connect 4×4",
     sub: (CN.daily ? "Daily " + (CN.displayKey || dkey(new Date())) : "Practice"),
     score: (CN.score || 0) + " / 100",
+    daily: Boolean(CN.daily),
+    badge: CN.daily ? "DAILY CONNECT" : "CONNECT 4×4",
+    visual: {
+      type: "connect",
+      tiers: CN.groups.map(g => g.tier),
+      labels: CN.groups.map(g => g.label),
+      history: (CN.history || []).map(row => [...String(row || "")].map(ch => ch === "🟨" ? 0 : ch === "🟩" ? 1 : ch === "🟦" ? 2 : ch === "🟪" ? 3 : -1).filter(n => n >= 0)).filter(r => r.length === 4),
+    },
     rows: CN.groups.map(g => [CN_TIERS[g.tier].label, g.label]),
+    spoilerRows: [["Solved", CN.won ? "4 / 4 groups" : "Missed"], ["Mistakes left", Math.max(0, CN.maxMistakes - CN.mistakes) + " / " + CN.maxMistakes], ["Guesses", String((CN.history || []).length)]],
+    emojiLine: (CN.history || []).join("\n"),
     cta: location.origin + location.pathname + "?m=n",
   }), false);
 }
@@ -531,8 +557,14 @@ function tlFinish() {
     }
     onModeDone({ board: TL.daily ? "timeline-" + (TL.displayKey || dkey(new Date())) : null, score: TL.total, leagueDelta: { timeline: TL.total } });
   }
-  cue("finish");
+  cue(TL.total >= 350 ? "cheer" : "finish", 30);
   tlRender();
+  const anchor = $("app").querySelector(".kres-hero") || $("app");
+  if (typeof fxEdge === "function") fxEdge(TL.total >= 400 ? "rare" : TL.total >= 250 ? "goal" : "miss");
+  if (TL.total >= 250) {
+    if (typeof burst === "function") burst(anchor, TL.total >= 400 ? 22 : 14);
+    if (typeof fxCallout === "function") fxCallout(TL.total >= 400 ? "WORLDIE RUN!" : "FULL TIME!", anchor, TL.total >= 400 ? "rare" : "goal");
+  }
 }
 
 function tlRender() {
@@ -550,7 +582,12 @@ function tlRender() {
       title: "Club Timeline",
       sub: (TL.daily ? "Daily " + TL.displayKey : "Practice Run"),
       score: TL.total + " / 500",
+      daily: Boolean(TL.daily),
+      badge: TL.daily ? "DAILY TIMELINE" : "CLUB TIMELINE",
+      visual: { type: "timeline", scores: TL.scores.slice(), labels: TL.deck.map(p => p.n.split(" ").pop()) },
       rows: TL.deck.map((p, k) => [p.n, TL.scores[k] + " pts"]),
+      spoilerRows: TL.scores.map((sc, k) => ["Player #" + (k + 1), sc + " / 100"]),
+      emojiLine: TL.scores.map(sc => sc >= 100 ? "🟨" : sc >= 60 ? "🟩" : sc > 0 ? "🟦" : "⬛").join(""),
       cta: location.origin + location.pathname + "?m=t",
     }), false);
     return;
@@ -594,27 +631,32 @@ function tlRender() {
       TL.resolved = true; TL.got = true; TL.scores[TL.i] = worth; TL.err = "";
       albumUnlock(p); questBump("solve", 1); if (tier(p) === 2) questBump("legend", 1);
       ST.solved = (ST.solved || 0) + 1;
-      cue("cheer", 30); tlRender();
+      cue("cheer", 30); buzz(VIB.solve); tlRender();
+      const anchor = $("app").querySelector(".pcard") || $("app");
+      if (typeof burst === "function") burst(anchor, 16);
+      if (typeof fxEdge === "function") fxEdge(worth >= 100 ? "rare" : "goal");
+      if (typeof fxCallout === "function") fxCallout("+" + worth + " PTS", anchor, worth >= 100 ? "rare" : "goal");
     };
+    const missFx = () => { buzz(VIB.bad); if (typeof fxEdge === "function") fxEdge("miss"); };
     const doSub = () => {
       const el = $("tlin"), v = norm(el ? el.value : "");
       if (!v) return;
       const ms = matchPlayers(v);
-      if (!ms.length) { TL.err = "No player matches that name."; tlRender(); return; }
+      if (!ms.length) { TL.err = "No player matches that name."; cue("reject"); missFx(); tlRender(); return; }
       if (ms.length > 1) { TL.pickRaw = ms; TL.pick = ms.map(asPick); TL.err = ambMsg(ms); tlRender(); return; }
       if (ms[0].n === p.n) resolveOk();
-      else { cue("miss"); TL.err = "Not " + ms[0].n + "."; if (TL.hint < 3) TL.hint++; else TL.resolved = true; tlRender(); }
+      else { cue("miss"); missFx(); TL.err = "Not " + ms[0].n + "."; if (TL.hint < 3) TL.hint++; else TL.resolved = true; tlRender(); }
     };
     $("tlg").onclick = doSub;
     $("tlh").onclick = () => { if (TL.hint < 3) { TL.hint++; TL.err = ""; cue("flip"); } tlRender(); };
-    $("tlsk").onclick = () => { TL.resolved = true; TL.got = false; cue("miss"); tlRender(); };
+    $("tlsk").onclick = () => { TL.resolved = true; TL.got = false; cue("miss"); missFx(); tlRender(); };
     wireClear("tlin", () => {});
     wireSuggest("tlin", "tlin_sugg", doSub);
     $("tlin").onkeydown = e => { if (e.key === "Enter") doSub(); };
     if (TL.pick) wirePicks(k => {
       const ch = TL.pickRaw[k]; TL.pick = null; TL.pickRaw = null;
       if (ch && ch.n === p.n) resolveOk();
-      else { cue("miss"); TL.err = "Not " + (ch ? ch.n : "that player") + "."; if (TL.hint < 3) TL.hint++; else TL.resolved = true; tlRender(); }
+      else { cue("miss"); missFx(); TL.err = "Not " + (ch ? ch.n : "that player") + "."; if (TL.hint < 3) TL.hint++; else TL.resolved = true; tlRender(); }
     });
   }
 }

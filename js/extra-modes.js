@@ -145,7 +145,7 @@ function hlRender() {
     body = '<div class="kacts"><button class="btn" id="hlnx" type="button">Next challenger &raquo;</button><p class="kenter">or press Enter</p></div>';
   } else {
     body = '<div class="kres-hero miss"><div class="kbig miss"><b>GAME OVER</b><span>' + HL.streak + '</span><em>streak &middot; best ' + (ST.hlb || 0) + '</em></div></div>'
-      + '<div class="btn-grid cols2"><button class="btn" id="hlag" type="button">Play again</button><button class="gh" id="hlsh" type="button">Share streak</button></div>';
+      + '<div class="btn-grid cols2"><button class="btn" id="hlag" type="button">Play again</button><button class="gh" id="hlsh" type="button">Share Match Card</button></div>';
   }
   $("app").innerHTML = '<div class="card mid hud-corners kstyle">'
     + '<div class="hd bug"><span class="rd">Streak <b>' + HL.streak + '</b></span><span class="badge">Best ' + (ST.hlb || 0) + '</span><span class="wp">' + esc(m.label) + '</span></div>'
@@ -156,7 +156,15 @@ function hlRender() {
   if ($("hleq")) $("hleq").onclick = () => hlGuess("eq");
   if ($("hlnx")) $("hlnx").onclick = hlNext;
   if ($("hlag")) $("hlag").onclick = hlStart;
-  if ($("hlsh")) $("hlsh").onclick = () => share("YouKnowBall ⚽ Higher-or-Lower\nStreak: " + HL.streak + " · Best: " + (ST.hlb || 0) + "\n" + location.origin + location.pathname + "?m=h", $("hlsh"));
+  if ($("hlsh")) $("hlsh").onclick = () => runLazy("so", () => openShareModal({
+    title: "Higher-or-Lower",
+    sub: m.label + " Duel",
+    score: HL.streak + " STREAK",
+    badge: HL.streak >= 5 ? "ON FIRE" : "FULL TIME",
+    visual: { type: "duel", streak: HL.streak, best: ST.hlb || HL.streak },
+    rows: [["Streak", String(HL.streak)], ["Best streak", String(ST.hlb || 0)], ["Metric", m.label]],
+    cta: location.origin + location.pathname + "?m=h",
+  }), false);
   say(rev ? (HL.lastOk ? "Correct! Streak " + HL.streak : "Streak over. Score " + HL.streak) : HL.left.n + " versus " + HL.right.n + ". Compare " + m.label);
 }
 
@@ -247,7 +255,16 @@ function brPlace(slotIdx) {
     else cue("finish");
   }
   brRender();
-  if (BR.done && typeof fxEdge === "function") fxEdge(BR.score >= 80 ? "rare" : "goal");
+  if (BR.done) {
+    const anchor = $("app").querySelector(".kres-hero") || $("app");
+    if (typeof fxEdge === "function") fxEdge(BR.score >= 80 ? "rare" : "goal");
+    if (BR.score >= 80) {
+      if (typeof burst === "function") burst(anchor, 18);
+      if (typeof fxCallout === "function") fxCallout("GREAT RANKING!", anchor, "rare");
+    } else if (BR.score >= 50 && typeof fxCallout === "function") {
+      fxCallout("RANKED!", anchor, "goal");
+    }
+  }
 }
 
 function brRender() {
@@ -284,10 +301,19 @@ function brRender() {
     + '<div class="kprompt">Your final order</div></div>'
     + '<div class="kres-hero ' + (BR.score >= 80 ? "ok rare" : BR.score >= 50 ? "ok" : "miss") + '"><div class="kbig"><b>' + (BR.score >= 90 ? "MASTERCLASS" : BR.score >= 70 ? "SHARP EYE" : BR.score >= 45 ? "SOLID" : "TOUGH DRAW") + '</b><span>' + BR.score + '</span><em>out of 100 &middot; best ' + (ST.brb || 0) + '</em></div></div>'
     + '<div class="br-res">' + rows + '</div>'
-    + '<div class="btn-grid cols2"><button class="btn" id="brag" type="button">Play again</button><button class="gh" id="brsh" type="button">Share score</button></div>'
+    + '<div class="btn-grid cols2"><button class="btn" id="brag" type="button">Play again</button><button class="gh" id="brsh" type="button">Share Match Card</button></div>'
     + '<div class="kfoot-row"><button class="gh qt" type="button">Back home</button></div></div>';
   $("brag").onclick = brStart;
-  $("brsh").onclick = () => share("YouKnowBall ⚽ Blind Rank (" + t.label + ")\nScore: " + BR.score + "/100\n" + location.origin + location.pathname + "?m=b", $("brsh"));
+  $("brsh").onclick = () => runLazy("so", () => openShareModal({
+    title: "Blind Rank",
+    sub: t.label,
+    score: BR.score + " / 100",
+    badge: BR.score >= 85 ? "MASTERCLASS" : "FULL TIME",
+    visual: { type: "blindrank", deltas: BR.details.map(d => ({ slot: d.idx + 1, exact: d.diff === 0, near: d.diff === 1, name: d.p.n.split(" ").pop() })) },
+    rows: BR.details.map(d => ["#" + (d.idx + 1) + " " + d.p.n.split(" ").pop(), d.diff === 0 ? "Exact" : "Actual #" + (d.want + 1)]),
+    spoilerRows: [["Exact hits", BR.details.filter(d => d.diff === 0).length + " / 5"], ["Theme", t.label], ["Personal best", (ST.brb || 0) + " / 100"]],
+    cta: location.origin + location.pathname + "?m=b",
+  }), false);
   say("Blind Rank complete. Score " + BR.score + " out of 100.");
 }
 
@@ -419,12 +445,12 @@ function mxFillGuess() {
   const slot = MX.slots[MX.active];
   if (!slot || slot.filled) return;
   const ms = matchPlayers(v);
-  if (!ms.length) { MX.okMsg = false; MX.msg = "Player not found in the roster."; mxRender(); return; }
+  if (!ms.length) { MX.okMsg = false; MX.msg = "Player not found in the roster."; cue("reject"); buzz(VIB.bad); if (typeof fxEdge === "function") fxEdge("miss"); mxRender(); return; }
   const p = ms.find(x => posBucket(x) === slot.pos && !MX.used.includes(x.n)) || ms[0];
-  if (MX.used.includes(p.n)) { MX.okMsg = false; MX.msg = p.n + " is already on your pitch."; mxRender(); return; }
-  if (posBucket(p) !== slot.pos) { MX.okMsg = false; MX.msg = p.n + " is a " + posBucket(p) + ", not a " + slot.pos + "."; cue("miss"); mxRender(); return; }
+  if (MX.used.includes(p.n)) { MX.okMsg = false; MX.msg = p.n + " is already on your pitch."; cue("reject"); buzz(VIB.bad); if (typeof fxEdge === "function") fxEdge("miss"); mxRender(); return; }
+  if (posBucket(p) !== slot.pos) { MX.okMsg = false; MX.msg = p.n + " is a " + posBucket(p) + ", not a " + slot.pos + "."; cue("miss"); buzz(VIB.bad); if (typeof fxEdge === "function") fxEdge("miss"); mxRender(); return; }
   const fitsScope = MX.scope.type === "all" || (MX.scope.type === "lg" && p.lg === MX.scope.val) || (MX.scope.type === "nat" && p.nat === MX.scope.val) || (MX.scope.type === "pool" && inPool(p, MX.scope.val));
-  if (!fitsScope) { MX.okMsg = false; MX.msg = p.n + " does not fit " + MX.scope.name + "."; cue("miss"); mxRender(); return; }
+  if (!fitsScope) { MX.okMsg = false; MX.msg = p.n + " does not fit " + MX.scope.name + "."; cue("miss"); buzz(VIB.bad); if (typeof fxEdge === "function") fxEdge("miss"); mxRender(); return; }
   slot.filled = p;
   MX.used.push(p.n);
   albumUnlock(p);
@@ -443,6 +469,7 @@ function mxFillGuess() {
   const node = $("app").querySelector('.mx-slot[data-id="' + slot.id + '"]');
   if (typeof burst === "function" && node) burst(node, 10);
   if (typeof fxEdge === "function") fxEdge("goal");
+  if (typeof fxCallout === "function" && node) fxCallout(slot.lab + " LOCKED!", node, "goal");
 }
 
 function mxFinish(won) {
@@ -457,11 +484,17 @@ function mxFinish(won) {
       if (MX.full) ST.mxfull = (ST.mxfull || 0) + 1;
       questBump("mx", 1, "sum");
       cue("cheer", 25);
+      buzz(VIB.combo);
       if (typeof fxEdge === "function") fxEdge("rare");
     }
     onModeDone();
   }
   mxRender();
+  if (won) {
+    const anchor = $("app").querySelector(".kres-hero") || $("app");
+    if (typeof burst === "function") burst(anchor, 22);
+    if (typeof fxCallout === "function") fxCallout("XI COMPLETE!", anchor, "rare");
+  }
 }
 
 function mxRender() {
@@ -485,7 +518,7 @@ function mxRender() {
       + '<div class="err' + (MX.okMsg ? " okm" : "") + '" aria-live="polite" id="mxer">' + esc(MX.msg) + '</div>'
       + '<div class="btn-grid cols2"><button class="gh" id="mxhint" type="button">Hint</button><button class="gh" id="mxgive" type="button">Reveal XI</button></div></div>'
     : '<div class="kres-hero ' + (filledN === 11 ? "ok rare" : "ok") + '"><div class="kbig"><b>' + (filledN === 11 ? "FULL XI!" : "XI REVEALED") + '</b><span>' + filledN + '/11</span><em>' + esc(MX.scope.name) + '</em></div></div>'
-      + '<div class="btn-grid cols2"><button class="btn" id="mxag" type="button">New Missing XI</button><button class="gh" id="mxsh" type="button">Share XI</button></div>';
+      + '<div class="btn-grid cols2"><button class="btn" id="mxag" type="button">New Missing XI</button><button class="gh" id="mxsh" type="button">Share Match Card</button></div>';
   $("app").innerHTML = '<div class="card mid hud-corners kstyle">'
     + '<div class="hd bug"><span class="rd">Squad <b>' + filledN + '</b>/11</span><span class="badge">' + (MX.full ? "Full XI" : "Spine 6") + '</span><span class="wp">' + esc(MX.scope.name) + '</span></div>'
     + '<div class="khead"><div class="khead-k"><span>4-3-3 Formation</span><em class="' + (MX.done ? "ok" : "live") + '">' + (MX.done ? "Full time" : "Tap any open jersey") + '</em></div></div>'
@@ -506,7 +539,21 @@ function mxRender() {
   };
   if ($("mxgive")) $("mxgive").onclick = () => mxFinish(false);
   if ($("mxag")) $("mxag").onclick = mxStart;
-  if ($("mxsh")) $("mxsh").onclick = () => share("YouKnowBall ⚽ Missing XI (" + MX.scope.name + ")\nFilled: " + filledN + "/11\n" + location.origin + location.pathname + "?m=x", $("mxsh"));
+  if ($("mxsh")) $("mxsh").onclick = () => runLazy("so", () => openShareModal({
+    title: "Missing XI",
+    sub: MX.scope.name + " · 4-3-3",
+    score: filledN + " / 11",
+    badge: filledN === 11 ? "FULL XI" : "SQUAD REPORT",
+    visual: { type: "missingxi", slots: MX.slots.map(s => ({ row: s.row, lab: s.lab, role: s.pos, filled: Boolean(s.filled), name: s.filled ? s.filled.n.split(" ").pop() : "" })) },
+    rows: [
+      ["FWD", MX.slots.filter(s => s.row === 0).map(s => s.filled ? s.filled.n.split(" ").pop() : "—").join(" · ")],
+      ["MID", MX.slots.filter(s => s.row === 1).map(s => s.filled ? s.filled.n.split(" ").pop() : "—").join(" · ")],
+      ["DEF", MX.slots.filter(s => s.row === 2).map(s => s.filled ? s.filled.n.split(" ").pop() : "—").join(" · ")],
+      ["GK", MX.slots[10] && MX.slots[10].filled ? MX.slots[10].filled.n.split(" ").pop() : "—"],
+    ],
+    spoilerRows: [["Filled", filledN + " / 11"], ["Theme", MX.scope.name], ["Mode", MX.full ? "Full XI" : "Spine 6"]],
+    cta: location.origin + location.pathname + "?m=x",
+  }), false);
   if ($("mxin")) {
     wireClear("mxin", () => setErr("mxer", ""));
     wireSuggest("mxin", "mxsugg", () => mxFillGuess());

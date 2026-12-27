@@ -280,8 +280,13 @@ function onModeDone(opts){
  cloudSyncSoft();
 }
 
-/* Named cues: oscillators + procedural stadium noise for whistle, crowd cheer, post clang, card flips, locks, draft links, trophy fanfares. */
+/* Named cues: oscillators + procedural stadium noise for whistle, crowd cheer, post clang, card flips, locks, draft links, trophy fanfares, soft UI taps & combo pitch scaling. */
+let _lastCueAt=0,_lastTapAt=0;
 const CUES={
+ tap:{from:420,to:320,dur:.042,type:"sine",vol:.032},
+ copy:{notes:[660,880],dur:.065,gap:.048,type:"triangle",vol:.075},
+ swish:{notes:[440,587,784],dur:.085,gap:.042,type:"sine",vol:.07},
+ combo:n=>{const st=Math.min(10,Math.max(0,(+n||1)-1)),mul=Math.pow(2,st/12);return{notes:[Math.round(523*mul),Math.round(659*mul),Math.round(784*mul)],dur:.11,gap:.05,type:"triangle",vol:.11}},
  goal:pts=>({from:620+(pts||0)*3,to:880+(pts||0)*5,dur:.18,type:"triangle",vol:.13}),
  miss:{from:180,to:90,dur:.3,type:"square",vol:.1},
  reject:{from:150,to:70,dur:.24,type:"square",vol:.09},
@@ -298,6 +303,7 @@ const CUES={
  rankup:{notes:[523,659,784,1047],dur:.18,gap:.09,type:"triangle",vol:.11},
  finish:{notes:[784,988,1175,1568],dur:.16,gap:.1,type:"triangle",vol:.09}
 };
+function wakeAudio(){try{if(ax&&ax.state==="suspended"&&cfg.snd)ax.resume().catch(()=>{})}catch(e){}}
 function playNoise(dur,freq,q,vol,attack){
  if(!cfg.snd||!ax)return;
  try{
@@ -311,16 +317,36 @@ function playNoise(dur,freq,q,vol,attack){
   src.connect(f);f.connect(g);g.connect(ax.destination);src.start();src.stop(ax.currentTime+dur+.02);
  }catch(e){}
 }
-function cue(name,arg){if(!cfg.snd)return;try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();
+function cue(name,arg){if(!cfg.snd)return;const now=Date.now();if(name==="tap"){if(now-_lastTapAt<45)return;_lastTapAt=now}else{_lastCueAt=now}try{ax=ax||new(window.AudioContext||window.webkitAudioContext)();wakeAudio();
  if(name==="whistle"){const t0=ax.currentTime;[2780,2960].forEach(fr=>{const o=ax.createOscillator(),g=ax.createGain();o.type="sine";o.frequency.setValueAtTime(fr,t0);o.frequency.linearRampToValueAtTime(fr+110,t0+.14);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.055,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+.26);o.connect(g);g.connect(ax.destination);o.start(t0);o.stop(t0+.28)});playNoise(.2,2850,6,.03,.015);return}
  if(name==="cheer"){playNoise(.65,1150,.9,.085,.12);cue("goal",arg||20);return}
  const c=typeof CUES[name]==="function"?CUES[name](arg):CUES[name];if(!c)return;const t0=ax.currentTime,notes=c.notes||[c.from];notes.forEach((from,k)=>{const t=t0+(c.gap||0)*k,o=ax.createOscillator(),g=ax.createGain();o.type=c.type||"sine";o.frequency.setValueAtTime(from,t);if(c.to)o.frequency.exponentialRampToValueAtTime(c.to,t+c.dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(c.vol||.1,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+c.dur);o.connect(g);g.connect(ax.destination);o.start(t);o.stop(t+c.dur+.02)})}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!ax)return;if(document.hidden)ax.suspend().catch(()=>{});else if(cfg.snd)ax.resume().catch(()=>{})});
 
 /* haptics: distinct patterns; cfg.hap gates them separately from sound.
-   bad/wrong = two short, good = one tick, solve = short rising pattern, strike = same two-short as a miss */
-const VIB={bad:[45,55,45],good:30,solve:[35,45,70]};
+   bad/wrong = two short, good = one tick, solve = short rising pattern, combo = punchy triple, tap = micro nudge */
+const VIB={bad:[45,55,45],good:30,solve:[35,45,70],combo:[25,30,50],copy:18,tap:10};
 const buzz=p=>{if(cfg.hap===false)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* Delegated tactile tap feel on routine buttons/tabs/tiles; skips when a mode handler already fired a richer cue. */
+function initTapFeel(){
+ if(initTapFeel._on||typeof document==="undefined")return;
+ initTapFeel._on=true;
+ document.addEventListener("click",e=>{
+  wakeAudio();
+  const t=e.target&&e.target.closest?e.target.closest("button,[role='tab'],summary,.seg button,.cn-tile,.drf-pick,.drf-slot,.mx-slot,.gnt-opt,.br-slot,.al-card"):null;
+  if(!t||t.disabled||t.getAttribute("aria-disabled")==="true")return;
+  if(Date.now()-_lastCueAt<95)return;
+  if(t.matches("[role='tab'],[data-sfmt],[data-sbk],#shspoil"))buzz(VIB.tap);
+  cue("tap");
+ },{passive:true});
+ document.addEventListener("change",e=>{
+  const id=e.target&&e.target.id;
+  if(id==="o_snd"&&e.target.checked)setTimeout(()=>cue("swish"),20);
+  if(id==="o_hap"&&e.target.checked)buzz(VIB.good);
+ },{passive:true});
+}
+initTapFeel();
 function confetti(){/* decorative fall is hidden by CSS (.cf{display:none}); since v12.1 this early-returns so
    every solve no longer builds 36 DOM nodes that nobody sees. To re-enable, delete this line. */
 if(HIDE_CONFETTI)return;const c=document.createElement("div");c.className="cf";const k=["var(--vl)","var(--ice)","var(--hot)","var(--ink)"];for(let i=0;i<36;i++){const e=document.createElement("i");e.style.left=Math.random()*100+"%";e.style.background=k[i%4];e.style.animationDelay=Math.random()*.4+"s";e.style.animationDuration=1+Math.random()+"s";c.appendChild(e)}document.body.appendChild(c);setTimeout(()=>c.remove(),2600)}
