@@ -44,6 +44,10 @@ const TROPHIES = [
   { id: "t_drf90", cat: "Draft", xp: 160, name: "Invincible XI", desc: "Hit 90+ chemistry in Draft", test: () => (ST.drfb || 0) >= 90 },
   { id: "t_soc1", cat: "Social", xp: 60, name: "League Boss", desc: "Join or create a Friend League", test: () => Array.isArray(ST.lgs) && ST.lgs.length >= 1 },
   { id: "t_shr1", cat: "Social", xp: 50, name: "Match Reporter", desc: "Generate a Shareable Match Card", test: () => (ST.shc || 0) >= 1 },
+  { id: "t_cn1", cat: "Quiz", xp: 75, name: "Connector", desc: "Clear a Connect 4×4 board", test: () => (ST.cnw || 0) >= 1 },
+  { id: "t_cn90", cat: "Quiz", xp: 120, name: "Sharp Eye", desc: "Score 90+ in Connect 4×4", test: () => (ST.cnb || 0) >= 90 },
+  { id: "t_tl1", cat: "Quiz", xp: 95, name: "Career Historian", desc: "Score 300+ in Club Timeline", test: () => (ST.tlb || 0) >= 300 },
+  { id: "t_cmp1", cat: "Social", xp: 65, name: "Pundit's Eye", desc: "Compare 2 players in Album or win an H2H challenge", test: () => (ST.cmpc || 0) >= 1 || (ST.h2h || 0) >= 1 },
 ];
 
 function trCount() {
@@ -493,6 +497,33 @@ function drfChem(picks) {
   return { score, fitPts, linkPts, activeLinks, details };
 }
 
+function drfOptionPreview(picks, slotIdx, candidate) {
+  if (!candidate) return { delta: 0, tags: [] };
+  const base = drfChem(picks);
+  const trial = picks.slice();
+  trial[slotIdx] = candidate;
+  const next = drfChem(trial);
+  const tags = [];
+  if (posGroup(candidate.pos) === DRF_SLOTS[slotIdx].role) tags.push("+2 pos");
+  DRF_LINKS.forEach(([i, j]) => {
+    const otherIdx = i === slotIdx ? j : j === slotIdx ? i : -1;
+    if (otherIdx < 0 || !picks[otherIdx]) return;
+    const c = drfPairChem(candidate, picks[otherIdx]);
+    if (c.pts > 0) tags.push("+" + c.pts + " " + c.reasons[0]);
+  });
+  return { delta: next.score - base.score, nextScore: next.score, tags: tags.slice(0, 3) };
+}
+
+function drfBestLinkIdx(picks, slotIdx, opts) {
+  if (!Array.isArray(opts) || !opts.length) return -1;
+  let bestIdx = 0, bestScore = -999;
+  opts.forEach((p, i) => {
+    const prev = drfOptionPreview(picks, slotIdx, p);
+    if (prev.nextScore > bestScore) { bestScore = prev.nextScore; bestIdx = i; }
+  });
+  return bestIdx;
+}
+
 function drfBuild(seedCode) {
   const code = seedCode || genCode();
   const prev = seed;
@@ -598,14 +629,18 @@ function drfRender() {
       + '<button class="gh" id="drfbk" type="button">Matchday home</button></div>';
   } else {
     const sl = DRF_SLOTS[DRF.sel], opts = DRF.choices[DRF.sel] || [];
-    dock = '<div class="drf-dock"><div class="drf-dhd"><b>Slot: ' + sl.lbl + ' (' + sl.role + ')</b><small>Seed ' + esc(DRF.code.toUpperCase()) + '</small></div>'
+    const hintIdx = DRF.hintSlot === DRF.sel ? drfBestLinkIdx(DRF.picks, DRF.sel, opts) : -1;
+    dock = '<div class="drf-dock"><div class="drf-dhd"><b>Slot: ' + sl.lbl + ' (' + sl.role + ')</b><div class="drf-dacts"><button type="button" class="gh drf-hintbtn" id="drfhint">' + (hintIdx >= 0 ? "Best link shown" : "Best link hint") + '</button><small>Seed ' + esc(DRF.code.toUpperCase()) + '</small></div></div>'
       + '<div class="drf-opts">' + opts.map((p, k) => {
         const picked = DRF.picks[DRF.sel] && DRF.picks[DRF.sel].n === p.n;
         const fit = posGroup(p.pos) === sl.role;
-        return '<button type="button" class="drf-pick' + (picked ? " on" : "") + '" data-dpick="' + k + '">'
-          + '<div class="drf-ptop"><b>' + esc(p.n) + '</b><span class="' + (fit ? "fit-ok" : "fit-off") + '">' + esc(posGroup(p.pos)) + (fit ? " ✓" : "") + '</span></div>'
+        const pv = drfOptionPreview(DRF.picks, DRF.sel, p);
+        const isBest = hintIdx === k;
+        return '<button type="button" class="drf-pick' + (picked ? " on" : "") + (isBest ? " best-hint" : "") + '" data-dpick="' + k + '">'
+          + '<div class="drf-ptop"><b>' + esc(p.n) + (isBest ? ' <em class="drf-hmark">★ Best</em>' : '') + '</b><span class="' + (fit ? "fit-ok" : "fit-off") + '">' + esc(posGroup(p.pos)) + (fit ? " ✓" : "") + '</span></div>'
           + '<small>' + esc(p.nat) + ' · ' + esc(LGL[p.lg] || p.lg) + ' · ' + esc(p.yr) + '</small>'
-          + '<em class="drf-clubs">' + esc(clubsOf(p).slice(0, 3).join(", ")) + '</em></button>';
+          + '<em class="drf-clubs">' + esc(clubsOf(p).slice(0, 3).join(", ")) + '</em>'
+          + (pv.tags.length ? '<div class="drf-tags">' + pv.tags.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>' : '') + '</button>';
       }).join("") + '</div>'
       + (filled === 11 ? '<div class="kacts"><button class="btn" id="drffin" type="button">Lock in XI &amp; score</button></div>' : '')
       + '</div>';
@@ -620,6 +655,7 @@ function drfRender() {
 
   if (!DRF.done) drfSave();
   if ($("drfqt")) $("drfqt").onclick = () => { drfClear(); hubOpen = true; S = { ph: "setup" }; enter = true; draw(); };
+  if ($("drfhint")) $("drfhint").onclick = () => { DRF.hintSlot = DRF.sel; cue("flip"); drfRender(); };
   if ($("drffin")) $("drffin").onclick = () => drfFinish();
   if ($("drfnew")) $("drfnew").onclick = () => drfStart(null);
   if ($("drfbk")) $("drfbk").onclick = () => { hubOpen = true; S = { ph: "setup" }; enter = true; draw(); };
@@ -641,12 +677,13 @@ function drfRender() {
   }), false);
 
   if (!DRF.done) {
-    document.querySelectorAll("[data-dslot]").forEach(b => b.onclick = () => { DRF.sel = +b.dataset.dslot; cue("flip"); drfRender(); });
+    document.querySelectorAll("[data-dslot]").forEach(b => b.onclick = () => { DRF.sel = +b.dataset.dslot; DRF.hintSlot = -1; cue("flip"); drfRender(); });
     document.querySelectorAll("[data-dpick]").forEach(b => b.onclick = () => {
       const k = +b.dataset.dpick, p = (DRF.choices[DRF.sel] || [])[k];
       if (!p) return;
       const before = drfChem(DRF.picks).activeLinks;
       DRF.picks[DRF.sel] = p;
+      DRF.hintSlot = -1;
       const after = drfChem(DRF.picks).activeLinks;
       if (after > before) cue("link"); else cue("draft");
       const nextEmpty = DRF.picks.findIndex(x => !x);

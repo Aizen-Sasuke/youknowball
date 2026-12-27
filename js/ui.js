@@ -1,9 +1,36 @@
 /* YouKnowBall — shared UI chrome, hub, stats, badges, resume snapshots & share cards. */
 /* player card: shown under the reveal (and on the Wordle result) for the round's answer.
    Built only from fields the deck already carries, so it can never disagree with the clues. */
+function pcClubList(p){return String(p&&p.cl||"").split(",").map(s=>s.trim()).filter(Boolean)}
+function pcInitials(name){const ws=String(name||"").replace(/[^A-Za-z0-9 ]/g," ").split(/\s+/).filter(w=>w&&!/^(fc|ac|as|cf|sc|ssc|ogc|rc|de|do|da|the|la|el|cd|sd|ud|fk|sk|jk|fr)$/i.test(w));if(ws.length>=2)return (ws[0][0]+ws[1][0]).toUpperCase();if(ws.length===1)return ws[0].slice(0,2).toUpperCase();return String(name||"FC").slice(0,2).toUpperCase()}
+function pcSharedTeammates(p,limit){
+ const myClubs=new Set(pcClubList(p).map(knorm).filter(Boolean));
+ if(!myClubs.size)return[];
+ const out=[];
+ for(let i=0;i<P.length;i++){
+  const q=P[i];if(q.n===p.n)continue;
+  const qClubs=pcClubList(q).filter(cl=>myClubs.has(knorm(cl)));
+  if(!qClubs.length)continue;
+  const sameNat=q.nat===p.nat;
+  if(qClubs.length>=2||(sameNat&&qClubs.length>=1)){
+   out.push({p:q,shared:qClubs,score:qClubs.length*3+(sameNat?2:0)});
+  }
+ }
+ out.sort((a,b)=>b.score-a.score||a.p.n.localeCompare(b.p.n));
+ return out.slice(0,limit||4);
+}
 function pcard(p){const tr=tier(p),lg=p.comp||(LGL[p.lg]||p.lg),stars=tr?"★".repeat(tr):"",cur=curOf(p.n);
+ const clubs=pcClubList(p);
+ const crestSrc=(cur&&cur!=="Retired"&&!/^Free Agent|^In memoriam/i.test(cur))?cur:(clubs[clubs.length-1]||clubs[0]||lg);
+ const crestCls="lg-"+(["PL","LL","SA","BL","L1"].includes(p.lg)?p.lg:"OT");
+ const crestInit=pcInitials(p.n);
+ const crestTip=crestSrc?("Club: "+crestSrc):lg;
+ const careerStrip=clubs.length?'<div class="pc-career" aria-label="Career path">'+clubs.map((cl,i)=>'<span class="pc-cnode'+(i===clubs.length-1?" cur":"")+'">'+esc(cl)+'</span>').join('<i class="pc-carr" aria-hidden="true">→</i>')+'</div>':"";
+ const mates=pcSharedTeammates(p,4);
+ const matesHtml=mates.length?'<div class="pc-mates"><span class="pc-mlab">Shared clubs with</span><div class="pc-mlist">'+mates.map(m=>{const un=!!(ST.album&&ST.album[m.p.n]);return un?'<button type="button" class="pc-mate on" data-pcmate="'+esc(m.p.n)+'"><b>'+esc(m.p.n)+'</b><small>'+esc(m.shared.slice(0,2).join(", "))+'</small></button>':'<span class="pc-mate"><b>'+esc(m.p.n)+'</b><small>'+esc(m.shared.slice(0,2).join(", "))+'</small></span>'}).join("")+'</div></div>':"";
  return '<section class="pcard" aria-label="Player card: '+esc(p.n)+'">'
- +'<div class="pc-h"><h4>'+esc(p.n)+'</h4><span class="pc-t'+(tr===2?" leg":"")+'" aria-label="Tier: '+TIERTXT[tr]+(tr?" ("+tr+(tr===1?" star":" stars")+")":"")+'"><b aria-hidden="true">'+stars+'</b>'+TN[tr]+'</span></div>'
+ +'<div class="pc-h"><span class="pc-crest '+crestCls+'" aria-hidden="true" title="'+esc(crestTip)+'">'+esc(crestInit)+'</span><div class="pc-htxt"><h4>'+esc(p.n)+'</h4><small class="pc-sub">'+esc(p.nat)+' · '+esc(p.pos)+' · '+esc(p.yr)+'</small></div><span class="pc-t'+(tr===2?" leg":"")+'" aria-label="Tier: '+TIERTXT[tr]+(tr?" ("+tr+(tr===1?" star":" stars")+")":"")+'"><b aria-hidden="true">'+stars+'</b>'+TN[tr]+'</span></div>'
+ +careerStrip
  +'<dl class="pc-l">'
  +'<div><dt>Nationality</dt><dd>'+esc(p.nat)+'</dd></div>'
  +'<div><dt>Position</dt><dd>'+esc(p.pos)+'</dd></div>'
@@ -13,6 +40,7 @@ function pcard(p){const tr=tier(p),lg=p.comp||(LGL[p.lg]||p.lg),stars=tr?"★".r
  +'<div class="wide"><dt>Clubs</dt><dd>'+esc(p.cl)+'</dd></div>'
  +'<div class="wide"><dt>'+esc(p.fl||"Fact")+'</dt><dd>'+esc(p.ft)+'</dd></div>'
  +'</dl>'
+ +matesHtml
  +'<a class="pc-a" href="https://en.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(p.n+" footballer")+'" target="_blank" rel="noopener noreferrer">Learn more about '+esc(p.n)+'<span class="sr"> (opens in a new tab)</span></a>'
  +'</section>'}
 /* challenge helpers: the armed challenge drives the PRNG; a link reproduces the same round set */
@@ -22,7 +50,7 @@ function chLink(code,mm){mm=mm||cfg.mode;const q=new URLSearchParams();
  q.set("seed",code);q.set("m",mm);
  if(mm==="s")q.set("j",String(cfg.sr||10));else if(mm==="c"||mm==="p")q.set("r",String(cfg.R));
  if(mm==="g")q.set("gd",cfg.gd||"m");
- if(mm!=="w"&&mm!=="f"&&mm!=="u")q.set("p",cfg.pool);
+ if(mm!=="w"&&mm!=="f"&&mm!=="u"&&mm!=="n"&&mm!=="t")q.set("p",cfg.pool);
  return location.origin+location.pathname+"?"+q.toString()}
 function challenge(btn){const code=CH?CH.code:genCode(),u=chLink(code);
  if(navigator.share){navigator.share({title:"YouKnowBall",text:"Can you beat this run? Your seed: "+code.toUpperCase(),url:u}).catch(()=>{})}
@@ -51,7 +79,7 @@ function poolCtl(cur){return '<div><label class="lab" for="pl">Players</label><s
  +'<optgroup label="Era">'+ERAS.map(poolOpt(cur)).join("")+'</optgroup></select></div>'}
 function poolExtra(cur){if(cur==="x")return"";const n=P.filter(p=>inPool(p,cur)).length,thin=n<3;
  return '<div class="poolbar'+(thin?" thin":"")+'" role="status"><span class="poollab">Filter: <b>'+esc(POOLNAME(cur))+'</b> · '+n+' player'+(n===1?"":"s")+(thin?" — short round set":"")+'</span><button class="gh" id="pclr" type="button">Clear filter</button></div>'}
-const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Practice & replay","07"],["h","Higher-Lower","Clubs & birth year streak","08"],["b","Blind Rank","Lock 5 players blind","09"],["x","Missing XI","Rebuild a 4-3-3 pitch","10"],["u","Daily Gauntlet","5-stage global medley","11"],["f","Draft 4-3-3","Factual chemistry XI","12"],["o","Online","Race friends & Krillion","13"]];
+const MODES=[["c","Classic","Pass the phone","01"],["s","Solo","You against the clock","02"],["w","Wordle","Six tries, colour clues","03"],["g","Grid","3×3 club and nation","04"],["p","Career path","Clubs unlock one by one","05"],["d","Classic daily","Five players, one try","06"],["k","Krillion","Practice & replay","07"],["h","Higher-Lower","Clubs & birth year streak","08"],["b","Blind Rank","Lock 5 players blind","09"],["x","Missing XI","Rebuild a 4-3-3 pitch","10"],["u","Daily Gauntlet","5-stage global medley","11"],["f","Draft 4-3-3","Factual chemistry XI","12"],["n","Connect 4×4","4 hidden player groups","13"],["t","Club Timeline","Guess the career arc","14"],["o","Online","Race friends & Krillion","15"]];
 let homeIv=null,hubOpen=!(MODEOPEN||DAILYOK||SEEDOK||invOk);
 const showHub=()=>hubOpen&&!CH;
 const krDay=()=>{const d=new Date();return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5+1};
@@ -70,6 +98,8 @@ const MODEICON={
  x:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/><circle cx="12" cy="12" r="3"/>',
  u:'<path d="M13 2L4 14h7l-1 8 10-12h-7l1-8z"/>',
  f:'<path d="M12 3l8 3.5v6c0 4.6-3.2 7.8-8 9.5-4.8-1.7-8-4.9-8-9.5v-6L12 3z"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8"/>',
+ n:'<rect x="3" y="3" width="4" height="4" rx="1"/><rect x="10" y="3" width="4" height="4" rx="1"/><rect x="17" y="3" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="17" width="4" height="4" rx="1"/><rect x="10" y="17" width="4" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/>',
+ t:'<path d="M4 12h16"/><circle cx="6" cy="12" r="2.3"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="2.3"/><path d="M12 5v4M12 15v4"/>',
  o:'<circle cx="8" cy="8" r="3"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M14.5 20a4.5 4.5 0 0 1 7 0"/>'};
 function modeHd(m,title,desc){const info=MODES.find(a=>a[0]===m)||MODES[0];
  return '<div class="mode-hd"><i class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(MODEICON[m]||"")+'</svg></i><div class="mode-hd-in"><span class="mode-k">Mode '+esc(info[3])+'</span><h3>'+esc(title||info[1])+'</h3><p class="who mdesc">'+esc(desc)+'</p></div></div>'}
@@ -99,7 +129,7 @@ function wirePwaInstall(){
 }
 function rankInfo(){
  const trN=safeTrCount();
- const xp=(ST.solved||0)*25+(ST.g||0)*15+dailyCount()*40+Math.round((ST.kb||0)/2)+(ST.gb||0)*20+(ST.best||0)*20+achEarnedCount()*50+(ST.qxp||0)+(ST.hlb||0)*15+(ST.brb||0)+(ST.mxg||0)*40+albumCount()*5+Math.round((ST.gntb||0)*0.3)+(ST.drfb||0)*2+trN*35;
+ const xp=(ST.solved||0)*25+(ST.g||0)*15+dailyCount()*40+Math.round((ST.kb||0)/2)+(ST.gb||0)*20+(ST.best||0)*20+achEarnedCount()*50+(ST.qxp||0)+(ST.hlb||0)*15+(ST.brb||0)+(ST.mxg||0)*40+albumCount()*5+Math.round((ST.gntb||0)*0.3)+(ST.drfb||0)*2+(ST.cnb||0)+(Math.round((ST.tlb||0)*0.25))+(ST.h2h||0)*60+trN*35;
  let idx=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i][0])idx=i;
  const cur=RANKS[idx][0],nextObj=RANKS[idx+1]||null,next=nextObj?nextObj[0]:cur;
  const max=!nextObj,pct=max?100:Math.min(100,Math.max(0,Math.round((xp-cur)/(next-cur)*100)));
@@ -160,7 +190,7 @@ function setup0(){
  stopT();clearInterval(homeIv);homeIv=null;const m=cfg.mode;
  if(showHub()){$("app").innerHTML=hubHtml();wireHub();post();return}
  const back='<button class="gh hback" id="hmback" type="button">&larr; Matchday home</button>';
- const desc=({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",h:"Compare two players on factual club counts or birth year. Keep your streak alive.",b:"Five players arrive one by one. Lock each into #1 to #5 without peeking ahead.",x:"Rebuild a 4-3-3 tactical pitch from the verified player roster.",u:"Five rapid stages in one global daily seed: clue sprint, career match, Higher-Lower, Blind Rank, and club link.",f:"Draft an 11-player 4-3-3 squad from seeded picks and maximize factual nation, league, club, and era chemistry.",o:"Race your friends live in Classic, Simultaneous, or 7-prompt Krillion rooms."})[m];
+ const desc=({c:"Five clues in a random order. Fewer clues, more points.",p:"Clubs unlock one by one. Name the player before the career ends.",d:"Same five players for everyone today. One try, no restarts.",w:"Find the mystery player in six tries. Each guess colors league, nation, position, club and birth year.",g:"Fill the 3 by 3 board. Name a player who fits a club row and a nation column.",s:"Just you against the clock. Three misses ends an endless run. Beat your personal best.",k:"Seven open answers. A rarer correct answer scores more — up to 100 points each, 700 total.",h:"Compare two players on factual club counts or birth year. Keep your streak alive.",b:"Five players arrive one by one. Lock each into #1 to #5 without peeking ahead.",x:"Rebuild a 4-3-3 tactical pitch from the verified player roster.",u:"Five rapid stages in one global daily seed: clue sprint, career match, Higher-Lower, Blind Rank, and club link.",f:"Draft an 11-player 4-3-3 squad from seeded picks and maximize factual nation, league, club, and era chemistry.",n:"Group 16 players into 4 strictly exclusive hidden connections. Four mistakes max.",t:"Identify 5 footballers from their chronological club timelines. Fewer hints score more.",o:"Race your friends live in Classic, Simultaneous, or 7-prompt Krillion rooms."})[m];
  let h=chBanner()+'<div class="card setup">'+back+rgBanner()+modeHd(m,(MODES.find(a=>a[0]===m)||MODES[0])[1],desc);
 if(m==="o"){runLazy("ol",()=>olSetup(h),true);return}
 if(m==="k"){runLazy("kr",()=>krSetup(h),true);return}
@@ -172,6 +202,8 @@ if(m==="b"){runLazy("ex",()=>brSetup(h),true);return}
 if(m==="x"){runLazy("ex",()=>mxSetup(h),true);return}
 if(m==="u"){runLazy("ar",()=>gntSetup(h),true);return}
 if(m==="f"){runLazy("ar",()=>drfSetup(h),true);return}
+if(m==="n"){runLazy("pz",()=>cnSetup(h),true);return}
+if(m==="t"){runLazy("pz",()=>tlSetup(h),true);return}
 if(m!=="d")h+='<div class="step"><i>01</i>Who is playing</div><label class="sr" for="nm">Player name</label><div class="input-act"><input id="nm" placeholder="Add a name" maxlength="14" autocomplete="off"><button class="gh" id="ad" type="button">Add</button></div><div class="chips" id="ch"></div><div class="form-grid '+(m==="c"?"cols2":"cols3")+'">'+opt("rd","Rounds",[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[99,"All"]],cfg.R)+opt("tm","Turn timer",[[0,"Off"],[15,"15 seconds"],[20,"20 seconds"],[30,"30 seconds"]],cfg.T)+(m==="c"?opt("gmo","Guessing",[["turns","Take turns"],["sim","Simultaneous"]],cfg.gmo||"turns"):"")+poolCtl(cfg.pool)+'</div>'+poolExtra(cfg.pool);
 h+='<div class="opts">'+(m!=="d"?[["teams","Teams, A vs B"],["pen","Wrong guess costs 1"],["ac","Easy mode, name hints"]]:[]).concat([["snd","Sound effects"],["hap","Vibration"]]).map(a=>'<label><input type="checkbox" id="o_'+a[0]+'"'+(cfg[a[0]]?" checked":"")+'>'+a[1]+'</label>').join("")+'</div><div class="err" aria-live="polite" id="er"></div><div class="step"><i>'+(m==="d"?"01":"02")+'</i>Kick off</div><div class="btn-grid cols2"><button class="btn" id="go" type="button">'+(m==="d"?"Play today's challenge":"Kick off")+'</button><button class="gh" id="st" type="button">Stats</button></div></div>';
 $("app").innerHTML=h;
@@ -191,14 +223,14 @@ document.querySelectorAll(".opts input").forEach(i=>i.onchange=()=>{cfg[i.id.sli
 $("go").onclick=()=>{cfg.sr=+$("sr").value;cfg.T=+$("tm").value;cfg.pool=$("pl").value;save();start("s")}}
 function chips(){$("ch").innerHTML=cfg.names.map((n,k)=>'<span class="chip">'+esc(n)+'<button type="button" data-k="'+k+'" aria-label="Remove '+esc(n)+'">&times;</button></span>').join("");$("ch").querySelectorAll("button").forEach(b=>b.onclick=()=>{cfg.names.splice(+b.dataset.k,1);chips()})}
 const HOWTXT=(function(){const p=document.querySelector("#howmain p");return p?p.textContent:""})();
-const PTITLES={setup:"YouKnowBall",play:"Play — YouKnowBall",st:"Stats — YouKnowBall",ol:"Online room — YouKnowBall",wd:"Wordle — YouKnowBall",grid:"Grid — YouKnowBall",kr:"Krillion — YouKnowBall",hl:"Higher-or-Lower — YouKnowBall",br:"Blind Rank — YouKnowBall",mx:"Missing XI — YouKnowBall",gnt:"Daily Gauntlet — YouKnowBall",drf:"Draft 4-3-3 — YouKnowBall",tr:"Trophy Cabinet — YouKnowBall",lg:"Friend Leagues — YouKnowBall",album:"Player Album — YouKnowBall",lb:"Leaderboards — YouKnowBall",end:"Full time — YouKnowBall",dd:"Daily result — YouKnowBall",klog:"Dive logbook — YouKnowBall",how:"How to play — YouKnowBall"};
+const PTITLES={setup:"YouKnowBall",play:"Play — YouKnowBall",st:"Stats — YouKnowBall",ol:"Online room — YouKnowBall",wd:"Wordle — YouKnowBall",grid:"Grid — YouKnowBall",kr:"Krillion — YouKnowBall",hl:"Higher-or-Lower — YouKnowBall",br:"Blind Rank — YouKnowBall",mx:"Missing XI — YouKnowBall",gnt:"Daily Gauntlet — YouKnowBall",drf:"Draft 4-3-3 — YouKnowBall",cn:"Connect 4×4 — YouKnowBall",tl:"Club Timeline — YouKnowBall",tr:"Trophy Cabinet — YouKnowBall",lg:"Friend Leagues — YouKnowBall",album:"Player Album — YouKnowBall",lb:"Leaderboards — YouKnowBall",end:"Full time — YouKnowBall",dd:"Daily result — YouKnowBall",klog:"Dive logbook — YouKnowBall",how:"How to play — YouKnowBall"};
 function post(){
 if(runLazy.busy)return;
 post.n=(post.n||0)+1;
 document.querySelectorAll("#tabbar button").forEach(b=>{const t=b.dataset.t,on=t==="social"?S.ph==="lg":t==="album"?S.ph==="album":t==="stats"?["st","tr","lb"].includes(S.ph):t==="play"&&!["lg","album","st","tr","lb"].includes(S.ph);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 document.title=PTITLES[S.ph]||"YouKnowBall";
 const c=$("app").firstElementChild;if(!c)return;
-if(post.ph!==S.ph){post.ph=S.ph;if(typeof fxUrgent==="function"&&!["play","kr","ol","hl","br","mx","gnt","drf"].includes(S.ph))fxUrgent(false);try{scrollTo(0,0)}catch(e){}const hd=$("app").querySelector("h2,h3");if(hd){hd.setAttribute("tabindex","-1");const ae=document.activeElement;if(!ae||ae===document.body||!$("app").contains(ae))hd.focus({preventScroll:true})}}
+if(post.ph!==S.ph){post.ph=S.ph;if(typeof fxUrgent==="function"&&!["play","kr","ol","hl","br","mx","gnt","drf","cn","tl"].includes(S.ph))fxUrgent(false);try{scrollTo(0,0)}catch(e){}const hd=$("app").querySelector("h2,h3");if(hd){hd.setAttribute("tabindex","-1");const ae=document.activeElement;if(!ae||ae===document.body||!$("app").contains(ae))hd.focus({preventScroll:true})}}
 if(enter){c.classList.add("ent");enter=false}
 if(S.fx){c.classList.add(S.fx);S.fx=null}
 $("app").querySelectorAll("b[data-to]").forEach(e=>tweenNum(e));
@@ -212,7 +244,36 @@ function wireAcctBar(onDone){
  if($("acsync"))$("acsync").onclick=()=>runLazy("cl",()=>{YKBCloud.syncProfile(false).then(()=>onDone&&onDone())},false);
  if($("acout"))$("acout").onclick=()=>runLazy("cl",()=>{YKBCloud.signOut().then(()=>onDone&&onDone())},false);
 }
-let albumState={flt:"all",q:"",open:null},albumTm=null;
+let albumState={flt:"all",q:"",open:null,cmpMode:false,cmp:[]},albumTm=null;
+function rivalryCompare(a,b){
+ if(!a||!b)return null;
+ const ca=pcClubList(a),cb=pcClubList(b);
+ const caKeys=new Set(ca.map(knorm).filter(Boolean));
+ const sharedClubs=cb.filter(cl=>caKeys.has(knorm(cl)));
+ const sameNat=a.nat===b.nat;
+ const sameLeague=a.lg===b.lg&&a.lg!=="OT";
+ const yrGap=Math.abs((+a.yr||0)-(+b.yr||0));
+ const sameDec=Math.floor(+a.yr/10)===Math.floor(+b.yr/10);
+ const chemScore=Math.min(10,(sameNat?3:0)+(sameLeague?2:0)+Math.min(4,sharedClubs.length*2)+(sameDec?1:0));
+ return {sharedClubs,sameNat,sameLeague,yrGap,sameDec,clubsA:ca.length,clubsB:cb.length,chemScore};
+}
+function albumCompareCardHtml(a,b){
+ const cmp=rivalryCompare(a,b);if(!cmp)return"";
+ return '<section class="al-cmp" aria-label="Player comparison: '+esc(a.n)+' vs '+esc(b.n)+'">'
+  +'<div class="al-cmp-hd"><span class="mode-k">Rivalry &amp; Chemistry Compare</span><b class="al-cmp-sc">'+cmp.chemScore+' / 10 CHEM</b></div>'
+  +'<div class="al-cmp-vs">'
+  +'<div><span class="pc-crest lg-'+esc(["PL","LL","SA","BL","L1"].includes(a.lg)?a.lg:"OT")+'" aria-hidden="true">'+esc(pcInitials(a.n))+'</span><b>'+esc(a.n)+'</b><small>'+esc(a.nat)+' · '+esc(a.yr)+'</small></div>'
+  +'<em class="vs-badge" aria-hidden="true">VS</em>'
+  +'<div><span class="pc-crest lg-'+esc(["PL","LL","SA","BL","L1"].includes(b.lg)?b.lg:"OT")+'" aria-hidden="true">'+esc(pcInitials(b.n))+'</span><b>'+esc(b.n)+'</b><small>'+esc(b.nat)+' · '+esc(b.yr)+'</small></div>'
+  +'</div>'
+  +'<div class="al-cmp-rows">'
+  +'<div><span>League</span><b>'+esc(LGL[a.lg]||a.lg)+'</b><em>'+(cmp.sameLeague?"Match +2":"Split")+'</em><b>'+esc(LGL[b.lg]||b.lg)+'</b></div>'
+  +'<div><span>Nation</span><b>'+esc(a.nat)+'</b><em>'+(cmp.sameNat?"Match +3":"Split")+'</em><b>'+esc(b.nat)+'</b></div>'
+  +'<div><span>Listed clubs</span><b>'+cmp.clubsA+'</b><em>'+cmp.yrGap+' yr gap</em><b>'+cmp.clubsB+'</b></div>'
+  +'<div><span>Mutual clubs</span><b class="wide">'+esc(cmp.sharedClubs.length?cmp.sharedClubs.join(", "):"None listed")+'</b></div>'
+  +'</div>'
+  +'<button class="gh" id="alcmpclr" type="button" style="width:100%;margin-top:10px">Clear comparison</button></section>';
+}
 function albumFilter(){
  const flt=albumState.flt,q=norm(albumState.q||"");
  return P.filter(p=>{
@@ -229,12 +290,26 @@ function albumCardsHtml(list){
  if(!list.length)return '<div class="empty-box"><p class="who">No players match that filter.</p></div>';
  return list.map(p=>{
   const has=!!(ST.album&&ST.album[p.n]),tr=tier(p),lbl=p.comp||(LGL[p.lg]||p.lg);
-  if(has)return '<button type="button" class="al-card on'+(tr===2?" leg":"")+'" data-pn="'+esc(p.n)+'"><i>'+esc(p.pos.split(" ").pop().slice(0,3).toUpperCase())+'</i><b>'+esc(p.n)+'</b><small>'+esc(lbl)+(tr===2?" · ★ Legend":"")+'</small></button>';
+  const picked=albumState.cmpMode&&albumState.cmp.includes(p.n);
+  if(has)return '<button type="button" class="al-card on'+(tr===2?" leg":"")+(picked?" cmp-on":"")+'" data-pn="'+esc(p.n)+'"><i>'+esc(p.pos.split(" ").pop().slice(0,3).toUpperCase())+'</i><b>'+esc(p.n)+'</b><small>'+esc(lbl)+(tr===2?" · ★ Legend":"")+(picked?" · Selected":"")+'</small></button>';
   return '<div class="al-card off" aria-label="Locked player"><i>?</i><b>Locked</b><small>'+esc(p.pos.split(" ").pop())+' · '+esc(lbl)+'</small></div>';
  }).join("");
 }
 function albumWireCards(){
- document.querySelectorAll(".al-card.on").forEach(b=>b.onclick=()=>{albumState.open=b.dataset.pn;albumRender();try{scrollTo(0,0)}catch(e){}});
+ document.querySelectorAll(".al-card.on").forEach(b=>b.onclick=()=>{
+  const nm=b.dataset.pn;
+  if(albumState.cmpMode){
+   const i=albumState.cmp.indexOf(nm);
+   if(i>=0)albumState.cmp.splice(i,1);
+   else if(albumState.cmp.length<2)albumState.cmp.push(nm);
+   else albumState.cmp=[albumState.cmp[1],nm];
+   if(albumState.cmp.length===2){ST.cmpc=(ST.cmpc||0)+1;sv();if(typeof trCheck==="function")trCheck();cue("link")}
+   else cue("flip");
+   albumRender();try{scrollTo(0,0)}catch(e){}
+   return;
+  }
+  albumState.open=nm;albumRender();try{scrollTo(0,0)}catch(e){}
+ });
 }
 function albumFilterGrid(){
  const g=document.querySelector(".album-grid");
@@ -248,22 +323,29 @@ function albumRender(){
  const list=albumFilter();
  const tabs=[["all","All"],["on","Unlocked"],["off","Locked"],["leg","Legends"],["PL","PL"],["LL","La Liga"],["SA","Serie A"],["BL","Bundesliga"],["L1","Ligue 1"],["OT","Global"]];
  const sel=albumState.open&&P.find(p=>p.n===albumState.open);
+ const cmpA=albumState.cmp.length>=1&&P.find(p=>p.n===albumState.cmp[0]);
+ const cmpB=albumState.cmp.length===2&&P.find(p=>p.n===albumState.cmp[1]);
+ const cmpBox=albumState.cmpMode?(cmpA&&cmpB?albumCompareCardHtml(cmpA,cmpB):'<div class="kphase-note">Compare mode: pick '+(2-albumState.cmp.length)+' more unlocked player'+(albumState.cmp.length===1?"":"s")+(cmpA?' (Selected: <b>'+esc(cmpA.n)+'</b>)':"")+'</div>'):"";
  $("app").innerHTML='<div class="card mid hud-corners kstyle">'
-  +'<div class="khead"><div class="khead-k"><span>Sticker Album</span><em class="live">'+unlockedN+' / '+total+' ('+pct+'%)</em></div><div class="kprompt">Player Collection</div></div>'
+  +'<div class="khead"><div class="khead-k"><span>Sticker Album</span><em class="live">'+unlockedN+' / '+total+' ('+pct+'%)</em></div><div class="kprompt-row"><div class="kprompt">Player Collection</div><button type="button" class="gh'+(albumState.cmpMode?" on":"")+'" id="alcmptog">'+(albumState.cmpMode?"Done comparing":"Compare 2")+'</button></div></div>'
   +'<div class="rk-bar album-bar"><i style="width:'+pct+'%"></i></div>'
-  +(sel?'<div class="al-detail">'+pcard(sel)+'<button class="gh" id="alclose" type="button" style="width:100%">Close card</button></div>':"")
+  +cmpBox
+  +(sel&&!albumState.cmpMode?'<div class="al-detail">'+pcard(sel)+'<button class="gh" id="alclose" type="button" style="width:100%">Close card</button></div>':"")
   +'<div class="lb-tabs album-tabs">'+tabs.map(t=>'<button type="button" class="gh'+(flt===t[0]?" on":"")+'" data-flt="'+t[0]+'">'+t[1]+'</button>').join("")+'</div>'
   +'<input id="alsearch" type="search" placeholder="Search unlocked name, club, league or nation..." value="'+esc(albumState.q||"")+'" aria-label="Search album">'
   +'<div class="album-grid">'+albumCardsHtml(list)+'</div>'
   +'<div class="kfoot-row"><button class="gh" id="albk" type="button">&larr; Matchday home</button></div></div>';
  document.querySelectorAll(".album-tabs button").forEach(b=>b.onclick=()=>{albumState.flt=b.dataset.flt;albumState.open=null;albumRender()});
+ document.querySelectorAll("[data-pcmate]").forEach(b=>b.onclick=()=>{albumState.open=b.dataset.pcmate;albumRender();try{scrollTo(0,0)}catch(e){}});
+ if($("alcmptog"))$("alcmptog").onclick=()=>{albumState.cmpMode=!albumState.cmpMode;if(!albumState.cmpMode)albumState.cmp=[];else albumState.open=null;albumRender()};
+ if($("alcmpclr"))$("alcmpclr").onclick=()=>{albumState.cmp=[];albumRender()};
  albumWireCards();
  if($("alclose"))$("alclose").onclick=()=>{albumState.open=null;albumRender()};
  if($("alsearch"))$("alsearch").oninput=e=>{albumState.q=e.target.value;clearTimeout(albumTm);albumTm=setTimeout(albumFilterGrid,120)};
  $("albk").onclick=()=>{hubOpen=true;S={ph:"setup"};enter=true;draw()};
 }
 let lbState={board:null,rows:null,loading:false,err:""};
-function lbBoards(){const tk=dkey(new Date());return [["kr-"+tk,"Daily Krillion"],["gauntlet-"+tk,"Daily Gauntlet"],["draft-best","Draft 4-3-3"],["solo-best","Solo Best"],["hol-best","Higher-Lower"],["br-best","Blind Rank"],["grid-best","Grid Best"]]}
+function lbBoards(){const tk=dkey(new Date());return [["kr-"+tk,"Daily Krillion"],["gauntlet-"+tk,"Daily Gauntlet"],["connect-"+tk,"Connect 4×4"],["timeline-"+tk,"Club Timeline"],["draft-best","Draft 4-3-3"],["solo-best","Solo Best"],["hol-best","Higher-Lower"],["br-best","Blind Rank"],["grid-best","Grid Best"]]}
 function lbRender(){
  const boards=lbBoards();
  if(!lbState.board||!boards.some(b=>b[0]===lbState.board))lbState.board=boards[0][0];
@@ -309,6 +391,8 @@ if(S.ph==="br"){runLazy("ex",()=>{stopT();brRender()},true);return}
 if(S.ph==="mx"){runLazy("ex",()=>{stopT();mxRender()},true);return}
 if(S.ph==="gnt"){runLazy("ar",()=>{stopT();gntRender()},true);return}
 if(S.ph==="drf"){runLazy("ar",()=>{stopT();drfRender()},true);return}
+if(S.ph==="cn"){runLazy("pz",()=>{stopT();cnRender()},true);return}
+if(S.ph==="tl"){runLazy("pz",()=>{stopT();tlRender()},true);return}
 if(S.ph==="tr"){runLazy("ar",()=>{stopT();trRender()},true);return}
 if(S.ph==="lg"){runLazy("so",()=>{stopT();lgRender()},true);return}
 if(S.ph==="album"){stopT();albumRender();return}
@@ -317,8 +401,8 @@ stopT();
 if(S.ph==="how"){$("app").innerHTML='<div class="card narrow"><details class="how" id="howbox" open><summary>How to play</summary><p>'+esc(HOWTXT)+'</p></details><button class="btn" id="hkb" type="button">Back</button></div>';$("hkb").onclick=restoreBack;return}
 if(S.ph==="st"){
 if(typeof trCheck==="function")trCheck();
-const ka=krAvg(),gbs='E '+gbest("e")+'/9 · M '+gbest("m")+'/9 · H '+gbest("h")+'/9',rk=rankInfo(),trN=safeTrCount(),inst=pwaInstallBtnHtml("stinst");
-$("app").innerHTML='<div class="card narrow"><section class="rank-card hud-corners tilt" aria-label="Rank tier: '+esc(rk.title)+'"><span class="rk-trophy" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="rk-info"><span class="mode-k">Tier '+rk.lvl+' of '+RANKS.length+'</span><h3>'+esc(rk.title)+'</h3><div class="rk-bar" role="img" aria-label="'+rk.pct+' percent to '+esc(rk.nextTitle)+'"><i style="width:'+rk.pct+'%"></i></div><p class="who">'+(rk.max?'Maximum rank unlocked &middot; <b>'+rk.xp+' XP</b>':'<b>'+rk.xp+'</b> / '+rk.next+' XP &middot; '+rk.rem+' XP to <b>'+esc(rk.nextTitle)+'</b>')+'</p></div></section>'+acctBarHtml()+'<h3>Your stats on this device</h3><div class="stat cols3"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+albumCount()+'/'+P.length+'</b><span>Album stickers</span></div></div><div class="crest-hd"><span class="crest-mini" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><h3>Personal bests</h3></div><div class="stat cols2"><div><b>'+(ST.gntb||0)+'/500</b><span>Gauntlet best</span></div><div><b>'+(ST.drfb||0)+'/100</b><span>Draft 4-3-3</span></div><div><b>'+(ST.sb||0)+'</b><span>Solo best</span></div><div><b>'+(ST.kb||0)+'</b><span>Krillion best</span></div><div><b>'+(ka?ka+"/700":"None yet")+'</b><span>Krillion avg</span></div><div><b>'+gbs+'</b><span>Grid best</span></div><div><b>'+(ST.hlb||0)+'</b><span>Higher-Lower</span></div><div><b>'+(ST.brb||0)+'/100</b><span>Blind Rank</span></div><div><b>'+(ST.mxg||0)+'</b><span>Missing XIs</span></div><div><b>'+trN+'/'+TR_TOTAL+'</b><span>Trophies</span></div></div><div class="btn-grid cols2" style="margin:12px 0 6px"><button class="gh" id="sttr" type="button">Trophy Cabinet</button><button class="gh" id="stlg" type="button">Friend Leagues</button></div>'+distHtml()+achList()+aboutData()+'<div class="btn-grid cols2" style="margin-top:8px"><button class="btn" id="psh" type="button">Share profile card</button>'+(inst||'<button class="gh" id="bk" type="button">Back</button>')+'</div>'+(inst?'<button class="gh" id="bk" type="button" style="width:100%;margin-top:8px">Back</button>':"")+'</div>';
+const ka=krAvg(),gbs=gbest("e")+'/9 · '+gbest("m")+'/9 · '+gbest("h")+'/9',rk=rankInfo(),trN=safeTrCount(),inst=pwaInstallBtnHtml("stinst");
+$("app").innerHTML='<div class="card narrow"><section class="rank-card hud-corners tilt" aria-label="Rank tier: '+esc(rk.title)+'"><span class="rk-trophy" aria-hidden="true"><img src="media/trophy-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><div class="rk-info"><span class="mode-k">Tier '+rk.lvl+' of '+RANKS.length+'</span><h3>'+esc(rk.title)+'</h3><div class="rk-bar" role="img" aria-label="'+rk.pct+' percent to '+esc(rk.nextTitle)+'"><i style="width:'+rk.pct+'%"></i></div><p class="who">'+(rk.max?'Maximum rank unlocked &middot; <b>'+rk.xp+' XP</b>':'<b>'+rk.xp+'</b> / '+rk.next+' XP &middot; '+rk.rem+' XP to <b>'+esc(rk.nextTitle)+'</b>')+'</p></div></section>'+acctBarHtml()+'<h3>Your stats on this device</h3><div class="stat cols3"><div><b>'+ST.g+'</b><span>Games played</span></div><div><b>'+ST.solved+'</b><span>Players solved</span></div><div><b>'+ST.best+'</b><span>Best streak</span></div><div><b>'+(ST.fast?(ST.fast/1000).toFixed(1)+"s":"None yet")+'</b><span>Fastest solve</span></div><div><b>'+streak()+'</b><span>Daily streak</span></div><div><b>'+albumCount()+'/'+P.length+'</b><span>Album stickers</span></div></div><div class="crest-hd"><span class="crest-mini" aria-hidden="true"><img src="media/crest-emblem.webp" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'fb\');this.remove()"></span><h3>Personal bests</h3></div><div class="stat cols2"><div><b>'+(ST.gntb||0)+'/500</b><span>Gauntlet best</span></div><div><b>'+(ST.drfb||0)+'/100</b><span>Draft 4-3-3</span></div><div><b>'+(ST.cnb||0)+'/100</b><span>Connect 4×4</span></div><div><b>'+(ST.tlb||0)+'/500</b><span>Club Timeline</span></div><div><b>'+(ST.sb||0)+'</b><span>Solo best</span></div><div><b>'+(ST.kb||0)+'</b><span>Krillion best</span></div><div><b>'+(ka?ka+"/700":"None yet")+'</b><span>Krillion avg</span></div><div><b class="stat-compact">'+gbs+'</b><span>Grid best (E · M · H)</span></div><div><b>'+(ST.hlb||0)+'</b><span>Higher-Lower</span></div><div><b>'+(ST.brb||0)+'/100</b><span>Blind Rank</span></div><div><b>'+(ST.mxg||0)+'</b><span>Missing XIs</span></div><div><b>'+trN+'/'+TR_TOTAL+'</b><span>Trophies</span></div></div><div class="btn-grid cols2" style="margin:12px 0 6px"><button class="gh" id="sttr" type="button">Trophy Cabinet</button><button class="gh" id="stlg" type="button">Friend Leagues</button></div>'+distHtml()+achList()+aboutData()+'<div class="btn-grid cols2" style="margin-top:8px"><button class="btn" id="psh" type="button">Share profile card</button>'+(inst||'<button class="gh" id="bk" type="button">Back</button>')+'</div>'+(inst?'<button class="gh" id="bk" type="button" style="width:100%;margin-top:8px">Back</button>':"")+'</div>';
 wireAcctBar(()=>draw());wirePwaInstall();$("sttr").onclick=()=>{S={ph:"tr"};enter=true;draw()};$("stlg").onclick=()=>{S={ph:"lg"};enter=true;draw()};$("psh").onclick=()=>shareProfile($("psh"));$("bk").onclick=restoreBack;return}
 if(S.ph==="dd"||(S.ph==="end"&&S.mode==="d")){
 const k=S.dk||dkey(new Date()),d=ST.daily[k],t="YouKnowBall daily "+k+"\n"+d.g+"\nScore "+d.s+"\n"+location.origin+location.pathname+"?d="+k;
@@ -461,7 +545,7 @@ function rgSave(){try{
   seed:typeof seed==="number"?seed:null,ch:CH?CH.code:null,el:S.t0?Date.now()-S.t0:0,dl:S.dl||0};
  sv()}catch(e){}}
 function rgClear(){try{if(ST.rg){ST.rg=null;sv()}}catch(e){}}
-function rgQuit(){if(S&&RGM.indexOf(S.mode)>=0)rgClear();wsClear();ggClear();if(ST.rgk||ST.rggnt||ST.rgdrf||ST.rgmx){ST.rgk=null;ST.rggnt=null;ST.rgdrf=null;ST.rgmx=null;sv()}} /* quitting a resumable game abandons it */
+function rgQuit(){if(S&&RGM.indexOf(S.mode)>=0)rgClear();wsClear();ggClear();if(ST.rgk||ST.rggnt||ST.rgdrf||ST.rgmx||ST.rgcn||ST.rgtl){ST.rgk=null;ST.rggnt=null;ST.rgdrf=null;ST.rgmx=null;ST.rgcn=null;ST.rgtl=null;sv()}} /* quitting a resumable game abandons it */
 function rgGet(){try{const r=ST.rg;
  if(!r||typeof r!=="object"){rgClear();return null}
  const ok=r.v===RGV&&RGM.indexOf(r.m)>=0&&Array.isArray(r.deck)&&r.deck.length>0&&
@@ -519,6 +603,10 @@ function rgBanner(){const parts=[],r=rgGet();
  if(DR&&typeof DR.code==="string"&&Array.isArray(DR.picks)&&DR.picks.length===11)parts.push('<section class="rgban" aria-label="Saved Draft Squad"><span class="rg-t">Game in progress</span><b>Draft 4-3-3</b><span class="rg-s">Seed '+esc(DR.code.toUpperCase())+' · '+DR.picks.filter(Boolean).length+'/11 picked</span><button class="btn" id="rgrdrf" type="button">Resume</button><button class="gh" id="rgddrf" type="button">Discard</button></section>');
  const MXS=ST.rgmx&&ST.rgmx.v===1&&ST.rgmx;
  if(MXS&&MXS.scope&&Array.isArray(MXS.slots)&&MXS.slots.length===11)parts.push('<section class="rgban" aria-label="Saved Missing XI"><span class="rg-t">Game in progress</span><b>Missing XI</b><span class="rg-s">'+esc(MXS.scope.name||"4-3-3")+' · '+MXS.slots.filter(s=>s&&s.filled).length+'/11 filled</span><button class="btn" id="rgrmx" type="button">Resume</button><button class="gh" id="rgdmx" type="button">Discard</button></section>');
+ const CNS=ST.rgcn&&ST.rgcn.v===1&&ST.rgcn;
+ if(CNS&&typeof CNS.seedKey==="string"&&Array.isArray(CNS.board)&&CNS.board.length===16)parts.push('<section class="rgban" aria-label="Saved Connect 4x4"><span class="rg-t">Game in progress</span><b>Connect 4×4</b><span class="rg-s">'+(CNS.daily?"Daily":"Practice")+' · '+(Array.isArray(CNS.solved)?CNS.solved.length:0)+'/4 groups</span><button class="btn" id="rgrcn" type="button">Resume</button><button class="gh" id="rgdcn" type="button">Discard</button></section>');
+ const TLS=ST.rgtl&&ST.rgtl.v===1&&ST.rgtl;
+ if(TLS&&Array.isArray(TLS.deck)&&TLS.deck.length===5)parts.push('<section class="rgban" aria-label="Saved Club Timeline"><span class="rg-t">Game in progress</span><b>Club Timeline</b><span class="rg-s">'+(TLS.daily?"Daily":"Practice")+' · Player '+(Math.min(4,+TLS.i||0)+1)+' of 5</span><button class="btn" id="rgrtl" type="button">Resume</button><button class="gh" id="rgdtl" type="button">Discard</button></section>');
  return parts.join("")}
 /* Resume restarts the current round's countdown but keeps the elapsed time, so a paused round
    cannot set a fake "fastest solve". Rounds, scores, turn, clue index and the current round's

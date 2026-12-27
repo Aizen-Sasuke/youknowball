@@ -49,9 +49,16 @@ service cloud.firestore {
     function isValidScoreForBoard(boardId, score) {
       return (boardId.matches('^kr-.*$') && isIntInRange(score, 0, 700))
         || (boardId.matches('^gauntlet-.*$') && isIntInRange(score, 0, 500))
-        || ((boardId == 'br-best' || boardId == 'draft-best') && isIntInRange(score, 0, 100))
+        || (boardId.matches('^timeline-.*$') && isIntInRange(score, 0, 500))
+        || ((boardId.matches('^connect-.*$') || boardId == 'br-best' || boardId == 'draft-best') && isIntInRange(score, 0, 100))
         || (boardId == 'grid-best' && isIntInRange(score, 0, 9))
-        || (!boardId.matches('^kr-.*$') && !boardId.matches('^gauntlet-.*$') && boardId != 'br-best' && boardId != 'draft-best' && boardId != 'grid-best' && isIntInRange(score, 0, 50000));
+        || (!boardId.matches('^kr-.*$') && !boardId.matches('^gauntlet-.*$') && !boardId.matches('^timeline-.*$') && !boardId.matches('^connect-.*$') && boardId != 'br-best' && boardId != 'draft-best' && boardId != 'grid-best' && isIntInRange(score, 0, 50000));
+    }
+
+    function isValidChallengeScore(mode, score) {
+      return ((mode == 'cn' || mode == 'drf') && isIntInRange(score, 0, 100))
+        || ((mode == 'tl' || mode == 'gnt') && isIntInRange(score, 0, 500))
+        || (mode == 'kr' && isIntInRange(score, 0, 700));
     }
 
     function isLeagueOwner(leagueId) {
@@ -156,7 +163,7 @@ service cloud.firestore {
 
     function isValidLeagueScore(data) {
       return data.keys().hasAll(['uid', 'weekKey', 'displayName', 'rankTitle', 'gauntlet', 'krillion', 'draft', 'solo', 'total', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'weekKey', 'displayName', 'rankTitle', 'gauntlet', 'krillion', 'draft', 'solo', 'total', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'weekKey', 'displayName', 'rankTitle', 'gauntlet', 'krillion', 'draft', 'solo', 'connect', 'timeline', 'total', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid == request.auth.uid
         && data.weekKey is string && data.weekKey.matches('^([0-9]{4}-W[0-9]{2}|ALL)$')
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 24
@@ -165,7 +172,39 @@ service cloud.firestore {
         && isIntInRange(data.krillion, 0, 700)
         && isIntInRange(data.draft, 0, 100)
         && isIntInRange(data.solo, 0, 50000)
-        && isIntInRange(data.total, 0, 60000)
+        && (!('connect' in data) || isIntInRange(data.connect, 0, 100))
+        && (!('timeline' in data) || isIntInRange(data.timeline, 0, 500))
+        && isIntInRange(data.total, 0, 65000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeagueChallenge(data, leagueId, challengeId) {
+      return data.keys().hasAll([
+          'challengeId', 'leagueId', 'mode', 'seedCode', 'title',
+          'creatorUid', 'creatorName', 'creatorScore',
+          'opponentUid', 'opponentName', 'opponentScore',
+          'winnerUid', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'challengeId', 'leagueId', 'mode', 'seedCode', 'title',
+          'creatorUid', 'creatorName', 'creatorScore',
+          'opponentUid', 'opponentName', 'opponentScore',
+          'winnerUid', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.challengeId is string && data.challengeId == challengeId && isValidId(data.challengeId)
+        && data.leagueId is string && data.leagueId == leagueId && isValidId(data.leagueId)
+        && data.mode is string && data.mode.matches('^(cn|tl|drf|gnt|kr)$')
+        && data.seedCode is string && data.seedCode.matches('^[a-z0-9]{4,12}$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 48
+        && data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 24
+        && isValidChallengeScore(data.mode, data.creatorScore)
+        && data.opponentUid is string && data.opponentUid.size() <= 128
+        && data.opponentName is string && data.opponentName.size() <= 24
+        && isValidChallengeScore(data.mode, data.opponentScore)
+        && data.winnerUid is string && data.winnerUid.size() <= 128
+        && data.status is string && data.status.matches('^(open|done)$')
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -310,12 +349,62 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'displayName', 'rankTitle', 'gauntlet', 'krillion', 'draft', 'solo', 'total', 'updatedAt'
+            'displayName', 'rankTitle', 'gauntlet', 'krillion', 'draft', 'solo', 'connect', 'timeline', 'total', 'updatedAt'
           ]);
         allow delete: if isVerified()
           && isValidId(leagueId)
           && isValidId(entryId)
           && (existing().uid == request.auth.uid || isLeagueOwner(leagueId));
+      }
+
+      match /challenges/{challengeId} {
+        allow get: if isValidId(leagueId) && isValidId(challengeId) && isLeagueMember(leagueId);
+        allow list: if isValidId(leagueId) && isLeagueMember(leagueId);
+        allow create: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(challengeId)
+          && isLeagueMember(leagueId)
+          && isValidLeagueChallenge(incoming(), leagueId, challengeId)
+          && incoming().creatorUid == request.auth.uid
+          && incoming().status == 'open'
+          && incoming().opponentUid == ''
+          && incoming().opponentName == ''
+          && incoming().opponentScore == 0
+          && incoming().winnerUid == ''
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(challengeId)
+          && isLeagueMember(leagueId)
+          && existing().status == 'open'
+          && existing().creatorUid != request.auth.uid
+          && isValidLeagueChallenge(incoming(), leagueId, challengeId)
+          && incoming().status == 'done'
+          && incoming().opponentUid == request.auth.uid
+          && incoming().opponentName.size() >= 1
+          && incoming().challengeId == existing().challengeId
+          && incoming().leagueId == existing().leagueId
+          && incoming().mode == existing().mode
+          && incoming().seedCode == existing().seedCode
+          && incoming().title == existing().title
+          && incoming().creatorUid == existing().creatorUid
+          && incoming().creatorName == existing().creatorName
+          && incoming().creatorScore == existing().creatorScore
+          && incoming().createdAt == existing().createdAt
+          && (
+            (incoming().opponentScore > existing().creatorScore && incoming().winnerUid == request.auth.uid)
+            || (incoming().opponentScore < existing().creatorScore && incoming().winnerUid == existing().creatorUid)
+            || (incoming().opponentScore == existing().creatorScore && incoming().winnerUid == 'tie')
+          )
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'opponentUid', 'opponentName', 'opponentScore', 'winnerUid', 'status', 'updatedAt'
+          ]);
+        allow delete: if isVerified()
+          && isValidId(leagueId)
+          && isValidId(challengeId)
+          && (existing().creatorUid == request.auth.uid || isLeagueOwner(leagueId));
       }
     }
   }

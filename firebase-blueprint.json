@@ -146,11 +146,36 @@
         "krillion": { "type": "integer", "description": "Best Krillion score (0..700)." },
         "draft": { "type": "integer", "description": "Best Draft chemistry score (0..100)." },
         "solo": { "type": "integer", "description": "Best Solo score (0..50000)." },
-        "total": { "type": "integer", "description": "Combined league points (0..60000)." },
+        "connect": { "type": "integer", "description": "Optional best Connect 4x4 score (0..100)." },
+        "timeline": { "type": "integer", "description": "Optional best Club Timeline score (0..500)." },
+        "total": { "type": "integer", "description": "Combined league points (0..65000)." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "weekKey", "displayName", "rankTitle", "gauntlet", "krillion", "draft", "solo", "total", "createdAt", "updatedAt"]
+    },
+    "LeagueChallenge": {
+      "title": "LeagueChallenge",
+      "description": "Seeded head-to-head challenge inside a private Friend League.",
+      "type": "object",
+      "properties": {
+        "challengeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leagueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "pattern": "^(cn|tl|drf|gnt|kr)$" },
+        "seedCode": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[a-z0-9]{4,12}$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "creatorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "creatorScore": { "type": "integer" },
+        "opponentUid": { "type": "string", "maxLength": 128 },
+        "opponentName": { "type": "string", "maxLength": 24 },
+        "opponentScore": { "type": "integer" },
+        "winnerUid": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "pattern": "^(open|done)$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["challengeId", "leagueId", "mode", "seedCode", "title", "creatorUid", "creatorName", "creatorScore", "opponentUid", "opponentName", "opponentScore", "winnerUid", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -177,6 +202,10 @@
     "/leagues/{leagueId}/scores/{entryId}": {
       "schema": { "$ref": "#/entities/LeagueScore" },
       "description": "Weekly and all-time league standings entries; member read and verified owner write."
+    },
+    "/leagues/{leagueId}/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/LeagueChallenge" },
+      "description": "Private league head-to-head seeded challenges; member read, creator create, non-creator one-shot accept."
     }
   }
 }

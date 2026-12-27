@@ -337,7 +337,7 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.match(home.headers.get("vary") || "", /accept-encoding/i);
   assert.equal(home.headers.get("content-encoding"), "gzip");
 
-  const coreBr = await fetch(`${baseUrl}/js/core.js?v=68`, { headers: { "Accept-Encoding": "br, gzip" } });
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=71`, { headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(coreBr.status, 200);
   assert.equal(coreBr.headers.get("content-encoding"), "br");
   assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
@@ -381,20 +381,20 @@ test("server.js serves public assets with security headers and blocks private fi
 
   for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
     const diskBuf = fs.readFileSync(path.join(ROOT, rel));
-    const brRaw = await rawGet(`/${rel}?v=68`, { headers: { "Accept-Encoding": "br" } });
+    const brRaw = await rawGet(`/${rel}?v=71`, { headers: { "Accept-Encoding": "br" } });
     assert.equal(brRaw.status, 200);
     assert.equal(brRaw.headers["content-encoding"], "br");
     assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
 
-    const gzRaw = await rawGet(`/${rel}?v=68`, { headers: { "Accept-Encoding": "gzip" } });
+    const gzRaw = await rawGet(`/${rel}?v=71`, { headers: { "Accept-Encoding": "gzip" } });
     assert.equal(gzRaw.status, 200);
     assert.equal(gzRaw.headers["content-encoding"], "gzip");
     assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
   }
 
-  const headRes = await rawGet("/js/core.js?v=68", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  const headRes = await rawGet("/js/core.js?v=71", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers["content-encoding"], undefined);
   assert.equal(headRes.body.length, 0);
@@ -674,7 +674,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   vm.runInContext(swCode, swCtx, { filename: "sw.js" });
 
   // Immutable cached hit makes zero network requests
-  const coreUrl = "https://ykb.test/js/core.js?v=68";
+  const coreUrl = "https://ykb.test/js/core.js?v=71";
   cacheStore.set(coreUrl, makeRes(200, "basic"));
   let responded = null;
   handlers.fetch({
@@ -727,11 +727,12 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
   assert.ok(waited, "WARM should run on normal 4g connections");
   await waited;
-  assert.ok(added.includes("js/krillion-data.js?v=68"));
-  assert.ok(added.includes("js/extra-modes.js?v=68"));
-  assert.ok(added.includes("js/arcade.js?v=68"));
-  assert.ok(added.includes("js/social.js?v=68"));
-  assert.ok(added.includes("js/cloud.js?v=68"));
+  assert.ok(added.includes("js/krillion-data.js?v=71"));
+  assert.ok(added.includes("js/extra-modes.js?v=71"));
+  assert.ok(added.includes("js/arcade.js?v=71"));
+  assert.ok(added.includes("js/social.js?v=71"));
+  assert.ok(added.includes("js/cloud.js?v=71"));
+  assert.ok(added.includes("js/puzzles.js?v=71"));
 });
 
 test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
@@ -1091,9 +1092,9 @@ test("v65 Krillion cards group header, result slabs, balanced action rows, and f
 test("v66 expansion: Higher-or-Lower, Blind Rank, Missing XI, Album, Quests, Online Krillion & cloud setup", () => {
   const c = loadAppContext([...APP_SCRIPTS.slice(0, -1), "js/extra-modes.js", "js/app.js"]);
 
-  // Hub displays 13 modes, Daily Quests strip, and Album/Leaderboard/Cloud Sync actions
+  // Hub displays 15 modes, Daily Quests strip, and Album/Leaderboard/Cloud Sync actions
   const hub = vm.runInContext("hubHtml()", c);
-  assert.equal(vm.runInContext("MODES.length", c), 13);
+  assert.equal(vm.runInContext("MODES.length", c), 15);
   assert.match(hub, /quests-card/);
   assert.match(hub, /id="hgo"/);
   assert.match(hub, /id="hlb"/);
@@ -1172,8 +1173,8 @@ test("v67 overhaul: 483 players, COMP pools, Daily Gauntlet, Draft 4-3-3, Trophy
   assert.equal(vm.runInContext("P.length", c), 483, "expected 483 players");
   assert.ok(vm.runInContext("COMPS.length", c) >= 5, "expected populated competition filters");
 
-  // Trophy Cabinet (28 trophies + 5 card backs)
-  assert.equal(vm.runInContext("TROPHIES.length", c), 28);
+  // Trophy Cabinet (32 trophies + 5 card backs)
+  assert.equal(vm.runInContext("TROPHIES.length", c), 32);
   assert.equal(vm.runInContext("CARDBACKS.length", c), 5);
   vm.runInContext('S = { ph: "tr" }; trRender();', c);
   const trHtml = c.document.getElementById("app").innerHTML;
@@ -1226,7 +1227,7 @@ test("v67 overhaul: 483 players, COMP pools, Daily Gauntlet, Draft 4-3-3, Trophy
   assert.match(html, /tabbar-in cols4/);
   assert.match(html, /data-t="social"/);
   assert.match(html, /data-t="album"/);
-  assert.match(html, /v=68/);
+  assert.match(html, /v=71/);
 });
 
 test("v68 audit: 100% CURRENT coverage, Status labels, legacy trophy cleanup, resume states, onModeDone & in-place album search", () => {
@@ -1285,4 +1286,93 @@ test("v68 audit: 100% CURRENT coverage, Status labels, legacy trophy cleanup, re
   // Unified completion helper & in-place Album search helper exist
   assert.equal(vm.runInContext("typeof onModeDone", c), "function");
   assert.equal(vm.runInContext("typeof albumFilterGrid", c), "function");
+});
+
+test("v69 release: Connect 4x4 exclusivity, Club Timeline, upgraded pcard, Album Compare, Draft hints, Cup brackets & assets", () => {
+  const c = loadAppContext([...APP_SCRIPTS.slice(0, -1), "js/extra-modes.js", "js/arcade.js", "js/social.js", "js/puzzles.js", "js/app.js"]);
+
+  // Generated WebP assets exist & cached by sw.js
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  for (const rel of ["media/connect-banner.webp", "media/cup-emblem.webp"]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `missing asset: ${rel}`);
+    assert.ok(sw.includes(`"${rel}"`), `sw.js must precache ${rel}`);
+  }
+
+  // New v69 audio cues & trophy parity (32)
+  assert.ok(vm.runInContext('Boolean(CUES.group && CUES.cup)', c));
+  assert.equal(vm.runInContext("TR_TOTAL", c), 32);
+  assert.equal(vm.runInContext("TROPHIES.length", c), 32);
+  assert.equal(vm.runInContext("MODES.length", c), 15);
+
+  // Connect 4x4: deterministic mutual exclusivity, One away!, solve, save/resume/clear
+  vm.runInContext('cnStart(true, "2026-12-26");', c);
+  assert.equal(vm.runInContext("S.ph", c), "cn");
+  assert.equal(vm.runInContext("CN.groups.length", c), 4);
+  assert.equal(vm.runInContext("CN.board.length", c), 16);
+  const allBoardNames = vm.runInContext("CN.groups.flatMap(g => g.players)", c);
+  assert.equal(new Set(allBoardNames).size, 16, "all 16 Connect players must be unique across 4 groups");
+
+  // Trigger "One away!" by picking 3 from group 0 and 1 from group 1
+  vm.runInContext('CN.sel = [CN.groups[0].players[0], CN.groups[0].players[1], CN.groups[0].players[2], CN.groups[1].players[0]]; cnSubmit();', c);
+  assert.match(vm.runInContext("CN.msg", c), /One away/i);
+  assert.equal(vm.runInContext("CN.mistakes", c), 1);
+
+  // Save -> Banner -> Resume
+  vm.runInContext("cnSave();", c);
+  assert.match(vm.runInContext("rgBanner()", c), /id="rgrcn"/);
+  vm.runInContext("CN = null; cnResume();", c);
+  assert.equal(vm.runInContext("CN.mistakes", c), 1);
+
+  // Solve all 4 groups -> Clear snapshot
+  vm.runInContext('CN.solved = []; CN.mistakes = 0; for (let i = 0; i < 4; i++) { CN.sel = CN.groups[i].players.slice(); cnSubmit(); }', c);
+  assert.equal(vm.runInContext("CN.done", c), true);
+  assert.equal(vm.runInContext("CN.won", c), true);
+  assert.equal(vm.runInContext("CN.score", c), 100);
+  assert.equal(vm.runInContext("ST.rgcn", c), null);
+
+  // Club Timeline: >=3 clubs per player, hint scoring, save/resume/clear
+  vm.runInContext('tlStart(true, "2026-12-26");', c);
+  assert.equal(vm.runInContext("S.ph", c), "tl");
+  assert.equal(vm.runInContext("TL.deck.length", c), 5);
+  assert.equal(vm.runInContext("TL.deck.every(p => cnClubsOf(p).length >= 3)", c), true);
+  vm.runInContext("TL.i = 2; TL.hint = 1; TL.scores = [100, 80, 0, 0, 0]; tlSave();", c);
+  assert.match(vm.runInContext("rgBanner()", c), /id="rgrtl"/);
+  vm.runInContext("TL = null; tlResume();", c);
+  assert.equal(vm.runInContext("TL.i", c), 2);
+  assert.equal(vm.runInContext("TL.hint", c), 1);
+  vm.runInContext("tlFinish();", c);
+  assert.equal(vm.runInContext("ST.rgtl", c), null);
+  assert.equal(vm.runInContext("TL.total", c), 180);
+
+  // Upgraded pcard: crest monogram, career path strip, shared clubs
+  const messiCard = vm.runInContext('pcard(P.find(p => p.n === "Lionel Messi"))', c);
+  assert.match(messiCard, /pc-crest/);
+  assert.match(messiCard, /pc-career/);
+  assert.match(messiCard, /pc-mates/);
+
+  // Album Rivalry Compare chemistry calculation
+  const cmp = vm.runInContext('rivalryCompare(P.find(p => p.n === "Lionel Messi"), P.find(p => p.n === "Neymar"))', c);
+  assert.ok(cmp && cmp.chemScore >= 4 && cmp.chemScore <= 10, `expected strong Messi/Neymar chem, got ${JSON.stringify(cmp)}`);
+  assert.ok(cmp.sharedClubs.length >= 1, "Messi & Neymar should share at least one club");
+
+  // Draft 4-3-3 best link hint helper
+  vm.runInContext('drfStart("hint433"); DRF.picks[0] = DRF.choices[0][0];', c);
+  const bestIdx = vm.runInContext('drfBestLinkIdx(DRF.picks, 2, DRF.choices[2])', c);
+  assert.ok(bestIdx >= 0 && bestIdx <= 2);
+
+  // League Cup bracket determinism for 2, 4, and 6 members
+  const b2 = vm.runInContext('buildCupBracket([{uid:"a",displayName:"A",total:100},{uid:"b",displayName:"B",total:50}],[])', c);
+  assert.equal(b2.size, 2);
+  assert.equal(b2.rounds.length, 1);
+  assert.equal(b2.champion.uid, "a");
+
+  const b4 = vm.runInContext('buildCupBracket([{uid:"a",displayName:"A",total:400},{uid:"b",displayName:"B",total:300},{uid:"c",displayName:"C",total:200},{uid:"d",displayName:"D",total:100}],[])', c);
+  assert.equal(b4.size, 4);
+  assert.equal(b4.rounds.length, 2);
+  assert.equal(b4.champion.uid, "a");
+
+  const b6 = vm.runInContext('buildCupBracket([{uid:"a",displayName:"A",total:600},{uid:"b",displayName:"B",total:500},{uid:"c",displayName:"C",total:400},{uid:"d",displayName:"D",total:300},{uid:"e",displayName:"E",total:200},{uid:"f",displayName:"F",total:100}],[])', c);
+  assert.equal(b6.size, 8);
+  assert.equal(b6.rounds.length, 3);
+  assert.equal(b6.champion.uid, "a");
 });

@@ -1,7 +1,7 @@
 /* YouKnowBall service worker - slim core precache + idle offline warm-up.
    Immutable versioned files and fonts serve cache-first with zero background refetch. */
-const VER = "ykb-v68";
-const XV = "68";
+const VER = "ykb-v71";
+const XV = "71";
 
 const SHELL = [
   "./",
@@ -29,6 +29,8 @@ const SHELL = [
   "media/hero-tactical.webp",
   "media/trophy-emblem.webp",
   "media/crest-emblem.webp",
+  "media/connect-banner.webp",
+  "media/cup-emblem.webp",
   "manifest.webmanifest",
   "icon.svg",
   "icon-192.png",
@@ -47,6 +49,7 @@ const OPTIONAL_SHELL = [
   "js/arcade.js?v=" + XV,
   "js/social.js?v=" + XV,
   "js/cloud.js?v=" + XV,
+  "js/puzzles.js?v=" + XV,
   "js/qrcode.js?v=" + XV,
   "media/krillion/krillion-bg.webp",
   "media/krillion/rare-crest.webp",

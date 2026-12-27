@@ -1,5 +1,6 @@
 /* YouKnowBall — core utilities, matching, config, storage, audio & haptics. */
 const MAX_IN=64;
+const CODE="abcdefghjkmnpqrstuvwxyz23456789",genCode=()=>Array.from({length:6},()=>CODE[Math.floor(Math.random()*CODE.length)]).join("");
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const foldStr=s=>String(s==null?"":s).replace(/[øØ]/g,"o").replace(/[łŁ]/g,"l").replace(/ß/g,"ss").replace(/[đĐ]/g,"d").replace(/ı/g,"i").replace(/İ/g,"i").replace(/[æÆ]/g,"ae").replace(/[œŒ]/g,"oe").replace(/[ðÐ]/g,"d").replace(/[þÞ]/g,"th");
 const norm=s=>foldStr(s).slice(0,MAX_IN).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g,"").trim();
@@ -142,9 +143,9 @@ let qrP=null,peerP=null;
 const qrReady=()=>typeof qrcode==="function"?Promise.resolve(true):(qrP||(qrP=loadJs("js/qrcode.js"+VQ).then(()=>true,()=>{qrP=null;return false})));
 const PEER_SRI="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR";
 const peerReady=()=>window.Peer?Promise.resolve(true):(peerP||(peerP=loadJs("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",PEER_SRI).then(()=>true,()=>{peerP=null;return false})));
-const LAZY={kr:["js/krillion-data.js","js/krillion.js"],ol:["js/online.js"],wg:["js/wordle-grid.js"],ex:["js/extra-modes.js"],cl:["js/cloud.js"],ar:["js/arcade.js"],so:["js/social.js"]};
+const LAZY={kr:["js/krillion-data.js","js/krillion.js"],ol:["js/online.js"],wg:["js/wordle-grid.js"],ex:["js/extra-modes.js"],cl:["js/cloud.js"],ar:["js/arcade.js"],so:["js/social.js"],pz:["js/puzzles.js"]};
 const lazyP={},lazyOk={};
-const hasMode=k=>(k==="kr"&&typeof krStart==="function"&&!!syncKD())||(k==="ol"&&typeof olSetup==="function")||(k==="wg"&&typeof wordleSetup==="function")||(k==="ex"&&typeof hlSetup==="function")||(k==="cl"&&typeof YKBCloud==="object"&&!!YKBCloud)||(k==="ar"&&typeof gntStart==="function")||(k==="so"&&typeof lgRender==="function");
+const hasMode=k=>(k==="kr"&&typeof krStart==="function"&&!!syncKD())||(k==="ol"&&typeof olSetup==="function")||(k==="wg"&&typeof wordleSetup==="function")||(k==="ex"&&typeof hlSetup==="function")||(k==="cl"&&typeof YKBCloud==="object"&&!!YKBCloud)||(k==="ar"&&typeof gntStart==="function")||(k==="so"&&typeof lgRender==="function")||(k==="pz"&&typeof cnStart==="function");
 function modeReady(k){
  if(lazyOk[k]||hasMode(k)){lazyOk[k]=true;if(k==="kr")syncKD();return Promise.resolve(true)}
  if(lazyP[k])return lazyP[k];
@@ -169,7 +170,7 @@ function runLazy(k,fn,showLoad){
 const UNSAFE_KEYS=new Set(["__proto__","constructor","prototype"]);
 const safeAssign=(dst,src)=>{if(!src||typeof src!=="object"||Array.isArray(src))return dst;for(const k of Object.keys(src)){if(!UNSAFE_KEYS.has(k))dst[k]=src[k]}return dst};
 let cfg={mode:"k",R:10,T:20,pool:"x",names:[],teams:false,pen:true,ac:false,snd:true,cbk:"classic"};
-let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[],album:{},quests:{},qxp:0,hlb:0,hlg:0,brb:0,brg:0,mxg:0,mxfull:0,gnt:{},gntb:0,drf:0,drfb:0,tr:{},cbk:"classic",lgs:[],shc:0};
+let ST={g:0,solved:0,best:0,fast:0,ds:0,daily:{},kg:0,kb:0,kdaily:{},krseen:[],klog:[],album:{},quests:{},qxp:0,hlb:0,hlg:0,brb:0,brg:0,mxg:0,mxfull:0,gnt:{},gntb:0,drf:0,drfb:0,cn:{},cnb:0,cnw:0,tl:{},tlb:0,h2h:0,cmpc:0,tr:{},cbk:"classic",lgs:[],shc:0};
 try{safeAssign(cfg,JSON.parse(localStorage.getItem("ykb")||"{}"));safeAssign(ST,JSON.parse(localStorage.getItem("ykbs")||"{}"))}catch(e){}
 if(!Array.isArray(cfg.names))cfg.names=[];
 if(!cfg.cbk||typeof cfg.cbk!=="string")cfg.cbk="classic";
@@ -178,12 +179,14 @@ if(!ST.kdaily||typeof ST.kdaily!=="object"||Array.isArray(ST.kdaily))ST.kdaily={
 if(!ST.album||typeof ST.album!=="object"||Array.isArray(ST.album))ST.album={};
 if(!ST.quests||typeof ST.quests!=="object"||Array.isArray(ST.quests))ST.quests={};
 if(!ST.gnt||typeof ST.gnt!=="object"||Array.isArray(ST.gnt))ST.gnt={};
+if(!ST.cn||typeof ST.cn!=="object"||Array.isArray(ST.cn))ST.cn={};
+if(!ST.tl||typeof ST.tl!=="object"||Array.isArray(ST.tl))ST.tl={};
 if(!ST.tr||typeof ST.tr!=="object"||Array.isArray(ST.tr))ST.tr={};
 if(ST.tr.t_wom5){delete ST.tr.t_wom5;try{localStorage.setItem("ykbs",JSON.stringify(ST))}catch(e){}}
 if(!Array.isArray(ST.lgs))ST.lgs=[];
 if(!Array.isArray(ST.krseen))ST.krseen=[];
 if(!Array.isArray(ST.klog))ST.klog=[];
-const TR_TOTAL=28;
+const TR_TOTAL=32;
 if(cfg.hap===undefined)cfg.hap=true; /* vibration on by default; toggled independently of sound */
 const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),invOk=/^[a-z0-9]{6}$/.test(INV);if(invOk)cfg.mode="o";
 /* Challenge links: ?seed=abc123&m=c|p|s|w|g|f|u[&r=rounds|&j=solo run][&gd=grid difficulty][&p=pool][&d=YYYY-MM-DD]
@@ -191,7 +194,7 @@ const INV=(new URLSearchParams(location.search).get("room")||"").toLowerCase(),i
 const QP=new URLSearchParams(location.search);
 const LEAGUEQ=(QP.get("league")||"").toUpperCase(),LEAGUEOK=/^[A-Z0-9]{6}$/.test(LEAGUEQ);
 const SEEDQ=(QP.get("seed")||"").toLowerCase(),SEEDOK=/^[a-z0-9]{6}$/.test(SEEDQ);
-const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k","d","h","b","x","f","u","o"].includes(MODEQ),MODEOPEN=MODEOK&&!invOk;
+const MODEQ=(QP.get("m")||"").toLowerCase(),MODEOK=["c","p","s","w","g","k","d","h","b","x","f","u","n","t","o"].includes(MODEQ),MODEOPEN=MODEOK&&!invOk;
 let CH=null;
 const isDayKey=k=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||k>dkey(new Date()))return false;const [y,m,d]=k.split("-").map(Number),dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d};
 const DAILYQ=QP.get("d")||"",DAILYOK=isDayKey(DAILYQ);
@@ -206,7 +209,7 @@ const gbest=d=>(ST.gbd&&ST.gbd[d])||(d==="m"?ST.gb||0:0);
 const save=()=>{try{localStorage.setItem("ykb",JSON.stringify(cfg))}catch(e){}};
 const sv=()=>{try{localStorage.setItem("ykbs",JSON.stringify(ST))}catch(e){}};
 if(MODEOPEN)cfg.mode=MODEQ;
-if(SEEDOK&&MODEOPEN&&["c","p","s","w","g","f"].includes(MODEQ)){CH={code:SEEDQ};
+if(SEEDOK&&MODEOPEN&&["c","p","s","w","g","f","n","t"].includes(MODEQ)){CH={code:SEEDQ};
   if(MODEQ==="s"){const j=+QP.get("j")||0;if([10,20,99].includes(j))cfg.sr=j}
   else{const r=+QP.get("r")||0;if([5,10,15,20,99].includes(r))cfg.R=r}
   const gd=QP.get("gd");if(MODEQ==="g"&&["e","m","h"].includes(gd))cfg.gd=gd;
@@ -289,6 +292,8 @@ const CUES={
  link:{notes:[520,680,860],dur:.08,gap:.04,type:"sine",vol:.08},
  tick:{from:880,dur:.055,type:"sine",vol:.06},
  quest:{notes:[523,659,784],dur:.12,gap:.07,type:"triangle",vol:.1},
+ group:{notes:[440,554,659,880],dur:.12,gap:.055,type:"triangle",vol:.1},
+ cup:{notes:[523,659,784,1047,1319],dur:.16,gap:.075,type:"triangle",vol:.11},
  trophy:{notes:[523,659,784,988,1047],dur:.16,gap:.08,type:"triangle",vol:.11},
  rankup:{notes:[523,659,784,1047],dur:.18,gap:.09,type:"triangle",vol:.11},
  finish:{notes:[784,988,1175,1568],dur:.16,gap:.1,type:"triangle",vol:.09}

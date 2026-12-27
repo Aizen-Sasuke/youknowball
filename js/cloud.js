@@ -223,7 +223,12 @@ const YKBCloud = (() => {
     const cleanBoard = String(boardId || "").replace(/[^a-zA-Z0-9_\-]/g, "").slice(0, 64);
     const val = Math.max(0, Math.trunc(Number(score) || 0));
     if (!cleanBoard || val <= 0) return false;
-    const maxCap = /^kr-/.test(cleanBoard) ? 700 : /^gauntlet-/.test(cleanBoard) ? 500 : (cleanBoard === "br-best" || cleanBoard === "draft-best") ? 100 : cleanBoard === "grid-best" ? 9 : 50000;
+    const maxCap = /^kr-/.test(cleanBoard) ? 700
+      : /^gauntlet-/.test(cleanBoard) ? 500
+      : /^timeline-/.test(cleanBoard) ? 500
+      : (/^connect-/.test(cleanBoard) || cleanBoard === "br-best" || cleanBoard === "draft-best") ? 100
+      : cleanBoard === "grid-best" ? 9
+      : 50000;
     const capped = Math.min(maxCap, val);
     const { doc, getDoc, setDoc, updateDoc, serverTimestamp } = mod.fDb;
     const pth = "leaderboards/" + cleanBoard + "/entries/" + user.uid;
@@ -407,17 +412,19 @@ const YKBCloud = (() => {
     const d = delta || {};
     try {
       const snap = await getDoc(ref);
-      const base = snap.exists() ? snap.data() : { gauntlet: 0, krillion: 0, draft: 0, solo: 0 };
+      const base = snap.exists() ? snap.data() : { gauntlet: 0, krillion: 0, draft: 0, solo: 0, connect: 0, timeline: 0 };
       const isAll = wk === "ALL";
       const gauntlet = Math.min(500, Math.max(base.gauntlet || 0, Math.trunc(d.gauntlet || (isAll ? (ST.gntb || 0) : 0))));
       const krillion = Math.min(700, Math.max(base.krillion || 0, Math.trunc(d.krillion || (isAll ? (ST.kb || 0) : 0))));
       const draft = Math.min(100, Math.max(base.draft || 0, Math.trunc(d.draft || (isAll ? (ST.drfb || 0) : 0))));
       const solo = Math.min(50000, Math.max(base.solo || 0, Math.trunc(d.solo || (isAll ? (ST.sb || 0) : 0))));
-      const total = Math.min(60000, gauntlet + krillion + draft * 5 + Math.min(5000, solo * 2));
+      const connect = Math.min(100, Math.max(base.connect || 0, Math.trunc(d.connect || (isAll ? (ST.cnb || 0) : 0))));
+      const timeline = Math.min(500, Math.max(base.timeline || 0, Math.trunc(d.timeline || (isAll ? (ST.tlb || 0) : 0))));
+      const total = Math.min(65000, gauntlet + krillion + draft * 5 + connect * 2 + timeline + Math.min(5000, solo * 2));
       if (snap.exists()) {
-        await updateDoc(ref, { displayName: dn, rankTitle: rt, gauntlet, krillion, draft, solo, total, updatedAt: serverTimestamp() });
+        await updateDoc(ref, { displayName: dn, rankTitle: rt, gauntlet, krillion, draft, solo, connect, timeline, total, updatedAt: serverTimestamp() });
       } else {
-        await setDoc(ref, { uid: user.uid, weekKey: wk, displayName: dn, rankTitle: rt, gauntlet, krillion, draft, solo, total, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        await setDoc(ref, { uid: user.uid, weekKey: wk, displayName: dn, rankTitle: rt, gauntlet, krillion, draft, solo, connect, timeline, total, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       }
       return true;
     } catch {
@@ -503,6 +510,97 @@ const YKBCloud = (() => {
     }
   }
 
+  const CH_MODES = { cn: 100, tl: 500, drf: 100, gnt: 500, kr: 700 };
+
+  async function loadChallenges(leagueId) {
+    if (!await init() || !user || !leagueId) return { ok: false, items: [], err: "Sign in to view challenges." };
+    const { collection, query, limit, getDocs } = mod.fDb;
+    const pth = "leagues/" + leagueId + "/challenges";
+    try {
+      const snap = await getDocs(query(collection(db, "leagues", leagueId, "challenges"), limit(30)));
+      const items = snap.docs.map(d => d.data()).sort((a, b) => {
+        const at = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+        const bt = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+        return bt - at;
+      });
+      return { ok: true, items };
+    } catch (err) {
+      try { handleFirestoreError(err, OperationType.LIST, pth); } catch {}
+      return { ok: false, items: [], err: "Could not load challenges." };
+    }
+  }
+
+  async function createChallenge(leagueId, mode, seedCode, rawTitle, creatorScore) {
+    if (!await init() || !user || !user.emailVerified) return { ok: false, err: "Sign in with Google first." };
+    if (!leagueId || !Object.prototype.hasOwnProperty.call(CH_MODES, mode)) return { ok: false, err: "Invalid challenge mode." };
+    const code = String(seedCode || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
+    if (code.length < 4) return { ok: false, err: "Invalid challenge seed." };
+    const maxS = CH_MODES[mode];
+    const score = Math.min(maxS, Math.max(0, Math.trunc(Number(creatorScore) || 0)));
+    const title = String(rawTitle || "").replace(/[^\w\s.\-'×:!?]/g, "").trim().slice(0, 48) || "Head-to-Head Challenge";
+    const { doc, setDoc, serverTimestamp } = mod.fDb;
+    const challengeId = "ch_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    const pth = "leagues/" + leagueId + "/challenges/" + challengeId;
+    try {
+      await setDoc(doc(db, "leagues", leagueId, "challenges", challengeId), {
+        challengeId,
+        leagueId,
+        mode,
+        seedCode: code,
+        title,
+        creatorUid: user.uid,
+        creatorName: safeName(user).slice(0, 24),
+        creatorScore: score,
+        opponentUid: "",
+        opponentName: "",
+        opponentScore: 0,
+        winnerUid: "",
+        status: "open",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return { ok: true, id: challengeId };
+    } catch (err) {
+      try { handleFirestoreError(err, OperationType.CREATE, pth); } catch {}
+      return { ok: false, err: "Could not create challenge right now." };
+    }
+  }
+
+  async function acceptChallenge(leagueId, challenge, opponentScore) {
+    if (!await init() || !user || !user.emailVerified) return { ok: false, err: "Sign in with Google first." };
+    if (!leagueId || !challenge || !challenge.challengeId) return { ok: false, err: "Invalid challenge." };
+    if (challenge.creatorUid === user.uid) return { ok: false, err: "You cannot accept your own challenge." };
+    const maxS = CH_MODES[challenge.mode] || 500;
+    const opp = Math.min(maxS, Math.max(0, Math.trunc(Number(opponentScore) || 0)));
+    const creatorS = Math.trunc(Number(challenge.creatorScore) || 0);
+    const winnerUid = opp > creatorS ? user.uid : opp < creatorS ? challenge.creatorUid : "tie";
+    const { doc, updateDoc, serverTimestamp } = mod.fDb;
+    const pth = "leagues/" + leagueId + "/challenges/" + challenge.challengeId;
+    try {
+      await updateDoc(doc(db, "leagues", leagueId, "challenges", challenge.challengeId), {
+        opponentUid: user.uid,
+        opponentName: safeName(user).slice(0, 24),
+        opponentScore: opp,
+        winnerUid,
+        status: "done",
+        updatedAt: serverTimestamp(),
+      });
+      return { ok: true, winnerUid, opponentScore: opp };
+    } catch (err) {
+      try { handleFirestoreError(err, OperationType.UPDATE, pth); } catch {}
+      return { ok: false, err: "Could not submit challenge score." };
+    }
+  }
+
+  async function deleteChallenge(leagueId, challengeId) {
+    if (!await init() || !user || !leagueId || !challengeId) return false;
+    const { doc, deleteDoc } = mod.fDb;
+    try {
+      await deleteDoc(doc(db, "leagues", leagueId, "challenges", challengeId));
+      return true;
+    } catch { return false; }
+  }
+
   return {
     init,
     signIn,
@@ -518,6 +616,10 @@ const YKBCloud = (() => {
     leaveLeague,
     removeMember,
     regenerateCode,
+    loadChallenges,
+    createChallenge,
+    acceptChallenge,
+    deleteChallenge,
     getUser: () => user,
     isReady: () => ready,
     isBusy: () => busy,

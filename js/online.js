@@ -40,7 +40,6 @@ else{pr=new Peer(undefined,ice);
 pr.on("open",id=>{myid=id;mem[id]={};hc=pr.connect(NS+name,{reliable:true});hc.on("open",()=>{clearTimeout(ct);done=true;res(api)});hc.on("data",d=>{if(d&&d.t==="s"&&d.m&&typeof d.m==="object"){mem=d.m;fire()}if(d&&d.t==="x"){if(OL)OL.gone=1;olFail(String(d.m||"Disconnected"))}});hc.on("close",()=>{mem={};fire();olRetry()});ct=setTimeout(()=>{if(!done)rej({code:"not_found"})},15000)});
 pr.on("error",e=>{if(!done){clearTimeout(ct);rej({code:e.type==="peer-unavailable"?"not_found":"upstream_error"})}})}
 })}}
-const CODE="abcdefghjkmnpqrstuvwxyz23456789",genCode=()=>Array.from({length:6},()=>CODE[Math.floor(Math.random()*CODE.length)]).join("");
 const NOROOM="Online play is not available right now. Check your connection and reload.";
 function olLoad(){
  const p=RM?Promise.resolve(true):peerReady().then(ok=>{if(ok&&!RM){RM=peerRoom();RSRC="peer"}return !!RM});

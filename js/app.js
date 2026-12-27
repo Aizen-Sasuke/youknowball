@@ -71,16 +71,24 @@ if(typeof LEAGUEOK!=="undefined"&&LEAGUEOK){
  runLazy("so",()=>{if(typeof lgState!=="undefined")lgState.joinPrefill=LEAGUEQ;S={ph:"lg"};enter=true;draw()},true);
 }else if(CH){
  if(cfg.mode==="f")runLazy("ar",()=>drfStart(CH.code),true);
+ else if(cfg.mode==="n")runLazy("pz",()=>cnStart(false,CH.code),true);
+ else if(cfg.mode==="t")runLazy("pz",()=>tlStart(false,CH.code),true);
  else if(!rgs||rgs.ch!==SEEDQ){if(cfg.mode==="w")start("w",null,true);else start(cfg.mode)}
 }else if(DAILYOK){
  if(MODEQ==="w")start("w",DAILYQ);
  else if(MODEQ==="k")runLazy("kr",()=>krStart(true,DAILYQ),true);
  else if(MODEQ==="u")runLazy("ar",()=>gntStart(DAILYQ),true);
+ else if(MODEQ==="n")runLazy("pz",()=>cnStart(true,DAILYQ),true);
+ else if(MODEQ==="t")runLazy("pz",()=>tlStart(true,DAILYQ),true);
  else start("d",DAILYQ);
 }else if(MODEOPEN&&MODEQ==="u"){
  runLazy("ar",()=>gntStart(),true);
 }else if(MODEOPEN&&MODEQ==="f"){
  runLazy("ar",()=>drfStart(),true);
+}else if(MODEOPEN&&MODEQ==="n"){
+ runLazy("pz",()=>cnStart(true),true);
+}else if(MODEOPEN&&MODEQ==="t"){
+ runLazy("pz",()=>tlStart(true),true);
 }
 /* clear the challenge from anywhere without touching the params in history */
 document.addEventListener("click",e=>{
@@ -100,6 +108,10 @@ document.addEventListener("click",e=>{
  if(e.target.closest("#rgddrf")){if(ST.rgdrf){ST.rgdrf=null;sv()}enter=true;draw();return}
  if(e.target.closest("#rgrmx")){runLazy("ex",()=>mxResume(),true);return}
  if(e.target.closest("#rgdmx")){if(ST.rgmx){ST.rgmx=null;sv()}enter=true;draw();return}
+ if(e.target.closest("#rgrcn")){runLazy("pz",()=>cnResume(),true);return}
+ if(e.target.closest("#rgdcn")){if(ST.rgcn){ST.rgcn=null;sv()}enter=true;draw();return}
+ if(e.target.closest("#rgrtl")){runLazy("pz",()=>tlResume(),true);return}
+ if(e.target.closest("#rgdtl")){if(ST.rgtl){ST.rgtl=null;sv()}enter=true;draw();return}
  if(e.target.closest("#pclr")){cfg.pool="x";save();enter=true;S={ph:"setup"};draw();return}
  if(e.target.closest("#hmback")){CH=null;hubOpen=true;enter=true;S={ph:"setup"};draw();return}
  if(!e.target.closest("#cown"))return;
