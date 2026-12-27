@@ -337,7 +337,7 @@ test("server.js serves public assets with security headers and blocks private fi
   assert.match(home.headers.get("vary") || "", /accept-encoding/i);
   assert.equal(home.headers.get("content-encoding"), "gzip");
 
-  const coreBr = await fetch(`${baseUrl}/js/core.js?v=71`, { headers: { "Accept-Encoding": "br, gzip" } });
+  const coreBr = await fetch(`${baseUrl}/js/core.js?v=72`, { headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(coreBr.status, 200);
   assert.equal(coreBr.headers.get("content-encoding"), "br");
   assert.equal(coreBr.headers.get("cache-control"), "public, max-age=31536000, immutable");
@@ -381,20 +381,20 @@ test("server.js serves public assets with security headers and blocks private fi
 
   for (const rel of ["js/core.js", "js/data.js", "js/krillion-data.js"]) {
     const diskBuf = fs.readFileSync(path.join(ROOT, rel));
-    const brRaw = await rawGet(`/${rel}?v=71`, { headers: { "Accept-Encoding": "br" } });
+    const brRaw = await rawGet(`/${rel}?v=72`, { headers: { "Accept-Encoding": "br" } });
     assert.equal(brRaw.status, 200);
     assert.equal(brRaw.headers["content-encoding"], "br");
     assert.match(brRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.brotliDecompressSync(brRaw.body).equals(diskBuf), `${rel} brotli output must match disk bytes exactly`);
 
-    const gzRaw = await rawGet(`/${rel}?v=71`, { headers: { "Accept-Encoding": "gzip" } });
+    const gzRaw = await rawGet(`/${rel}?v=72`, { headers: { "Accept-Encoding": "gzip" } });
     assert.equal(gzRaw.status, 200);
     assert.equal(gzRaw.headers["content-encoding"], "gzip");
     assert.match(gzRaw.headers["vary"] || "", /accept-encoding/i);
     assert.ok(zlib.gunzipSync(gzRaw.body).equals(diskBuf), `${rel} gzip output must match disk bytes exactly`);
   }
 
-  const headRes = await rawGet("/js/core.js?v=71", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
+  const headRes = await rawGet("/js/core.js?v=72", { method: "HEAD", headers: { "Accept-Encoding": "br, gzip" } });
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers["content-encoding"], undefined);
   assert.equal(headRes.body.length, 0);
@@ -674,7 +674,7 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   vm.runInContext(swCode, swCtx, { filename: "sw.js" });
 
   // Immutable cached hit makes zero network requests
-  const coreUrl = "https://ykb.test/js/core.js?v=71";
+  const coreUrl = "https://ykb.test/js/core.js?v=72";
   cacheStore.set(coreUrl, makeRes(200, "basic"));
   let responded = null;
   handlers.fetch({
@@ -727,17 +727,17 @@ test("sw.js enforces immutable cache-first, range bypass, jsDelivr allowlist, an
   handlers.message({ data: { type: "WARM" }, waitUntil(p) { waited = p; } });
   assert.ok(waited, "WARM should run on normal 4g connections");
   await waited;
-  assert.ok(added.includes("js/krillion-data.js?v=71"));
-  assert.ok(added.includes("js/extra-modes.js?v=71"));
-  assert.ok(added.includes("js/arcade.js?v=71"));
-  assert.ok(added.includes("js/social.js?v=71"));
-  assert.ok(added.includes("js/cloud.js?v=71"));
-  assert.ok(added.includes("js/puzzles.js?v=71"));
+  assert.ok(added.includes("js/krillion-data.js?v=72"));
+  assert.ok(added.includes("js/extra-modes.js?v=72"));
+  assert.ok(added.includes("js/arcade.js?v=72"));
+  assert.ok(added.includes("js/social.js?v=72"));
+  assert.ok(added.includes("js/cloud.js?v=72"));
+  assert.ok(added.includes("js/puzzles.js?v=72"));
 });
 
 test("player deck has zero Auto~ facts, balanced leagues/GKs, and natural Krillion club nicknames match", () => {
   const { P, RAW, KDATA, krMatchAll } = vm.runInContext("({ P, RAW, KDATA: window.KDATA, krMatchAll })", ctx);
-  assert.equal(P.length, 483, "expected 483-player deck");
+  assert.equal(P.length, 505, "expected 505-player deck");
   const autoCount = RAW.split("\n").filter(l => /\|Auto~/.test(l)).length;
   assert.equal(autoCount, 0, "expected zero Auto~ placeholder facts");
 
@@ -1170,7 +1170,7 @@ test("v67 overhaul: 483 players, COMP pools, Daily Gauntlet, Draft 4-3-3, Trophy
   const c = loadAppContext([...APP_SCRIPTS.slice(0, -1), "js/arcade.js", "js/social.js", "js/app.js"]);
 
   // COMP filtering
-  assert.equal(vm.runInContext("P.length", c), 483, "expected 483 players");
+  assert.equal(vm.runInContext("P.length", c), 505, "expected 505 players");
   assert.ok(vm.runInContext("COMPS.length", c) >= 5, "expected populated competition filters");
 
   // Trophy Cabinet (32 trophies + 5 card backs)
@@ -1227,7 +1227,7 @@ test("v67 overhaul: 483 players, COMP pools, Daily Gauntlet, Draft 4-3-3, Trophy
   assert.match(html, /tabbar-in cols4/);
   assert.match(html, /data-t="social"/);
   assert.match(html, /data-t="album"/);
-  assert.match(html, /v=71/);
+  assert.match(html, /v=72/);
 });
 
 test("v68 audit: 100% CURRENT coverage, Status labels, legacy trophy cleanup, resume states, onModeDone & in-place album search", () => {

@@ -1,5 +1,5 @@
 /* YouKnowBall — Higher-or-Lower (h), Blind Rank (b) & Missing XI (x) modes.
-   Strictly factual stats derived directly from the verified 483-player deck (P). */
+   Strictly factual stats derived directly from the verified 505-player deck (P). */
 
 const clubCount = p => String(p && p.cl || "").split(",").map(s => s.trim()).filter(Boolean).length;
 const posBucket = p => {

@@ -1,7 +1,7 @@
 /* YouKnowBall service worker - slim core precache + idle offline warm-up.
    Immutable versioned files and fonts serve cache-first with zero background refetch. */
-const VER = "ykb-v71";
-const XV = "71";
+const VER = "ykb-v72";
+const XV = "72";
 
 const SHELL = [
   "./",

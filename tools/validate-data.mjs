@@ -20,7 +20,7 @@ try {
 const { RAW, SPR, LG, CURRENT, DATA_UPDATED, COMP } = data;
 
 const LEAGUES = new Set(["PL", "LL", "SA", "BL", "L1", "OT"]);
-const EXPECTED_ROWS = 483;
+const EXPECTED_ROWS = 505;
 
 const fails = [];
 let shown = 0;

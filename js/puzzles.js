@@ -1,5 +1,5 @@
 /* YouKnowBall v69 — Puzzles Module: Daily Connect 4x4 (n) & Career Timeline Quiz (t).
-   Every category and timeline is derived strictly from the verified 483-player men's roster (P).
+   Every category and timeline is derived strictly from the verified 505-player men's roster (P).
    Connect 4x4 guarantees mathematical mutual exclusivity across all 4 groups (zero overlaps). */
 
 const CN_TIERS = [
